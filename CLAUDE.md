@@ -6,11 +6,11 @@ Claude Code 每次启动都会读这个文件。开始任何工作前，还要�
 2. [docs/decisions.md](docs/decisions.md)：本仓库的决策，尤其是相对旧方法的改动（C01…）
 3. [docs/context.md](docs/context.md)：当前进展、下一步、未决问题
 
-方法以 [docs/方法详述(可复现).md](docs/方法详述(可复现).md) 为准。它是从旧仓库复制的基线（见下），凡是被 decisions.md 改动的地方，在同一提交里同步修改该文件。
+方法以 [docs/方法详述(可复现).md](docs/方法详述(可复现).md) 为准。它是从旧仓库复制的基线，开头列出了被 decisions.md 改动的章节；这些章节在对应步骤确认时逐节改写，改写前以 decisions.md 为准。之后的新改动在同一提交里同步修改该文件。
 
 ## 0 工作规则（用户要求，必须遵守）
 
-- **这是一个干净的重做。** 旧仓库 `Yixing-lixx/Bimnual_rehab_softglove`（基线提交 `a7bbdc8`）只作参照：可以照抄其中的功能，或按方法详述重写，但**不能 import 旧仓库的任何模块，也不能读旧仓库的缓存、关键点或结果文件**。唯一沿用的输入是原始视频。
+- **这是一个干净的重做。** 旧仓库 `Yixing-lixx/Bimnual_rehab_softglove`（基线提交 `a7bbdc8`）只作参照：可以照抄其中的功能，或按方法详述重写，但**不能 import 旧仓库的任何模块，旧的缓存、关键点和结果文件也不能进入流程**。唯一沿用的输入是原始视频。旧结果只能在核对脚本里读来对照，输出写到对照报告里。
 - **一步一步来。** 按 docs/steps.md 的顺序做。每一步在开始写代码前，先和用户确认输入、输出、参数和与旧方法的差异；状态改为「已确认」后才能实现。
 - **相对旧方法的任何改动都写进 decisions.md**（编号 C01、C02…），写四项：决定、原因、日期、依据。推翻旧条目时标为「已废弃 → Cxx」，不删除。
 - **git 是唯一的事实来源。** 结论、决策、进展都写进仓库文档；没提交、没推送的等于不存在。
@@ -23,17 +23,20 @@ Claude Code 每次启动都会读这个文件。开始任何工作前，还要�
 
 偏瘫患者做双手任务时，患手戴气动软体手套。只看健侧手（c 手）全部关键点和患手（a 手）的腕，因果地估计 a 手此刻的张开程度（拇指–四指距离 y），用于比例控制手套。数据：10 名健康人（p1–p10），任务 `bp`（传递物体）、`cs`（拧瓶盖，p1 没有）。每组按哪只手当 c 分析两次，得到**单位**。
 
-论文只有一个回归目标：a 手连续张开度 y；个体内模型（每个单位单独训练，留一试次），不考虑跨受试者泛化（Transformer 预训练除外）。
+论文只有一个回归目标：a 手连续张开度 y；个体内模型（每个单位单独训练，留一试次），不考虑跨受试者泛化（Direct-LSTM 预训练除外）。
+
+**论文范围（2026-12-07，见 decisions.md C02–C07）**：主比较是 {Direct, Staged-T, Staged-f2} × {Linear, GMR}；基线只有 Direct-GB 和 Direct-LSTM（不做 Transformer、Mirroring）；阶段只用 T 和 f2（不做 F1 / c / ca / a 分段和只用 c 手的消融）。论文当前的 Methods / Experiments 原文在 `docs/paper/methods_experiments.tex`，结构与写作原则在 `docs/paper/structure.md`，改流程或论文前先对照。
 
 ## 2 术语
 
-沿用旧仓库 CLAUDE.md 第 2 节和方法详述开头的符号表：c / a 手、单位（`p3 bp c0`）、试次、y / ŷ、s、F1 / F2、状态 x（72 维）、阶段定义 c / ca / f2 / T / a、Direct / Staged、模型名「结构-学习器」、节奏扰动、评分掩码。
+沿用旧仓库 CLAUDE.md 第 2 节和方法详述开头的符号表：c / a 手、单位（`p3 bp c0`）、试次、y / ŷ、s、F2 / z²、状态 x（72 维）、阶段定义 f2 / T、Direct / Staged、模型名「结构-学习器」（如 `Staged-T-Linear`）、节奏扰动、评分掩码。F1、z¹、c / ca / a 分段、Transformer、Mirroring 只在旧仓库里出现。
 
 ## 3 仓库结构（计划，随步骤确认后填充）
 
 | 路径 | 内容 |
 |---|---|
 | `docs/` | steps、decisions、context、方法详述 |
+| `docs/paper/` | 论文 Methods / Experiments 原文（tex）与结构原则 |
 | `bgclean/` | 方法实现（Python 包，按步骤一个模块一个模块加） |
 | `scripts/` | 每一步的运行入口，顶部 docstring 写 `Run:` 命令 |
 | `data/` | 原始视频的位置说明与提取出的关键点（不入库） |

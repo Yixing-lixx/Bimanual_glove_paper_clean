@@ -7,11 +7,41 @@
 ---
 
 ### C00 建立 clean 复现仓库
-- 决定：新建本仓库，除原始视频外，所有代码照抄旧功能或按方法详述重写，不 import 旧仓库，不复用旧的关键点、缓存和结果。
+- 决定：新建本仓库，除原始视频外，所有代码照抄旧功能或按方法详述重写，不 import 旧仓库，不复用旧的关键点、缓存和结果；旧结果只作对照，不进流程。
 - 原因：旧的最终流程分散在 `analysis/paper_*.py`、`requests/R02/` 和 `Multifeature/` 之间，论文需要一个干净、可复现的版本。
 - 日期 / 依据：2026-12-07；用户要求。
 
 ### C01 每组可用试次多于 15 个时缩减到 15 个（规则待定，尚未实现）
-- 决定：筛选可用的示范试次后，某组（参与者 × 任务）多于 15 个时只保留 15 个。具体保留哪 15 个、与「短于中位时长一半」排除的先后顺序待用户确认。
-- 原因：用户要求（各组试次数统一上限）。
-- 日期 / 依据：2026-12-07；用户要求。旧数据中受影响的组：p1 bp（排除 1 个后 16 个）、p2 bp（19 个）、p10 cs（16 个）；其余组 ≤ 15 个。
+- 决定：筛选可用的示范试次后，某组（参与者 × 任务）多于 15 个时只保留 15 个。保留哪 15 个、与「短于中位时长一半」排除的先后顺序，在 S2 确认。
+- 原因：用户要求。
+- 日期 / 依据：2026-12-07；用户要求。旧数据中受影响的组：p1 bp（排除 1 个后 16 个）、p2 bp（19 个）、p10 cs（16 个）；若按旧排除规则再截到 15，总数 285 → 279。
+
+### C02 基线改为 Direct-GB 和 Direct-LSTM；去掉 Direct-Transformer 和 Mirroring
+- 决定：参考基线只有 Direct-GB 和 Direct-LSTM；不再实现 Direct-Transformer 和 Mirroring。
+- 原因：用户更新了论文范围。
+- 日期 / 依据：2026-12-07；用户要求。注意 `docs/paper/methods_experiments.tex` 里仍有 Mirroring 的定义和「三个参考基线」的写法，写论文时要删。
+
+### C03 阶段与分段只用 T 和 f2；不用 F1 分段和只用 c 手的消融
+- 决定：阶段定义只有等时切分 T 和 F2 有序分段 f2（共用 k_f2 与门控输入 z²）；去掉 c、ca、a 分段、旧「结果一 分段比较」和只用 c 手的消融。F1 的 39 维特征集与 z¹ 不再计算。
+- 原因：用户更新了论文范围；论文 Methods 里只有 Staged-T 和 Staged-f2。
+- 日期 / 依据：2026-12-07；用户要求；`docs/paper/methods_experiments.tex`。策略状态里是否保留 c 手 30 个静态量的 PCA8（h）待确认。
+
+### C04 阶段条件只在 Linear 和 GMR 上比较；GB 只有 Direct
+- 决定：主比较是 {Direct, Staged-T, Staged-f2} × {Linear, GMR} 共 6 个模型；GB 只作为 Direct-GB 基线。
+- 原因：论文的 3 × 2 配对设计。
+- 日期 / 依据：2026-12-07；`docs/paper/methods_experiments.tex`（Direct and Phase-Conditioned Prediction Models、Offline Evaluation）。
+
+### C05 Staged-GMR 改为复用 Direct-GMR 的联合 GMM，按阶段调整分量权重
+- 决定：Staged-GMR 不再在 [PCA10(x), S_t] 上重新拟合，而是用本折 Direct-GMR 的同一个 GMM，按训练帧责任度估计 w_{k|j}，向全局权重 w_k 收缩（κ = 10 帧），运行时 w_k(t) = Σ_j γ_t(j) w_{k|j}。
+- 原因：旧做法下 Staged-GMR 两个都不如 Direct-GMR；新做法只增加 k × K 个参数，w_{k|j} = w_k 时退化为 Direct-GMR。
+- 日期 / 依据：2026-12-07；`docs/paper/methods_experiments.tex`（Phase-Conditioned Policy Fusion）；旧版对照见旧仓库方法详述 6.3。
+
+### C06 Direct-LSTM 取代 Direct-Transformer 作为序列基线
+- 决定：输入 68 维 q(t)（c 为左手的单位先水平镜像，按预训练集标准化）→ 线性 68→64 → 3 层单向 LSTM（隐藏 64，层间 dropout 0.1，零初始状态，无时钟或位置编码）→ LayerNorm → 线性输出（104 449 个参数）。预训练、验证人选择、早停、微调步数 n* ∈ {0, 25, 50, 100, 200} 和 3 个种子取平均，都与旧 Transformer 协议相同。
+- 原因：用户更新基线（C02）。
+- 日期 / 依据：2026-12-07；`docs/paper/methods_experiments.tex`（Direct Policies and Reference Baselines）；旧协议见方法详述 4.6。
+
+### C07 本轮做统计检验
+- 决定：单位差值先在参与者内平均，再对 10 人做双侧 Wilcoxon 符号秩检验；Holm 校正按每种节奏 4 个对比（Linear、GMR 各自的 Staged-T、Staged-f2 对 Direct）；报告差值中位数、改善的参与者数和单位数、rank-biserial 效应量。参考基线只做描述，不进检验族。
+- 原因：论文需要检验；取代旧 D11「本轮不做」和方法详述 5.7 的分族方式。
+- 日期 / 依据：2026-12-07；`docs/paper/methods_experiments.tex`（Offline Evaluation 最后一段）。

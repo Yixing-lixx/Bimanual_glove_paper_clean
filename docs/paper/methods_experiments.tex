@@ -1,0 +1,184 @@
+\subsection{Demonstration Data Acquisition}
+
+Ten healthy participants (p1--p10; [age, sex, and handedness]) were recruited for this study under [inclusion/exclusion criteria]. All experimental procedures were approved by [Ethics Committee Name] (Protocol No.~[XXX]), and written informed consent was obtained from all participants prior to data collection. Each participant performed two asymmetric bimanual tasks at a self-selected pace: object passing (\texttt{bp}) and bottle-cap screwing (\texttt{cs}), except p1, who completed only \texttt{bp}. Both hands began in designated start zones on a tabletop with a marked midline, facing an RGB camera ([camera model, distance, and height]). In \texttt{bp}, participants passed an object from one hand to the other, placed it at target point~2, and returned both hands to a neutral open-hand posture. In \texttt{cs}, participants stabilized a bottle with the contralateral hand, unscrewed the cap near the midline, placed the cap at point~1 and the bottle at point~2, and returned both hands to the neutral posture.
+
+Demonstrations were recorded in RGB at 30~fps and $1280 \times 720$ resolution, except for 17 of the 19 trials in \texttt{p2-bp}, which were recorded at $1920 \times 1080$ (measured 30.07--30.12~fps); all temporal quantities were computed using the nominal 30~fps rate. Each video file constituted a single unsegmented trial from its first to last frame (duration 2.0--12.5~s). Trials shorter than half the median duration of their participant--task group were excluded to remove interrupted recordings, which eliminated one trial (\texttt{p1-bp~(2)}, 1.3~s) out of 286 recordings. The final dataset comprised 285 trials across 19 participant--task groups (11--19 trials per group; median 15). To cover both left- and right-hand impairment roles, each group was analyzed twice by swapping which hand served as the contralateral hand $c$ and which served as the assisted hand $a$, yielding 38 analysis units.
+
+\subsection{Hand Tracking and Preprocessing}
+
+Across the 285 trials (38 analysis units), 21 three-dimensional hand keypoints were extracted per hand from each RGB frame using the MediaPipe Hand Landmarker (tasks API, \texttt{VIDEO} mode, maximum two hands, detection and tracking confidence thresholds set to 0.5)~\cite{lugaresi2019mediapipe}. Because the camera faced the participant, each frame was horizontally flipped prior to inference so that MediaPipe's selfie-view handedness labels matched anatomical left and right hands. MediaPipe outputs normalized image coordinates $(x, y)$ relative to image width $W_{\text{img}}$ and height $H_{\text{img}}$, together with a relative depth $z$ referenced to each hand's own wrist at the same scale as $x$; undetected hands are encoded as zeros. To prevent inter-frame left--right label swaps, each hand track was represented by the centroid of its 21 keypoints. When both hands were detected, we compared the summed Euclidean distances of retaining versus swapping the previous assignments and selected the lower-cost match; when only one hand was detected, it was assigned to the track with the nearest previous centroid. A binary detection indicator $d^X(t) \in \{0, 1\}$ was recorded for hand $X \in \{c, a\}$ at frame $t$ ($d^X(t) = 1$ for non-zero detections; median missing rate of 10.6\% per unit for the assisted hand $a$). Raw coordinates were then mapped to a unified pixel scale via $(x, y, z) \mapsto (x W_{\text{img}}, y H_{\text{img}}, z W_{\text{img}})$, eliminating the 16:9 aspect-ratio distortion (where a normalized $y$-unit is $1.78\times$ larger than an $x$-unit) so that intra-hand distances and angles remain invariant to hand orientation.
+
+To satisfy real-time control constraints without biasing training labels, we processed the pixel-scale keypoints through two separate filtering pathways: a causal pathway for runtime inputs (all 21 keypoints of the contralateral hand $c$ and the wrist of the assisted hand $a$) and a zero-phase offline pathway for the assisted-hand keypoints used exclusively to compute the regression target $y(t)$. Along the causal pathway, each coordinate sequence was processed sequentially as follows: (i) missing frames ($d^X(t) = 0$) were forward-filled with the last valid observation, while leading missing frames prior to the first detection $t_0$ were back-filled with $p_{\text{raw}}(t_0)$; (ii) detection outliers were removed using a trailing 15-frame Hampel filter (current frame plus 14 past frames, padded at trial onset with the first frame), replacing any sample deviating from the window median $m_t$ by more than $3\sigma_t$ ($\sigma_t = 1.4826\,\mathrm{MAD}$) with $m_t$; (iii) the cleaned signal $\hat{p}(t)$ was smoothed with a causal exponential moving average (EMA, $\alpha = 0.5$), yielding $p(t) = 0.5\,\hat{p}(t) + 0.5\,p(t-1)$ with a mean lag of 1 frame (33~ms at 30~fps); and (iv) temporal derivatives were computed using a one-sided, second-order Savitzky--Golay filter over 4 frames ($\approx 133$~ms) followed by a backward difference scaled to $\text{s}^{-1}$:
+\begin{align}
+\bar{x}(t) &= 0.05x(t-3) - 0.15x(t-2) \nonumber \\
+           &\quad + 0.15x(t-1) + 0.95x(t), \\
+D[x](t) &= 30\big(\bar{x}(t) - \bar{x}(t-1)\big), \quad D[x](0) = 0.
+\end{align}
+Along the offline target pathway, internal missing gaps were linearly interpolated between nearest valid frames (with leading and trailing gaps held at the nearest valid value), outliers were removed using a centered Hampel filter ($\pm 7$ frames, truncated at boundaries, same $3\sigma$ threshold) to avoid suppressing rapid genuine finger motions, and zero-phase smoothing was applied via a forward--backward EMA ($\alpha = 0.5$) to obtain $p^{\text{off}}(t)$.
+
+Because MediaPipe estimates each hand's depth relative to its own wrist, inter-hand relative depth is unobservable and wrist depth is zero by definition. Consequently, intra-hand quantities (joint angles, palm length, aperture, palm normal, and hand frame) were computed in 3D, whereas inter-hand quantities and wrist positions/velocities used only image-plane coordinates $P(v) = (v_x, v_y, 0)$. To achieve invariance to hand size and camera distance, we defined two spatial scales:
+\begin{align}
+s &= \operatorname{median}_{\text{train},\,t}\big\lVert p^c_9(t) - p^c_0(t)\big\rVert, \\
+\ell^X(t) &= \frac{1}{4}\sum_{j \in \{5, 9, 13, 17\}}\big\lVert p^X_j(t) - p^X_0(t)\big\rVert,
+\end{align}
+where $s$ is the contralateral hand length computed strictly on the training trials of each cross-validation fold (and applied unchanged to the test trial) to normalize inter-hand distances, displacements, and velocities, and $\ell^X(t)$ is the frame-wise palm length used to normalize intra-hand aperture ratios against perspective variation. To express inter-hand geometry independently of workspace location and hand orientation, we constructed a frame-wise local coordinate frame $R^c(t) = [e_x\ e_y\ e_z]^{\top}$ anchored at the contralateral wrist $p^c_0$:
+\begin{align}
+e_x &= u(p^c_9 - p^c_0), &
+\tilde{e}_z &= u\big((p^c_5 - p^c_0) \times (p^c_{17} - p^c_0)\big), \nonumber \\
+e_y &= u(\tilde{e}_z \times e_x), &
+e_z &= e_x \times e_y,
+\end{align}
+where $u(v) = v / (\lVert v \rVert + 10^{-8})$. Inter-hand displacement $\Delta$ was first projected onto the image plane and then expressed in this frame as $R^c(t)P(\Delta)$. Because the fixed cross-product order yields opposite anatomical $y$- and $z$-axis orientations for left and right contralateral hands, per-unit models are unaffected, whereas the cross-subject sequence baseline (LSTM) horizontally mirrors keypoints ($x \mapsto W_{\text{img}} - x$) for left-$c$ units to maintain a consistent anatomical frame. All subsequent feature standardization (robust median/IQR scaling clipped to $\pm 5$ for F2; z-score standardization for static contralateral features and policy states) and dimensionality reduction were fitted strictly on the training frames of each fold.
+
+\subsection{Regression Target Selection and Feature Representation}
+
+\subsubsection{Regression Target Definition and Selection}
+Because the pneumatic soft glove actuates all five fingers simultaneously, the control policy requires a single continuous scalar $y(t)$ representing overall hand opening. We defined the regression target as the mean three-dimensional distance from the assisted-hand thumb tip ($p^a_4$) to the remaining four fingertips, normalized by the frame-wise palm length $\ell^a(t)$ using the offline-filtered keypoints $p^{\text{off}}(t)$:
+\begin{equation}
+y(t) = \frac{1}{4\,\ell^a(t)}\sum_{i \in \{8, 12, 16, 20\}}\big\lVert p^a_i(t) - p^a_4(t)\big\rVert,
+\end{equation}
+which is dimensionless and decreases monotonically as the hand closes.
+
+To select $y(t)$ objectively without circular dependence on downstream regressors, we evaluated six candidate openness representations covering both distance-based and angle-based formulations: (i) \emph{thumb--four-finger distance} (defined above); (ii) \emph{four-finger flexion}, the negated mean of the eight MCP and PIP bend angles ($180^\circ - \theta$) across the index-to-little fingers; (iii) \emph{joint-angle PCA1}, the first principal component of all 15 finger joint angles, sign-aligned with hand openness; (iv) \emph{total bend}, the negated sum of all 15 joint bend angles; (v) \emph{thumb--index aperture}, $\lVert p^a_8 - p^a_4 \rVert / \ell^a$; and (vi) \emph{openness}, the mean distance from all five fingertips to the wrist divided by $\ell^a$.
+
+Candidates were ranked by cross-trial consistency $C$ across the 38 analysis units. For each unit, all trials were first temporally aligned using six selected bimanual spatial quantities—inter-wrist planar distance, the three components of the assisted wrist in $R^c$, palm-facing cosine, and index-pointing cosine—z-scored across the unit. Pairwise alignment used dynamic time warping (DTW) with Euclidean frame distance and a Sakoe--Chiba band of $0.2$, followed by DTW barycenter averaging (DBA) initialized at the medoid trial and iterated until the relative cost improvement fell below $10^{-4}$ or 20 iterations were reached. Crucially, the candidates themselves did not participate in the alignment. Each candidate was then z-scored on detected frames, mapped onto the template axis, and scored by the proportion of variance explained by the cross-trial template:
+\begin{equation}
+C = 1 - \frac{\overline{\big(a_{n,m} - \bar{a}_{\cdot,m}\big)^2}}{\overline{\big(a_{n,m} - \bar{a}_{\cdot,\cdot}\big)^2}},
+\end{equation}
+where $a_{n,m}$ denotes trial $n$ at template frame $m$ and $\bar{a}_{\cdot,m}$ is the cross-trial mean. As secondary checks, we computed signal roughness (mean squared difference between consecutive z-scored detected frames), the white-noise predictability ceiling
+\begin{align}
+R^2_{\max} &= 1 - \frac{G\,\sigma^2_{\text{noise}}}{\sigma^2_y}, \\
+\sigma^2_{\text{noise}} &= \frac{\big(1.4826\,\mathrm{MAD}(d)\big)^2}{1.5},
+\end{align}
+where $d_t = x_t - \tfrac{1}{2}(x_{t-1} + x_{t+1})$ is computed on unfiltered detected triplets and $G = 0.184$ is the white-noise variance gain of the forward--backward EMA ($\alpha = 0.5$), and leave-one-trial-out predictability using Direct-GB at original tempo. As summarized in Table~\ref{tab:target_candidates}, the thumb--four-finger distance achieved the highest cross-trial consistency ($0.722$), highest predictability ($R^2 = 0.651$), and lowest roughness ($0.018$). Moreover, $R^2_{\max} \ge 0.997$ across all candidates, confirming that prediction accuracy is not limited by frame-wise measurement noise. We therefore adopted thumb--four-finger distance as $y(t)$ for all subsequent modeling.
+
+\begin{table}[!t]
+\centering
+\caption{Comparison of Candidate Regression Targets (38-Unit Medians)}
+\label{tab:target_candidates}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\hline
+Candidate Target & $C$ & GB $R^2$ & Rough. & $R^2_{\max}$ \\
+\hline
+\textbf{Thumb--four-finger (sel.)} & \textbf{0.722} & \textbf{0.651} & \textbf{0.018} & \textbf{0.999} \\
+Four-finger flexion & 0.640 & 0.531 & 0.028 & 0.999 \\
+Joint-angle PCA1 & 0.640 & 0.610 & 0.029 & 0.999 \\
+Total bend & 0.627 & 0.520 & 0.042 & 0.999 \\
+Thumb--index aperture & 0.571 & 0.476 & 0.040 & 0.999 \\
+Openness & 0.496 & 0.418 & 0.052 & 0.997 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsubsection{Bimanual Features and Policy State Representation}
+All runtime features were computed exclusively from the causally filtered keypoints $p(t)$. To capture spatial and temporal coordination between the two hands, we constructed a 24-dimensional bimanual feature set (F2) comprising 12 static and 12 dynamic descriptors. Letting $w = p^a_0$, $\Delta = P(w - p^c_0)$, and $\bar{c}$ denote the contralateral palm centroid (mean of keypoints $0, 5, 9, 13, 17$), the static descriptors include the normalized inter-wrist planar distance $d = \lVert\Delta\rVert / s$, its projection in the contralateral frame $\mathbf{r} = R^c\Delta / s$ (3D), planar distances from $w$ to the five contralateral fingertips and palm centroid normalized by $s$ (6D), the palm-facing cosine $n^c \cdot u(P(w - \bar{c}))$, and the index-pointing cosine $u(p^c_8 - p^c_5) \cdot u(P(w - p^c_5))$. The dynamic descriptors include $D[d]$, $D[\mathbf{r}]$ (3D), the cosine similarity and log speed ratio of the normalized planar wrist velocities $\tilde{v}^X = P(D[p^X_0]) / s$, causal relative phase $(\sin\Delta\phi, \cos\Delta\phi)$ derived from the phase-plane angle of each wrist's deviation from its 1~s EMA, peak correlation and optimal lag of the 30-frame rolling wrist-speed cross-correlation ($L \in \{-8, \dots, 8\}$), the rate of change of the nearest fingertip distance $D[\min_i \lVert P(w - p^c_i)\rVert / s]$, and inter-wrist distance acceleration $D[D[d]]$. Within each cross-validation fold, F2 columns with standard deviation $< 10^{-8}$ or pairwise $|r| > 0.9$ with a previously retained column were removed on training frames (retaining 16--19 columns), followed by robust median/IQR standardization (clipped to $\pm 5$) and unwhitened PCA to 8 dimensions, yielding $z^2(t) \in \mathbb{R}^8$.
+
+For frame-wise regression policies, we formed an 18-dimensional instantaneous state vector $x(t) = [h(t),\ \omega(t),\ z^2(t)]$, where $h(t) \in \mathbb{R}^8$ is the 8-dimensional PCA projection of 30 z-scored static contralateral-hand descriptors (15 finger joint angles, 5 finger flexion sums, 2 planar wrist coordinates, 4 thumb-to-fingertip apertures, 1 hand openness, and 3 palm-normal components), and $\omega(t) \in \mathbb{R}^2$ is the z-scored planar position of the assisted wrist. To encode short-term motion trends causally, $x(t)$ was augmented with 3-frame (100~ms) and 6-frame (200~ms) lagged copies together with a 1~s causal EMA $E_1[x](t)$:
+\begin{align}
+\mathcal{H}[x](t) = \Big[ & x(t),\ x\big(\max(t-3,0)\big), \nonumber \\
+                          & x\big(\max(t-6,0)\big),\ E_1[x](t) \Big] \in \mathbb{R}^{72},
+\end{align}
+where $E_\tau[x](t) = E_\tau[x](t-1) + (1 - e^{-1/(30\tau)})(x(t) - E_\tau[x](t-1))$. For the sequence-based reference model (LSTM), we instead provided a 68-dimensional raw geometric sequence $q(t)$ consisting of the 20 contralateral joints relative to the wrist in $R^c$ divided by $s$ (60D), plus the normalized planar positions (4D) and velocities (4D) of both wrists, horizontally mirrored for left-$c$ units and standardized using pre-training set statistics.
+
+ 
+% ------------------------------------------------------------
+\subsection{Direct and Phase-Conditioned Prediction Models}
+
+We compare two policy structures: \emph{Direct} policies map the 72-dimensional state $x_t$ (hereafter shorthand for $\mathcal{H}[x](t)$) directly to $\hat{y}_t$, whereas \emph{Phase-conditioned} (\emph{Staged}) policies augment the regressor with an online phase posterior $S_t$. Phase conditioning is evaluated within two core learners—Linear and Gaussian Mixture Regression (GMR)—with Direct-GB, Direct-LSTM, and a Mirroring controller serving as reference baselines.
+
+\subsubsection{Direct Policies and Reference Baselines}
+\emph{Direct-Linear} applies ridge regression to z-scored features $\tilde{x}_t$:
+\begin{equation}
+\hat{\beta} = \arg\min_{\beta_0, \beta} \sum_{t} \big(y_t - \beta_0 - \beta^{\top}\tilde{x}_t\big)^2 + \alpha \lVert\beta\rVert^2,
+\end{equation}
+with $\alpha \in \{0.1, 1, 10, 100, 10^3, 10^4\}$ selected via 5-fold cross-validation grouped by training trial to minimize pooled squared error.
+
+\emph{Direct-GMR} first reduces $x_t$ to 10 dimensions via centered, unwhitened PCA to avoid overparameterizing full covariance matrices, z-scores the reduced input and target separately, and fits a $K$-component full-covariance Gaussian mixture model (GMM) on the joint vector $[\mathrm{PCA}_{10}(x_t), y_t]$ ($K = \min(6, \lfloor N/(D+2)\rfloor) = 6$ across all folds, covariance regularization $10^{-3}$, $k$-means initialization, up to 300 EM iterations). Prediction takes the conditional expectation:
+\begin{align}
+\hat{y}(x_t) &= \sum_{k=1}^{K} h_k(t)\Big[\mu^k_y + \Sigma^k_{yx}\big(\Sigma^k_{xx}\big)^{-1}(x_t - \mu^k_x)\Big], \\
+h_k(t) &= \frac{w_k(t)\,\mathcal{N}(x_t; \mu^k_x, \Sigma^k_{xx})}{\sum_{l=1}^{K} w_l(t)\,\mathcal{N}(x_t; \mu^l_x, \Sigma^l_{xx})},
+\end{align}
+where $w_k(t) = w_k$ is the global mixture weight for Direct-GMR.
+
+Three reference baselines provide performance anchors. \emph{Direct-GB} uses a histogram-based gradient boosting regressor (150 iterations, learning rate $0.1$, maximum 15 leaves per tree, $L_2$ regularization $1.0$, no early stopping) on $x_t$. \emph{Direct-LSTM} processes the 68-dimensional raw geometric sequence $q(t)$ through a $68 \to 64$ linear projection, a 3-layer unidirectional LSTM (hidden size 64, inter-layer dropout $0.1$, zero initial state, no clock or positional encoding), LayerNorm, and a linear head (104,449 parameters). For each test participant $q$ and seed $r \in \{0, 1, 2\}$, one of the remaining nine participants ($(q + r)\bmod 9$) serves as validation and the other eight form the pre-training set (AdamW, learning rate $10^{-3}$, weight decay $10^{-2}$, batch size 32 trials, gradient clip $1.0$, early stopping at 25 epochs with $<10^{-4}$ improvement, max 300 epochs). The optimal fine-tuning step count $n^* \in \{0, 25, 50, 100, 200\}$ is selected on the validation participant via leave-one-trial-out validation; at test time, pre-trained weights are fine-tuned full-batch on the fold's training trials for $n^*$ steps (AdamW, $3 \times 10^{-4}$), and predictions are averaged across the three seeds. Finally, \emph{Mirroring} fits an ordinary least-squares mapping $\hat{y}_t = \beta_1 y^c_t + \beta_0$ from the contralateral hand's own thumb--four-finger distance $y^c_t$.
+
+\subsubsection{Offline Segmentation and Online Phase Estimation}
+In each cross-validation fold, a Staged policy is constructed in four steps: (i) generate offline phase labels on training trials; (ii) fit an online phase estimator to those labels; (iii) run the estimator causally over the training trials and train the regressor using the resulting in-sample posteriors $S_t$ (matching test-time input statistics); and (iv) run the estimator causally from trial onset on the test trial and predict $\hat{y}_t$.
+
+Offline segmentation models each training trial as a sequence of $k$ ordered latent phases using a left-to-right hidden Markov model (HMM) with diagonal Gaussian emissions and non-decreasing state transitions ($a_{ij} = 0$ for $j < i$, allowing skips). Given $X(t) = [z^2(t), \varphi(t)]$, where $\varphi(t) = (t/(T-1) - 0.5)/\sqrt{1/12}$ is uniformly standardized trial time, the frame cost and optimal monotonic path are
+\begin{align}
+c_j(t) &= \frac{1}{2}\sum_{d}\left[\frac{(X_d(t)-\mu_{j,d})^2}{\sigma^2_{j,d}} + \log\big(2\pi\sigma^2_{j,d}\big)\right], \\
+\hat{s}_{0:T-1} &= \arg\min_{s_0 \le s_1 \le \dots \le s_{T-1}} \sum_{t=0}^{T-1} c_{s_t}(t).
+\end{align}
+Parameters are fitted via segmental $k$-means (Viterbi training) initialized with uniform-time splits, alternating parameter re-estimation (variance floor $10^{-2}$) and Viterbi decoding until convergence or 20 iterations; segments shorter than 8 frames are merged into the preceding segment. We compare two teacher-label definitions: \emph{Staged-f2} uses the ordered segmentation on $[z^2, \varphi]$, whereas \emph{Staged-T} uses uniform-time splits $s(t) = \lfloor tk/T \rfloor$ without fitting. Both share the same phase count $k = k_{f2}$ and the same online gating input $z^2$, isolating the effect of bimanual segmentation versus uniform timing. For each unit, $k_{f2} \in \{2, \dots, 6\}$ is selected once over all trials of that unit via 5-fold cross-validated negative log-likelihood (NLL) using the Kneedle criterion:
+\begin{equation}
+k = \arg\max_{K \in \{2,\dots,6\}} \big[(1 - x_K) - y_K\big],
+\end{equation}
+where $x_K = (K-2)/4$ and $y_K = (\mathrm{NLL}_K - \min \mathrm{NLL})/(\max \mathrm{NLL} - \min \mathrm{NLL})$ (yielding $k_{f2} = 3, 4, 5$ for 13, 19, and 6 units, respectively; using all trials for $k$ selection is noted as a limitation in Section~\ref{sec:discussion}).
+
+Because trial duration and $\varphi(t)$ are unknown online, a second left-to-right HMM is fitted by supervised counting on the teacher labels using only $z^2(t)$ as emissions. Each state $j$ uses a full-covariance Gaussian ($\Sigma_j + 10^{-3}I$; falling back to global training statistics if a state has $\le D+2$ frames). Transitions and initial probabilities use add-one smoothing:
+\begin{align}
+a_{ii} &= \frac{n_{ii}+1}{n_{ii}+\sum_{j>i}n_{ij}+2}, \quad
+\pi_j = \frac{\#\{\text{trials starting in } j\}+1}{N_{\text{tr}}+k}, \\
+a_{ij} &= (1 - a_{ii})\frac{n_{ij}+1}{\sum_{l>i}(n_{il}+1)} \quad (j > i),
+\end{align}
+with $a_{ij} = 0$ for $j < i$ and $a_{kk} = 1$. At runtime, the HMM resets at trial onset and runs a causal forward filter:
+\begin{align}
+\gamma_t(j) &\propto \mathcal{N}\big(z^2(t); \mu_j, \Sigma_j\big)\sum_{i=1}^{k}\gamma_{t-1}(i)\,a_{ij}, \\
+\psi_t &= \sum_{j=1}^{k}\frac{j-1}{k-1}\gamma_t(j), \quad S_t = \big[\gamma_t(1),\dots,\gamma_t(k), \psi_t\big].
+\end{align}
+
+\subsubsection{Phase-Conditioned Policy Fusion}
+In \emph{Staged-Linear}, the regressor receives $[x_t,\ S_t,\ x_t \otimes \gamma_t]$, where the interaction term $x_t \otimes \gamma_t$ induces a piecewise-linear mapping softly weighted by the phase posterior. In \emph{Staged-GMR}, rather than refitting the joint GMM on an expanded feature vector, we reuse the exact joint GMM of the fold's Direct-GMR and estimate phase-conditioned component weights $w_{k|j}$ from the training-frame responsibilities $r_{nk}$ with shrinkage ($\kappa = 10$ frames) toward the global weight $w_k$:
+\begin{equation}
+w_{k|j} = \frac{\sum_{n}\gamma_n(j)\,r_{nk} + \kappa\,w_k}{\sum_{n}\gamma_n(j) + \kappa}, \qquad
+w_k(t) = \sum_{j=1}^{k}\gamma_t(j)\,w_{k|j}.
+\end{equation}
+Substituting $w_k(t)$ into~(15) modulates which local linear experts are active in each phase while introducing only $k \times K$ additional parameters (omitting $\psi_t$) and reducing identically to Direct-GMR when $w_{k|j} = w_k$.
+
+\subsection{Soft Robotic Glove and Online Control Interface}
+
+The assistive actuator is a pneumatic soft robotic glove ([structure, elastomer/fabric material, chamber geometry, dimensions, and mass]) driven by port~28 of a 32-channel proportional pressure regulator operating in \texttt{MONITOR} mode. Pressure commands are transmitted over serial as \texttt{valve,mV} using the linear calibration $\text{kPa} = 0.06\,\text{mV} - 100$, with closed-loop pressure feedback read from ADC channel~28. Each predicted opening $\hat{y}_t$ is converted into a normalized actuation command $u_t \in [0, 1]$ and target pressure $p_t$:
+\begin{align}
+u_t &= 1 - \operatorname{clip}\!\left(\frac{\hat{y}_t - y_{\text{lo}}}{y_{\text{hi}} - y_{\text{lo}}},\ 0,\ 1\right), \\
+p_t &= p_{\min} + u_t(p_{\max} - p_{\min}),
+\end{align}
+where $y_{\text{lo}}$ and $y_{\text{hi}}$ are calibrated per user as the 5th and 95th percentiles of $y(t)$ on their training demonstrations, so that smaller hand opening corresponds to higher glove pressurization. Operating pressure spans $p_{\min} = 0$~kPa to $p_{\max} = 100$~kPa by default (hardware safety ceiling 200~kPa). An independent 50~Hz output thread enforces a slew-rate limit of 150~kPa/s (minimum 0.67~s for 0--100~kPa) to ensure smooth actuation. Multi-layer safety interlocks include a latching emergency stop (command \texttt{s} venting all valves, requiring manual reset), automatic venting upon a 2~s browser-heartbeat timeout or maximum trial duration, automatic emergency stop upon sustained overpressure ($>0.3$~s), serial disconnection, or inference exceptions, configurable hold/vent fallback on prolonged hand-tracking loss, and localhost-only service binding.
+
+Because MediaPipe frequently fails or mislocalizes hand $a$ once the glove is worn, the online controller tracks $w^a_t$ using a colored wrist patch. On each frame, candidate blobs are filtered by an adaptive saturation floor (calibrated against the background) and an area cap ($6\times$ calibration size), selecting the candidate nearest to the previous position within a dynamic distance gate ($120\text{ px} + 900\text{ px/s}\times \Delta t_{\text{lost}}$; reverting to the largest valid blob if lost for $>1$~s). To eliminate systematic offset errors between the color patch and the anatomical wrist—which substantially degrade policy accuracy—the patch is worn during bare-hand demonstration acquisition. The policy is trained directly on patch-plus-offset coordinates, where the fixed offset is the median difference between MediaPipe $p^a_0$ and the patch centroid during acquisition and is saved with the model. An optional contralateral-hand lock (off by default) suppresses detections near the color patch to prevent confusing the gloved hand with hand $c$. Deployment follows a three-step workflow: (i) bare-hand acquisition with the wrist patch (minimum 5 trials, recommended 10--15; trials with $<50\%$ hand-$a$ or $<30\%$ patch detection are excluded); (ii) session model training (automatically selecting the highest leave-one-trial-out $R^2$ policy and flagging $R^2 < 0.3$ as unreliable); and (iii) gloved control, beginning with an unpressurized dry run before pressurized assistance. Each trial spawns a fresh MediaPipe detector after countdown and processes only the latest frame (updating internal states on queued frames). Running entirely on CPU with two MediaPipe detection threads ($\approx 25$~ms/frame), patch tracking takes $\approx 3$~ms and policy inference takes 16--23~ms, yielding a median camera-to-$\hat{y}_t$ software latency of 56--86~ms.
+
+
+
+
+\section{Experimental Evaluation}
+
+\subsection{Offline Evaluation}
+
+The offline evaluation assesses open-loop, within-subject prediction accuracy from recorded bare-hand demonstrations, addressing two questions: (i) how phase conditioning affects prediction accuracy across learners, and (ii) how robust each policy is to movement tempo variations. Each of the 38 analysis units was evaluated independently using leave-one-trial-out (LOTO) cross-validation, matching the personalized deployment workflow while maximizing training data per unit (11--19 trials). To prevent data leakage, all data-driven transformations—contralateral hand length $s$, F2 redundancy removal, feature standardization, PCA projections (8D for F2 and static contralateral features; 10D for GMR), offline segmentation, online phase estimator, ridge parameter $\alpha$, all policy learners, and the Mirroring baseline—were fitted strictly on the training trials of each fold (with only the phase count $k_{f2}$ selected once per unit, as noted in Section~\ref{sec:discussion}). For Direct-LSTM, pre-training and validation excluded the test participant entirely, and fine-tuning used only the fold's training trials. Policies ran causally over every frame of each held-out trial, but evaluation metrics were computed strictly on frames where the assisted hand was detected by MediaPipe:
+\begin{equation}
+m(t) = \mathbb{1}\big[\mathcal{W}[d^a](t) > 1 - 10^{-9}\big],
+\end{equation}
+excluding interpolated target frames that do not represent direct measurements.
+
+Phase conditioning was evaluated across a $3 \times 2$ paired matrix—Direct, Staged-T, and Staged-f2 within both Linear and GMR learners—alongside three reference baselines (Direct-GB, Direct-LSTM, and Mirroring). All nine models were fitted and scored on identical folds and perturbations, paired by analysis unit. Because post-stroke movements are typically slower and more irregular than healthy demonstrations, we evaluated three tempo perturbations applied exclusively to held-out test trials without refitting any model: (i) \emph{global slowdown} ($\times 1.5$), stretching trial length $T$ to $M = \operatorname{round}(1.5T)$ via $\sigma_m = m(T-1)/(M-1)$; (ii) \emph{local slowdown} ($\times 2.5$), stretching a random contiguous segment of length $w = \lfloor 0.25T \rfloor$ (start index sampled uniformly from $[\lfloor 0.15T \rfloor, \lfloor 0.85T \rfloor - w - 1]$) by $2.5\times$; and (iii) \emph{mid-trial pause} ($0.7$~s), repeating a random frame (sampled uniformly from $[\lfloor 0.3T \rfloor, \lfloor 0.7T \rfloor - 1]$) for 21 consecutive frames. For each perturbation, raw pixel keypoints, detection indicators $d^X$, and the offline target $y(t)$ were resampled synchronously via linear interpolation:
+\begin{align}
+\mathcal{W}[x](m) &= (1 - \lambda_m)\,x\big(\lfloor\sigma_m\rfloor\big) \nonumber \\
+                  &\quad + \lambda_m\,x\big(\min(\lfloor\sigma_m\rfloor + 1, T - 1)\big),
+\end{align}
+where $\lambda_m = \sigma_m - \lfloor\sigma_m\rfloor$. Any warped frame with $\mathcal{W}[d^X](m) < 1$ was marked undetected to avoid blending valid and zero coordinates, after which causal preprocessing, features, and states were recomputed using the fold's fitted $s$ and transforms. Perturbation seeds were deterministically generated per unit via $\mathrm{crc32}(\text{``}p|\text{task}|c\text{''}) \bmod 2^{31}$ so that all models experienced identical test trajectories while preserving inter-hand coordination.
+
+For each unit, model, and tempo condition, all held-out scored frames were pooled into set $\mathcal{T}$ to compute a single coefficient of determination ($R^2$) and root-mean-square error (RMSE, in units of palm length $\ell^a$):
+\begin{align}
+R^2 &= 1 - \frac{\sum_{t \in \mathcal{T}}(y_t - \hat{y}_t)^2}{\sum_{t \in \mathcal{T}}(y_t - \bar{y})^2}, \\
+\mathrm{RMSE} &= \sqrt{\frac{1}{\lvert\mathcal{T}\rvert}\sum_{t \in \mathcal{T}}(y_t - \hat{y}_t)^2}.
+\end{align}
+We report medians across the 38 units alongside per-unit paired win counts. Because the 38 units originate from 10 participants and are not independent, planned statistical comparisons average paired unit differences within each participant ($N = 10$) and apply two-sided Wilcoxon signed-rank tests with Holm--Bonferroni correction across the four phase comparisons per tempo (Staged-T and Staged-f2 vs.~Direct within Linear and GMR), reporting median paired differences, numbers of improved participants and units, and rank-biserial effect sizes. Reference models are reported descriptively without entering the phase-comparison test family.
+
+\subsection{Glove Characterization and Online Evaluation}
+
+Prior to human-in-the-loop testing, the pneumatic soft glove and regulator were characterized using the console's standalone pressure-test mode (bypassing the camera and policy). Step, triangular, sinusoidal, and square-wave pressure commands were issued while recording commanded and ADC-measured pressures at 50~Hz. From these traces, we quantified 10--90\% pressure rise and fall times, continuous trajectory tracking error, pneumatic hysteresis, and the end-to-end actuation latency from policy output $\hat{y}_t$ to mechanical glove closure.
+
+Online evaluation used the same front-facing camera geometry ($1280 \times 720$, $\ge 25$~fps, MSMF backend with OS power throttling disabled), wrist color patch, three-page console, and regulator port~28 described in Section~III. [Number and demographics of participants] were recruited under [Ethics Committee and Protocol No.], providing written informed consent; healthy participants were instructed to keep the assisted hand relaxed without voluntary finger actuation during gloved trials. Each session followed the deployment workflow: bare-hand acquisition with the wrist patch ([15] trials per task), personalized policy training, unpressurized dry-run familiarization ([2] trials per condition), and pressurized evaluation, with a fresh MediaPipe detector initialized at each trial onset.
+
+Participants completed both \texttt{bp} and \texttt{cs} tasks under [controller conditions, e.g., unassisted (unpressurized), Direct-Linear, Staged-T-Linear, and Direct-GB/GMR; excluding Mirroring] presented in a block-randomized order ([10] trials per condition). The primary outcome was task success rate: for \texttt{bp}, successful object transfer, placement at target point~2, and completion without dropping or experimenter intervention; for \texttt{cs}, cap removal and placement of both cap and bottle at their targets without dropping or intervention within [time limit]~s. Secondary outcomes included completion time on successful trials, pressure tracking error, closure timing error, frequency of interventions or emergency stops, and descriptive failure modes (tracking loss, premature closure, or delayed closure) [optional: and forearm sEMG activity]. For every trial, the console synchronized and logged frame-wise tracking, predictions, phase posteriors, and latency (\texttt{frames.csv}), 50~Hz actuation commands and measured pressures (\texttt{output.csv}), session metadata (\texttt{meta.json}), and video recordings.

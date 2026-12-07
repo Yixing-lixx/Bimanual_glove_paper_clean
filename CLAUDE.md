@@ -25,11 +25,11 @@ Claude Code 每次启动都会读这个文件。开始任何工作前，还要�
 
 论文只有一个回归目标：a 手连续张开度 y；个体内模型（每个单位单独训练，留一试次），不考虑跨受试者泛化（Direct-LSTM 预训练除外）。
 
-**论文范围（2026-12-07，见 decisions.md C02–C08）**：主比较是 {Direct, Staged-T, Staged-f2} × {Linear, GMR}；基线只有 Direct-GB 和 Direct-LSTM（不做 Transformer、Mirroring）；阶段只用 T 和 f2（不做 F1 / c / ca / a 分段和只用 c 手的消融）；结果里的分段比较只比 f2 与 T（C08）。论文当前的 Methods / Experiments 原文在 `docs/paper/methods_experiments.tex`，结构与写作原则在 `docs/paper/structure.md`，改流程或论文前先对照。
+**论文范围（2026-12-07，见 decisions.md C02–C10）**：主比较是 {Direct, Staged-T, Staged-rel} × {Linear, GMR}；基线只有 Direct-GB 和 Direct-LSTM（不做 Transformer、Mirroring）；阶段只用 T 和 rel（不做 F1 / c / ca / a 分段和只用 c 手的消融）；结果里的分段比较只比 rel 与 T（C08）。论文当前的 Methods / Experiments 原文在 `docs/paper/methods_experiments.tex`，结构与写作原则在 `docs/paper/structure.md`，改流程或论文前先对照。
 
 ## 2 术语
 
-沿用旧仓库 CLAUDE.md 第 2 节和方法详述开头的符号表：c / a 手、单位（`p3 bp c0`）、试次、y / ŷ、s、F2 / z²、状态 x（72 维）、阶段定义 f2 / T、Direct / Staged、模型名「结构-学习器」（如 `Staged-T-Linear`）、节奏扰动、评分掩码。F1、z¹、c / ca / a 分段、Transformer、Mirroring 只在旧仓库里出现。
+沿用旧仓库 CLAUDE.md 第 2 节和方法详述开头的符号表：c / a 手、单位（`p3 bp c0`）、试次、y / ŷ、s、两手关系特征 𝐟_rel / 𝐳_rel、c 手姿态 𝐳_post、a 腕位置 𝐱_wr、状态 x_t = [𝐳_post, 𝐱_wr, 𝐳_rel]（加滞后与 EMA 共 72 维）、阶段定义 rel / T、Direct / Staged、模型名「结构-学习器」（如 `Staged-T-Linear`）、节奏扰动、评分掩码。F1、F2、z¹、z²、h、ω、c / ca / a 分段、Staged-f2、Transformer、Mirroring 是旧名字或已去掉的内容，只在旧仓库和 C01–C09 里出现（C10）。
 
 ## 3 仓库结构（计划，随步骤确认后填充）
 

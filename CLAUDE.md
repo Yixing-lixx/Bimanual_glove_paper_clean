@@ -5,6 +5,7 @@ Claude Code 每次启动都会读这个文件。开始任何工作前，还要�
 1. [docs/steps.md](docs/steps.md)：复现步骤清单与每一步的确认状态（**只做已确认的步骤**）
 2. [docs/decisions.md](docs/decisions.md)：本仓库的决策，尤其是相对旧方法的改动（C01…）
 3. [docs/context.md](docs/context.md)：当前进展、下一步、未决问题
+4. [docs/tasks.md](docs/tasks.md)：交接队列。chat 里确认过的任务写在这里，Claude Code 按顺序执行；条目里标「待用户确认」的点先问用户
 
 方法以 [docs/方法详述(可复现).md](docs/方法详述(可复现).md) 为准。它是从旧仓库复制的基线，开头列出了被 decisions.md 改动的章节；这些章节在对应步骤确认时逐节改写，改写前以 decisions.md 为准。之后的新改动在同一提交里同步修改该文件。
 
@@ -35,7 +36,7 @@ Claude Code 每次启动都会读这个文件。开始任何工作前，还要�
 
 | 路径 | 内容 |
 |---|---|
-| `docs/` | steps、decisions、context、方法详述 |
+| `docs/` | steps、decisions、context、tasks（交接队列）、方法详述 |
 | `docs/paper/` | 论文 Methods / Experiments 原文（tex）与结构原则 |
 | `bgclean/` | 方法实现（Python 包，按步骤一个模块一个模块加） |
 | `scripts/` | 每一步的运行入口，顶部 docstring 写 `Run:` 命令 |

@@ -1,4 +1,4 @@
-# Bimnual_glove_paper_clean
+# Bimanual_glove_paper_clean
 
 双手康复软体手套论文的 clean 复现版：从原始视频出发，严格按 `docs/方法详述(可复现).md` 一步步重做离线评估（因果估计被辅助手的拇指–四指距离 y）。
 

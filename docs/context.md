@@ -25,5 +25,7 @@
 ## 未决问题
 
 - **72 维状态是否保留 c 手的 h(t)**：论文写 x = [h, ω, z²]，h 是 c 手 30 个静态量（关节角、屈曲和、腕位置、抓握开度、张开度、掌法向）的 PCA8；用户说回归「只用 F2」。若只用 F2，状态是 [ω, z²]（10 维 × 4 = 40 维）。
-- **旧结果一（分段比较）是否全部去掉**：论文里已没有；在线追踪率是否还报告（用来解释 Staged-T 与 Staged-f2）。
-- 论文 tex 里的 Mirroring 段落、「三个参考基线」、285 / 11–19 等数字，要按 C01、C02 改。
+  - 旧代码里 h 只在策略状态里用：`analysis/paper_models.py` `State` / `state_x`（Direct、Staged 的全部学习器，GMR 的 PCA10 也在它上面），`analysis/target_candidates.py`（候选的 Direct-GB R²），`glove_console/deploy.py`、`online.py`（部署）。阶段估计、分段、F2 和 k 选择都不用 h。
+  - 注意：即使去掉 h，c 手关键点仍通过 F2（R^c、c 手指尖、掌法向、s）和 LSTM 的 q(t)（c 手 20 个关节）进入模型。
+- **分段比较（C08）的指标**：f2 与 T 的 AMI、η²（y）、在线追踪率中保留哪些，S9 时确认。
+- 论文 tex 里的 Mirroring 段落、「三个参考基线」、285 / 11–19 等数字，要按 C01、C02 改（用户已同意之后删 Mirroring）。

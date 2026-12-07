@@ -25,7 +25,7 @@ Claude Code 每次启动都会读这个文件。开始任何工作前，还要�
 
 论文只有一个回归目标：a 手连续张开度 y；个体内模型（每个单位单独训练，留一试次），不考虑跨受试者泛化（Direct-LSTM 预训练除外）。
 
-**论文范围（2026-12-07，见 decisions.md C02–C07）**：主比较是 {Direct, Staged-T, Staged-f2} × {Linear, GMR}；基线只有 Direct-GB 和 Direct-LSTM（不做 Transformer、Mirroring）；阶段只用 T 和 f2（不做 F1 / c / ca / a 分段和只用 c 手的消融）。论文当前的 Methods / Experiments 原文在 `docs/paper/methods_experiments.tex`，结构与写作原则在 `docs/paper/structure.md`，改流程或论文前先对照。
+**论文范围（2026-12-07，见 decisions.md C02–C08）**：主比较是 {Direct, Staged-T, Staged-f2} × {Linear, GMR}；基线只有 Direct-GB 和 Direct-LSTM（不做 Transformer、Mirroring）；阶段只用 T 和 f2（不做 F1 / c / ca / a 分段和只用 c 手的消融）；结果里的分段比较只比 f2 与 T（C08）。论文当前的 Methods / Experiments 原文在 `docs/paper/methods_experiments.tex`，结构与写作原则在 `docs/paper/structure.md`，改流程或论文前先对照。
 
 ## 2 术语
 

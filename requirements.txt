@@ -1,0 +1,9 @@
+# Python 3.12; same versions as the baseline results in the old repository (a7bbdc8)
+numpy==2.4.3
+scipy==1.17.1
+scikit-learn==1.8.0
+pandas==3.0.1
+matplotlib==3.10.8
+opencv-python==4.13.0.92
+mediapipe==1.0.1
+torch==2.5.1          # baseline results used the CUDA 12.1 build (+cu121)

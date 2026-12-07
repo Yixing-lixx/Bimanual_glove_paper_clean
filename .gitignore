@@ -1,0 +1,17 @@
+# data and results: never commit videos, landmarks, caches or bulk outputs
+*.mp4
+*.avi
+*.npy
+*.npz
+*.pkl
+data/*
+!data/README.md
+out/*
+!out/.gitkeep
+
+# environment and caches
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+~$*

@@ -20,4 +20,14 @@
 
 ## 本仓库生成的数据
 
-关键点和后续缓存的位置与格式在 S0、S1 确认后写在这里。
+都在 `out/`（不入库，环境变量 `BG_OUT` 可改位置），每一步一个子文件夹，里面有 `params.json` 记录参数和库版本。
+
+- `out/s0/manifest.csv`：每个视频一行，`trial_id`（如 `p1_bp_02` = `p1/bp/bp (2).mp4`）、分辨率、容器帧率、解码帧数、时长。
+- `out/s1/<trial_id>.npz`：关键点（S1，C11）。
+  - `raw`（T × 2 × 21 × 3，float32）：槽位 0 / 1 = MediaPipe 标签 'Left' / 'Right'（解剖学上是右手 / 左手，待定，见 `docs/context.md`）；镜像后画面的归一化 x、y 和相对腕的 z；未检测到为 0。
+  - `detected`（T × 2，bool）：检测指示 d。
+  - `swapped`、`reassigned`、`collision`（T，bool）：连续性校正交换了两只手、单手被移到另一槽位、两只手标签相同。
+  - `det_index`（T × 2）：每个槽位来自第几个原始检测（−1 = 无）。
+  - MediaPipe 原始检测（按其输出顺序）：`det_xyz`（T × 2 × 21 × 3）、`det_label`（0 = Left、1 = Right、−1 = 无）、`det_score`、`n_det`。
+  - `width`、`height`、`fps_container`、`trial_id`。
+- `out/s1/summary.csv`：每个试次的检出率与各类帧数；`out/s1/run.log`：运行日志。

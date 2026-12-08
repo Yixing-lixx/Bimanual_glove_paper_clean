@@ -1,6 +1,6 @@
 # 论文结构与写作原则
 
-**更新于 2026-12-07。** 每次改论文或改流程前，先对照本页判断是否合适。当前论文的 Methods / Experiments 原文在 [methods_experiments.tex](methods_experiments.tex)。
+**更新于 2026-12-08（T14）。** 每次改论文或改流程前，先对照本页判断是否合适。当前论文的 Methods / Experiments 原文在 [methods_experiments.tex](methods_experiments.tex)。
 
 > 来源：用户之前定的「LfD 双手康复论文：System / Methods / Experiments 章节结构与写作原则」的核心规则，按 2026-12-07 的论文范围（C02–C07）改写。原 md 全文不在任何仓库里；如需逐字版本，请补进本文件。
 
@@ -17,9 +17,9 @@
   - 概览加总图
   - 示范数据采集
   - 手部跟踪与预处理：因果通路（输入）与离线通路（目标）分开写
-  - 回归目标：定义，以及从 6 个候选里怎么选
-  - 特征与状态：F2（24 维 → z²）、72 维状态、LSTM 的 68 维序列
-  - 策略：Direct 与 Staged（Staged-T、Staged-f2）× Linear / GMR；基线 Direct-GB、Direct-LSTM
+  - 回归目标：只有定义（按 C16 删去 6 个候选的比较，仓库保留 `results/table2_target_candidates.csv`）
+  - 特征与状态：𝐟_rel（24 维 → 𝐳_rel）、72 维状态 [𝐳_post, 𝐱_wr, 𝐳_rel]、LSTM 的 68 维序列（C10）
+  - 策略：Direct 与 Staged（Staged-T、Staged-rel）× Linear / GMR；基线 Direct-GB、Direct-LSTM
   - 离线有序分段 → 在线 HMM 前向滤波
   - 软体手套与在线控制界面
 - **Experiments = 怎么比的。**
@@ -41,14 +41,14 @@
 
 | 项 | 当前约定 | 状态 |
 |---|---|---|
-| 试次数 | C14：先排除短试次，多于 15 个时按两手检出率保留 15 个；T4 后更新总数和每组范围（预计 279，11–15）。chat 建议写法：“Up to 15 trials per participant–task group were analysed (11–15); where more had been recorded, the 15 with the highest two-hand detection rates were retained.” 用户倾向只写「每人 15 次」 | **待用户定** |
+| 试次数 | C14：先排除短试次，多于 15 个时按两手检出率保留 15 个；T4 后更新总数和每组范围（预计 279，11–15）。chat 建议写法：“Up to 15 trials per participant–task group were analysed (11–15); where more had been recorded, the 15 with the highest two-hand detection rates were retained.” 用户倾向只写「每人 15 次」。T14 暂用 chat 建议写法和 279，tex 里标 `% TODO(user, C14)` | **待用户定** |
 | 目标 | 只有 y；旧的 openness / 开合二分类只作为候选或不出现 | 已定 |
-| 特征命名 | 只用 F2 与 z²；不出现 F1–F4、H / HW / T 旧命名 | 已定（C03） |
-| 状态 72 维 | c 手姿态（30 → PCA 8）+ a 腕位置（2）+ z²（8），× 4；不用 h、ω、w 符号 | 已定（C09），命名待 S5 |
-| 标签与阈值泄漏 | 只有 k_f2 用单位全部试次选，作为局限写进讨论 | 已定 |
-| 统计 | 参与者内平均 → 10 人 Wilcoxon，Holm 按每种节奏 4 个对比 | 已定（C07） |
-| 基线 | Direct-GB、Direct-LSTM；tex 里仍有 Mirroring 的段落要删 | 已定（C02） |
-| 目标选择一节 | 候选比较若仍选出 y 就保留，否则整节删去、只说明采用 y | 已定（C16），T11 后判断 |
+| 特征命名 | 只用 𝐟_rel、𝐳_rel、𝐳_post、𝐱_wr、rel（C10）；不出现 F1–F4、F2、z²、h、ω、f2 和 H / HW / T 旧命名 | 已定（C03、C10），tex 已改（T14） |
+| 状态 72 维 | 𝐳_post（c 手姿态 30 → PCA 8）+ 𝐱_wr（a 腕位置 2）+ 𝐳_rel（8），× 4 | 已定（C09、C10），tex 已改（T14） |
+| 标签与阈值泄漏 | 只有 k_rel 用单位全部试次选，作为局限写进讨论 | 已定 |
+| 统计 | 参与者内平均 → 10 人 Wilcoxon（精确分布），Holm 按每种节奏 4 个对比；R² 与 RMSE 各自成族（T13） | 已定（C07），tex 已改（T14） |
+| 基线 | Direct-GB、Direct-LSTM；Mirroring 已从 tex 删去（T14） | 已定（C02） |
+| 目标选择一节 | 候选比较若仍选出 y 就保留，否则整节删去、只说明采用 y。T11：中位一致性 PCA1 0.751 > y 0.746，按规则整节删去；更新后的数字留作 tex 注释 | 已执行（T14）；判定边缘，待用户复核（context.md 未决问题） |
 | 分段比较 | 只报 rel 与 T 的 AMI、η²、在线追踪率；其检验只放仓库 | 已定（C17） |
-| 噪声上限的 G | tex 写 G = 0.184（旧版模拟值）；T5 改用解析值 0.1852（steps.md「S3、S4 记录」），T14 改 tex | 待 T14 |
+| 噪声上限的 G | 解析值 0.1852（steps.md「S3、S4 记录」）；目标候选一节删去后只出现在 tex 注释里 | 已执行（T14） |
 | 实验人员的手 | C13 排除了画面右边缘 x > 0.90 的检测；若用户决定涂黑后重跑检测，tex 数据段加一句说明 | 待用户定 |

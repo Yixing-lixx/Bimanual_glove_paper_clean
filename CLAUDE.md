@@ -43,7 +43,9 @@ Claude Code 每次启动都会读这个文件。开始任何工作前，还要�
 | `bgclean/` | 方法实现（Python 包，按步骤一个模块一个模块加） |
 | `scripts/` | 每一步的运行入口，顶部 docstring 写 `Run:` 命令 |
 | `data/` | 原始视频的位置说明与提取出的关键点（不入库） |
-| `out/` | 运行结果（不入库，最终表格和图另行决定是否入库） |
+| `out/` | 运行结果（不入库） |
+| `results/` | 入库的最终表格（csv + LaTeX）、统计和图（`results/figures/`），由 `scripts/s10_stats.py`、`s11_tables.py`、`s11_figures.py` 生成 |
+| `tests/` | 单元测试（`python tests/test_<名字>.py`） |
 
 ## 4 代码约定
 

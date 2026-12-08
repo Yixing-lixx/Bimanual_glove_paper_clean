@@ -15,7 +15,7 @@
 | S8 | 评估协议：留一试次、评分掩码、R² / RMSE、节奏扰动（全局 ×1.5、局部 ×2.5、暂停 0.7 s） | 5.1、5.2、5.6 | | 已核对（2026-12-08，T8） |
 | S9 | 结果：目标候选表（一致性、Direct-GB R²、粗糙度、R²_max）；分段比较（只比 rel 与 T，AMI、η²、在线追踪率）；阶段条件比较；节奏稳健性 | 5.3–5.6 | C03·PHASE、C08·EVAL、C16·TGT、C17·EVAL | 已核对（2026-12-08，T11、T12） |
 | S10 | 统计检验：参与者内平均 → 10 人 Wilcoxon，Holm（每种节奏 4 个对比） | 5.7 | C07·STAT、C17·EVAL | 已核对（2026-12-08，T13） |
-| S11 | 表 1–5、图 A–F 放 `results/`（入库），并按结果更新 `docs/paper/methods_experiments.tex` | — | | 已确认（T14） |
+| S11 | 表 1–5、图 A–F 放 `results/`（入库），并按结果更新 `docs/paper/methods_experiments.tex` | — | | 已核对（2026-12-08，T14） |
 
 不在本仓库范围（除非另行决定）：在线控制台、手套表征与在线评估（论文 Experiments 的 Glove Characterization and Online Evaluation）。
 
@@ -294,3 +294,19 @@ R² 与 RMSE 中位数（38 个单位；出处 `out/s7/units.csv`）：
 | Direct-GB（T9，参照） | 0.691 | 0.631 | 0.578 | 0.618 | 0.206 | 0.231 | 0.245 | 0.241 |
 
 - **与旧版不同的来源**：和 T9 一样集中在受 C12–C14 影响的参与者，按参与者的单位 R² 中位数新减旧：p5 +0.24、p10 +0.12、p3 +0.07、p2 +0.04、p4 +0.03，p1 −0.07、p6 −0.03，其余在 ±0.01。Direct-LSTM 与 Direct-GB 在原始节奏下基本持平（19 / 38），与旧版结论一致。
+
+## S11 记录（2026-12-08，T14）
+
+- 代码：`scripts/s11_tables.py`（表 1–5、附表 S1，csv + LaTeX，LaTeX 文件头注明由脚本生成），`scripts/s11_figures.py`（图 A–F，pdf + png + 每张图的数据 csv，`results/figures/params.json` 记典型单位、示例试次和配色）。绘图按 dataviz 规范：结构用参考调色板前 3 个分类色（Direct #257de0、Staged-T #f47230、Staged-rel #00b894），基线用中性灰加不同标记（Direct-GB #666666 方块、Direct-LSTM #9c9c9c 菱形），阶段用单色序列蓝。本机没有 node，调色板校验脚本没有跑，依据是参考调色板文档里这 3 个槽位已校验过（记录为选择）。
+- 典型单位（图 A、B、F）：原始节奏 Direct-Linear R² 最接近 38 个单位中位数的单位，结果为 `p6_cs_cR`；图 F 的示例试次：该单位逐试次 Staged-T-Linear R² 的中位试次 `p6_cs_08`。规则在脚本里固定，不手选（记录为选择）。
+- 图 A 按 C16 的结果只画 y（全部试次的线性归一化时间和 DBA 对齐两张），不画 6 个候选的分布。
+- 论文 tex（`docs/paper/methods_experiments.tex`）：数据段改为 279 个试次（C14 的写法用 chat 建议并标 `% TODO(user, C14)`，待用户定）；手部跟踪段改为 C12 / C13 的分配规则，被辅助手未检出率 5.1%；按 C16 删去目标候选一节和表，更新后的数字留作注释；按 C10 改名（𝐟_rel、𝐳_rel、𝐳_post、𝐱_wr、Staged-rel、k_rel）；保留列 16–20；k_rel 3 / 4 / 5 为 18 / 17 / 3；每单位 11–15 个试次；删去 Mirroring（含在线实验占位里的一处）和「三个参考基线」；统计段注明 R² 与 RMSE 各自成族。检查后 F2、z²、k_f2、Staged-f2、Mirroring、0.184、285、11–19 都不再出现。`docs/paper/structure.md` 的检查点同步更新。
+
+| 检查点 | 期望 | 结果 | 旧版对照 |
+|---|---|---|---|
+| 表 1 数据 | 与 S2 一致 | 286 个录制、279 个试次、39 642 帧；每组 11–15 个；`results/table1_dataset.csv` 与 T4 入库的版本逐字相同 | 旧 285 个试次 |
+| 表 2、3 | 与 T11、T12 相同 | 重新生成的 csv 与已入库版本逐字相同，另出 LaTeX | — |
+| 表 4 模型 | 8 个模型 × 4 种节奏 | R² 原始中位数：Direct-Linear 0.633、Staged-T-Linear 0.676、Staged-rel-Linear 0.645、Direct-GMR 0.603、Staged-T-GMR 0.610、Staged-rel-GMR 0.626、Direct-GB 0.691、Direct-LSTM 0.688；胜出单位数 25 / 24 / 26 / 22（`results/table4_models.csv`） | 旧 6.3 表（含 Staged-GB、Transformer、Mirroring，旧 Staged-GMR 是旧做法）；新旧逐项见 S7 记录（T9、T10） |
+| 表 5 统计 | 与 T13 相同 | `results/table5_stats.tex` 由 `table5_stats.csv` 生成 | 旧版无检验 |
+| 附表 S1 每折设定 | — | 558 折；k；保留列 16–20（中位 17）；岭参数分布；GMR K = 6、EM 全部收敛；Staged-GMR 恒等检查 1.1 × 10⁻¹⁵；Direct-LSTM 30 次运行的 n\*、轮数、参数量（`results/tableS1_folds.csv`） | — |
+| 图 A–F | 版面无重叠，数据与表一致 | 逐张看过：图 E 图例原先压住第二行刻度标签，已下移；图 D、E 含 Direct-LSTM；图 F 暂停版本里 Staged-rel 门控在保持帧内回到第 1 阶段，预测下跌（如实画出） | — |

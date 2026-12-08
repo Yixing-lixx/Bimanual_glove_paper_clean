@@ -7,4 +7,25 @@
 - 当前进展：[docs/context.md](docs/context.md)
 - 旧仓库（只作参照）：`Yixing-lixx/Bimnual_rehab_softglove` @ `a7bbdc8`
 
-环境：Python 3.12，依赖见 `requirements.txt`。运行命令随步骤确认后补充。
+环境：Python 3.12，依赖见 `requirements.txt`。
+
+运行顺序（每个脚本顶部 docstring 写输入输出；`BG_VIDEO_ROOT` 指向原始视频，`BG_OUT` 默认 `out/`）：
+
+```
+python scripts/s0_inventory.py
+python scripts/s1_landmarks.py
+python scripts/s2_trials.py
+python scripts/s3_preprocess.py
+python scripts/s5_features.py
+python scripts/s6_phases.py
+python scripts/s8_tempo.py          # S7 reads its caches
+python scripts/s7_models.py
+python scripts/s7_lstm.py           # GPU
+python scripts/s9_targets.py
+python scripts/s9_segmentation.py
+python scripts/s10_stats.py
+python scripts/s11_tables.py
+python scripts/s11_figures.py
+```
+
+入库的结果在 `results/`（表 csv + LaTeX、统计、图）；中间结果在 `out/`（不入库，见 `data/README.md`）。测试：`python tests/test_<名字>.py`。

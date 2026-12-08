@@ -1,0 +1,24 @@
+{
+  "typical_unit": "p6_cs_cR",
+  "rule": "Direct-Linear original-tempo R2 closest to the 38-unit median",
+  "example_trial": "p6_cs_08",
+  "example_rule": "median per-trial Staged-T-Linear R2 of the typical unit",
+  "palette": {
+    "structures": {
+      "Direct": "#257de0",
+      "Staged-T": "#f47230",
+      "Staged-rel": "#00b894"
+    },
+    "baselines": {
+      "Direct-GB": "#666666",
+      "Direct-LSTM": "#9c9c9c"
+    },
+    "phases": [
+      "#84b9f3",
+      "#519ced",
+      "#257de0",
+      "#1b64be",
+      "#0f4a96"
+    ]
+  }
+}

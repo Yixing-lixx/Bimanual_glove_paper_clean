@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>③ 控制</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="title">③ 戴手套控制</div>
+    <div class="sub">模型驱动出气口 <b id="outlet">28</b> · a 手戴手套，c 手裸手</div>
+  </div>
+  <nav class="nav" id="nav"></nav>
+  <div class="chips">
+    <span class="chip" id="chip-station"><i></i>气压站</span>
+    <span class="chip" id="chip-camera"><i></i>摄像头</span>
+    <span class="chip" id="chip-model"><i></i>模型</span>
+  </div>
+  <div class="mode" id="mode">空闲</div>
+  <button id="estop" class="estop" title="快捷键 Esc：所有阀门关闭（发送 s）">急停<small>Esc</small></button>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<main class="grid">
+  <aside class="col">
+    <section class="card">
+      <h2>会话</h2>
+      <div class="row"><select id="sess-select"></select><button id="btn-open">打开</button></div>
+      <dl class="kv"><dt>当前会话</dt><dd id="kv-session">未打开</dd><dt>色块颜色</dt><dd id="kv-colours">—</dd></dl>
+      <p class="hint">控制 trial 记录到这个会话。打开时载入它的色块颜色。</p>
+    </section>
+
+    <section class="card">
+      <h2>模型</h2>
+      <label class="field">模型<select id="model"></select></label>
+      <label class="field">方法<select id="method"></select></label>
+      <div id="model-verdict" class="big-msg warn" hidden></div>
+      <dl class="kv" id="model-kv"></dl>
+      <p class="hint">默认用留一 R² 最高的方法。任务和 a 手由模型决定。</p>
+    </section>
+
+    <section class="card">
+      <h2>摄像头</h2>
+      <label class="field">切换摄像头<select id="cam-select"></select></label>
+      <div id="cam-err" class="camerr" hidden></div>
+      <div id="cam-slow" class="camerr" hidden>帧率低于 25 fps：流程按 30 fps 计算时间（导数、滞后、EMA），会算错。检查光照（暗时相机会自动降帧），或换一个摄像头。</div>
+      <dl class="kv"><dt>画面</dt><dd id="kv-cam">—</dd><dt>帧率</dt><dd id="kv-fps">—</dd></dl>
+      <p class="hint">页面打开时自动开启（上次用的摄像头）。采集页还开着时摄像头被它占用：关掉采集页的浏览器标签，约 10 s 后这里自动接过来。摄像头位置要和采集时一样。</p>
+    </section>
+
+    <section class="card">
+      <h2>气压站</h2>
+      <div class="row">
+        <select id="port" aria-label="串口"></select>
+        <button id="btn-ports" class="icon" title="刷新串口列表">↻</button>
+      </div>
+      <div class="row">
+        <button id="btn-connect">连接</button>
+        <button id="btn-disconnect" class="ghost">断开</button>
+        <button id="btn-ping" class="ghost">Ping</button>
+      </div>
+      <label class="check"><input type="checkbox" id="adc" checked> 读取实测气压（ADC 通道 28）</label>
+      <dl class="kv">
+        <dt>出气口</dt><dd>28 · Wire2 · DAC 0x5E</dd>
+        <dt>指令</dt><dd id="kv-mv">—</dd>
+        <dt>实测</dt><dd id="kv-meas">—</dd>
+        <dt>上限</dt><dd id="kv-hard">—</dd>
+      </dl>
+      <p class="hint">触摸屏要在 MONITOR 模式。没有硬件时选"模拟气压站"。</p>
+    </section>
+  </aside>
+
+  <section class="col center">
+    <div class="video card">
+      <img id="video" alt="">
+      <div class="ov tl" id="ov-mode"></div>
+      <div class="ov tr" id="ov-det"></div>
+      <div class="ov big" id="ov-count" hidden></div>
+      <div class="ov bl" id="ov-wait" hidden>等待双手入画…</div>
+      <div class="ov empty" id="ov-empty">正在打开摄像头…</div>
+      <div class="ov pickhint" id="ov-pick" hidden>取色：在每个颜色区块上拖框（或点击）· 完成后按"完成取色"</div>
+      <div id="pick-box" class="pick-box" hidden></div>
+    </div>
+
+    <div class="tiles">
+      <div class="tile"><span>预测 ŷ</span><b id="t-y">—</b></div>
+      <div class="tile"><span>指令 u</span><b id="t-u">—</b><div class="meter"><div id="t-u-bar"></div></div></div>
+      <div class="tile"><span>指令气压</span><b id="t-p">—</b></div>
+      <div class="tile"><span>实测气压</span><b id="t-m">—</b></div>
+      <div class="tile"><span>延迟</span><b id="t-lat">—</b></div>
+    </div>
+
+    <div class="card controls">
+      <button id="btn-start" class="primary big">开始</button>
+      <button id="btn-stop" class="big">结束</button>
+      <label class="check"><input type="checkbox" id="dry_run"> 试运行（不加压）</label>
+      <span class="hint"><kbd>空格</kbd> 开始 / 结束</span>
+      <span class="spacer"></span>
+      <input id="mark-label" placeholder="事件名" aria-label="事件名">
+      <button id="btn-mark" class="ghost">标记</button>
+    </div>
+    <div class="trialbar" id="trialbar">—</div>
+
+    <section class="card">
+      <h2>加压前检查</h2>
+      <ul class="checks" id="checks"></ul>
+      <p class="hint">先勾"试运行"做一两个 trial，看 ŷ 曲线是否跟得上，再加压。每个 trial 从动作开头开始做一次完整的任务动作（Staged 方法的阶段从 trial 开始推进）。</p>
+    </section>
+
+    <div class="card chart">
+      <div class="chart-head"><h3>预测 ŷ（a 手拇指–四指距离 / 掌长）</h3>
+        <div class="legend"><span><i class="sw s1"></i>ŷ</span><span><i class="sw ref"></i>y<sub>lo</sub> / y<sub>hi</sub></span></div></div>
+      <canvas id="ch-y" height="150"></canvas>
+    </div>
+    <div class="card chart">
+      <div class="chart-head"><h3>气压（kPa）</h3>
+        <div class="legend"><span><i class="sw s1"></i>指令</span><span><i class="sw s2"></i>实测</span><span><i class="sw crit"></i>p<sub>max</sub></span></div></div>
+      <canvas id="ch-p" height="170"></canvas>
+    </div>
+
+    <section class="card">
+      <h2>控制 trial 结果 <span class="hint">（本会话，最新在上）</span></h2>
+      <div id="rcards" class="rcards"><span class="hint">还没有控制 trial</span></div>
+    </section>
+  </section>
+
+  <aside class="col">
+    <section class="card">
+      <h2>腕部色块</h2>
+      <div class="field">a 手腕来源
+        <div class="seg" id="a_wrist"><button data-v="colour">腕部色块</button><button data-v="hand">MediaPipe p0</button></div>
+      </div>
+      <label class="check"><input type="checkbox" id="lock_c_hand"><span id="lock-c-label">锁定对侧手</span></label>
+      <p class="hint">用腕部色块排除辅助手。仅有一个合格候选时，将它标为对侧手。色块缺失或手部身份不明确时，该帧记为缺失。</p>
+      <div id="colours" class="colours"></div>
+      <div class="row">
+        <button id="btn-freeze">冻结画面取色</button>
+        <button id="btn-cundo" class="ghost">撤销</button>
+        <button id="btn-cclear" class="ghost">清空</button>
+        <button id="btn-cload" class="ghost" title="本会话的颜色；没有时用上次的">载入</button>
+      </div>
+      <dl class="kv"><dt>检出率</dt><dd id="kv-patch">—</dd><dt>偏移</dt><dd id="kv-offset">—</dd></dl>
+      <div class="colour-tune" id="colour-tune"></div>
+      <p class="hint">光照变了可以重新取色：色块的位置定义不变，偏移照旧。</p>
+      <div id="offset-note" class="big-msg warn" hidden></div>
+      <p class="hint">偏移（腕点 p0 − 色块）用模型自带的，不需要标定。</p>
+    </section>
+
+    <section class="card">
+      <h2>气压映射</h2>
+      <label class="field"><span>最大气压 p<sub>max</sub>（kPa）</span>
+        <div class="slider"><input type="range" id="p_max_r" min="0" max="200" step="1"><input type="number" id="p_max" min="0" max="200" step="1"></div>
+      </label>
+      <label class="field"><span>最小气压 p<sub>min</sub>（kPa，u = 0 时）</span><input type="number" id="p_min" min="0" max="200" step="1"></label>
+      <div class="field">方向
+        <div class="seg" id="invert"><button data-v="true">加压 = 闭合（默认）</button><button data-v="false">加压 = 张开</button></div>
+      </div>
+      <div class="row2">
+        <label class="field"><span>y<sub>lo</sub>（最合拢）</span><input type="number" id="y_lo" step="0.01" placeholder="模型"></label>
+        <label class="field"><span>y<sub>hi</sub>（最张开）</span><input type="number" id="y_hi" step="0.01" placeholder="模型"></label>
+      </div>
+      <div class="row2">
+        <label class="field">速率限制（kPa/s）<input type="number" id="rate" min="1" step="10"></label>
+        <label class="field">平滑 τ（s，0 = 关）<input type="number" id="smooth_tau" min="0" step="0.05"></label>
+      </div>
+      <p class="hint">张开度 = (ŷ − y<sub>lo</sub>) / (y<sub>hi</sub> − y<sub>lo</sub>)（0 = 合拢，1 = 张开）。加压 = 闭合：u = 1 − 张开度；加压 = 张开：u = 张开度。气压 = p<sub>min</sub> + u (p<sub>max</sub> − p<sub>min</sub>)。默认 y 范围 = 训练数据中 a 手 y 的第 5 / 95 百分位。</p>
+    </section>
+
+    <section class="card">
+      <h2>安全</h2>
+      <div class="row2">
+        <label class="field">双手丢失超过（ms）<input type="number" id="lost_ms" min="0" step="100"></label>
+        <label class="field">之后<select id="lost_action"><option value="hold">保持当前指令</option><option value="zero">降到 p<sub>min</sub></option></select></label>
+      </div>
+      <div class="row2">
+        <label class="field">最长时长（s）<input type="number" id="max_s" min="1" step="5"></label>
+        <label class="field">开始倒计时（s）<input type="number" id="countdown" min="0" step="1"></label>
+      </div>
+      <label class="field"><span>超压余量（kPa，实测超过 max(p<sub>max</sub>, 指令) + 余量 0.3 s → 急停）</span><input type="number" id="margin" min="1" step="1"></label>
+      <label class="check"><input type="checkbox" id="confirm"> 加压开始前弹出确认</label>
+      <p class="hint">浏览器心跳中断 2 s 自动结束；串口断开或站点处于 STANDALONE 时禁止加压。</p>
+    </section>
+
+    <section class="card">
+      <h2>记录</h2>
+      <label class="check"><input type="checkbox" id="record"> 记录控制 trial</label>
+      <label class="check"><input type="checkbox" id="record_video"> 同时录视频（mp4）</label>
+      <label class="check"><input type="checkbox" id="record_tests"> 气压测试也记录</label>
+      <label class="field">备注<textarea id="notes" rows="2" placeholder="写入下一个 trial 的 meta.json"></textarea></label>
+    </section>
+
+    <section class="card">
+      <h2>阶段后验（Staged 方法）</h2>
+      <div id="post" class="post"><span class="hint">—</span></div>
+      <div class="prog"><span>进度 ψ</span><div class="meter"><div id="prog-bar"></div></div><b id="prog-v">—</b></div>
+    </section>
+
+    <section class="card">
+      <details>
+        <summary class="h2">气压测试（不需要摄像头和模型）</summary>
+        <div class="seg wrap" id="test_kind">
+          <button data-v="manual">手动</button><button data-v="step">阶跃</button><button data-v="ramp">三角波</button>
+          <button data-v="sine">正弦</button><button data-v="square">方波</button>
+        </div>
+        <label class="field"><span>幅度 u <b id="test-kpa"></b></span>
+          <div class="slider"><input type="range" id="test_level_r" min="0" max="1" step="0.01"><input type="number" id="test_level" min="0" max="1" step="0.01"></div>
+        </label>
+        <div class="row2">
+          <label class="field">周期（s）<input type="number" id="test_period" min="0.2" step="0.5"></label>
+          <label class="field">时长（s，0 = 不限）<input type="number" id="test_duration" min="0" step="5"></label>
+        </div>
+        <div class="row">
+          <button id="btn-test-start">开始测试</button>
+          <button id="btn-test-stop" class="ghost">停止</button>
+        </div>
+        <p class="hint">手动：拖动幅度即时生效。所有测试同样受 p<sub>max</sub>、速率限制和急停约束。</p>
+      </details>
+    </section>
+
+    <section class="card logcard">
+      <h2>日志</h2>
+      <div id="log" class="log" role="log"></div>
+    </section>
+  </aside>
+</main>
+
+<div id="toast" class="toast" hidden></div>
+<script src="/static/common.js"></script>
+<script src="/static/control.js"></script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>① 采集</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="title">① 裸手采集</div>
+    <div class="sub">两只手都不戴手套 · 不连接气压站，不会加压</div>
+  </div>
+  <nav class="nav" id="nav"></nav>
+  <div class="chips">
+    <span class="chip" id="chip-session"><i></i>会话</span>
+    <span class="chip" id="chip-camera"><i></i>摄像头</span>
+  </div>
+  <div class="mode" id="mode">空闲</div>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<main class="grid">
+  <aside class="col">
+    <section class="card">
+      <h2>会话</h2>
+      <label class="field">新会话（今天）
+        <div class="row"><input id="subject" placeholder="受试者 ID，例如 S01"><button id="btn-new">开始</button></div>
+      </label>
+      <label class="field">或继续已有会话
+        <div class="row"><select id="sess-select"></select><button id="btn-continue" class="ghost">继续</button></div>
+      </label>
+      <dl class="kv"><dt>当前会话</dt><dd id="kv-session">未打开</dd><dt>文件夹</dt><dd id="kv-folder">—</dd></dl>
+      <p class="hint">会话 = 日期_受试者。采集的 trial、色块颜色和之后训练的模型都存在这个文件夹里。</p>
+    </section>
+
+    <section class="card">
+      <h2>任务与采集方式</h2>
+      <div class="field">任务
+        <div class="seg" id="task"><button data-v="bp">bp 传递</button><button data-v="cs">cs 拧瓶盖</button></div>
+      </div>
+      <div class="field">之后戴手套的手（a 手）
+        <div class="seg" id="a_hand"><button data-v="L">左手</button><button data-v="R">右手</button></div>
+        <span class="hint" id="c-hand-note"></span>
+      </div>
+      <div class="field">采集方式
+        <div class="seg" id="collect_mode"><button data-v="patch">带色块</button><button data-v="bare">裸手</button></div>
+      </div>
+      <p class="hint" id="mode-note"></p>
+    </section>
+
+    <section class="card">
+      <h2>摄像头</h2>
+      <label class="field">切换摄像头<select id="cam-select"></select></label>
+      <div id="cam-err" class="camerr" hidden></div>
+      <div id="cam-slow" class="camerr" hidden>帧率低于 25 fps：流程按 30 fps 计算时间（导数、滞后、EMA），会算错。检查光照（暗时相机会自动降帧），或换一个摄像头。</div>
+      <dl class="kv"><dt>画面</dt><dd id="kv-cam">—</dd><dt>帧率</dt><dd id="kv-fps">—</dd></dl>
+      <p class="hint">页面打开时自动开启（上次用的摄像头）。关掉本页的浏览器标签约 10 s 后释放摄像头，控制页会自动接过去。采集和之后控制时摄像头位置不要动。画面已左右翻转（与 MediaPipe 输入相同）。</p>
+    </section>
+
+  </aside>
+
+  <section class="col center">
+    <div class="video card">
+      <img id="video" alt="">
+      <div class="ov tl" id="ov-mode"></div>
+      <div class="ov tr" id="ov-det"></div>
+      <div class="ov big" id="ov-count" hidden></div>
+      <div class="ov empty" id="ov-empty">正在打开摄像头…</div>
+      <div class="ov pickhint" id="ov-pick" hidden>取色：在每个颜色区块上拖框（或点击）· 完成后按"完成取色"</div>
+      <div id="pick-box" class="pick-box" hidden></div>
+    </div>
+
+    <div class="card controls">
+      <button id="btn-start" class="primary big">开始采集</button>
+      <button id="btn-stop" class="big">结束</button>
+      <span class="hint"><kbd>空格</kbd> 开始 / 结束 · <kbd>Esc</kbd> 取消</span>
+      <span class="spacer"></span>
+      <label class="field" style="margin:0;min-width:200px"><input id="notes" placeholder="备注（写入下一个 trial）"></label>
+    </div>
+    <div class="trialbar" id="trialbar">—</div>
+
+    <section class="card">
+      <h2>开始前检查</h2>
+      <ul class="checks" id="checks"></ul>
+      <ol class="howto">
+        <li>两只手都<b>不戴手套</b>。倒计时结束后做<b>一次完整的任务动作</b>，做完按"结束"或空格。</li>
+        <li>至少 5 个，建议 10–15 个。有问题的 trial 会自动取消"用于训练"，可以手动改回。</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>采集 trial <span class="hint">（当前任务和 a 手，最新在上）</span></h2>
+      <div id="next" class="big-msg warn">—</div>
+      <div class="tablewrap"><table class="trials" id="trials"></table></div>
+      <div class="row foot"><span id="collect-sum" class="hint"></span><span class="spacer"></span>
+        <button id="btn-void" class="ghost" title="不删除文件，只取消用于训练">作废上一个</button></div>
+    </section>
+  </section>
+
+  <aside class="col">
+    <section class="card colourcard" id="colour-card">
+      <h2>腕部色块</h2>
+      <p class="hint">a 手腕戴一个颜色鲜明的标记，<b>从采集到控制一直戴着、不挪位置</b>（红色和皮肤难分，蓝 / 绿 / 青色更好）。冻结画面 → 在标记上拖框 → 完成取色：饱和度下限按画面自动定，手和脸要在画面里。颜色存进本会话，控制页会自动载入。</p>
+      <div id="colours" class="colours"></div>
+      <div class="row">
+        <button id="btn-freeze">冻结画面取色</button>
+        <button id="btn-cundo" class="ghost">撤销</button>
+        <button id="btn-cclear" class="ghost">清空</button>
+        <button id="btn-cload" class="ghost" title="上次的颜色；没有时用 W02 color_live.py 的">载入上次</button>
+      </div>
+      <dl class="kv"><dt>检出率</dt><dd id="kv-patch">—</dd></dl>
+      <div class="colour-tune" id="colour-tune"></div>
+    </section>
+
+    <section class="card plot">
+      <div class="chart-head"><h3 id="curve-title">a 手 y（拇指–四指距离 / 掌长）</h3></div>
+      <div class="legend"><span><i class="sw s1"></i>y</span><span><i class="sw ref"></i>可用 trial 的第 5 / 95 百分位</span></div>
+      <canvas id="ch-curve" height="180"></canvas>
+      <p class="hint">刚录完的 trial 会自动显示；点表格里的一行看那个 trial。断开的地方是 a 手没检出的帧。</p>
+    </section>
+    <section class="card logcard">
+      <h2>日志</h2>
+      <div id="log" class="log" role="log"></div>
+    </section>
+  </aside>
+</main>
+
+<div id="toast" class="toast" hidden></div>
+<script src="/static/common.js"></script>
+<script src="/static/collect.js"></script>
+</body>
+</html>

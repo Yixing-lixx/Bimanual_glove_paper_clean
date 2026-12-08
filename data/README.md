@@ -40,6 +40,8 @@
 - `out/s7/units.csv`、`folds.csv`、`pred/<unit>.npz`：S7（T9），单位 × 模型 × 节奏的 R²、RMSE，每折设定，逐帧预测与门控后验。
 - `out/s7/lstm/<q>_s<r>.npz / .json`、`lstm_runs.csv`、`lstm_units.csv`、`lstm_steps.csv`、`lstm_params.json`：Direct-LSTM（T10），每次运行的预测与日志、汇总；结果已并入 `units.csv` 和 `pred/`。
 - `out/s8/<unit>.npz`、`warps.csv`：S8（T8），每个单位每个试次 4 种节奏的特征部分、y、评分掩码和 σ。
+- `out/deploy/<unit>.pkl`：在线控制台的 p1–p10 部署模型（O1、O5；`python -m glove_console.deploy`），每个单位用全部试次拟合 7 个模型。
+- `out/online_check/<核对>.csv`：在线控制台的核对（O1、O3；`python -m glove_console.check_online`）：`safety`、`parts`、`policies`。
 - `out/s1/summary.csv`：每个试次的检出率与各类帧数（含 `n_excluded` 被 CT3-1 / CT3-3 排除的检测数、`mask_x_min`、`mask_first_frame`、`n_jump` 跳变帧、`n_edge_detections` 原始画面最右 7% 内的原始检测数）；`out/s1/run.log`：第一次完整运行的日志；`c13_*.jpg`：T3 的截图页；`summary_subset.csv`、`params_subset.json`：只跑部分视频时（如 T3.a 的 `--participants p5`）的汇总。
 - `out/_t3a/`：T3.b 重跑前 `out/` 的备份（只供对照 T3.a 与 T3.b，流程不读它）；`out/_t3b_run2/`：T3.b 第二遍（p9_bp_04 用排除框）的关键结果；`out/t3b_compare3.txt`、`out/t3b_units.csv`、`out/t3b_*.jpg`：T3.b 的对照输出和截图。
 - `out/_t14/`：T3.a 重跑前 `out/` 的备份（只供对照 T14 与 T3.a，流程不读它）；`out/t15_p5_units.csv`：p5 4 个单位逐模型逐节奏的前后 R²；`out/t15_new_frames.jpg`：p5_bp_cL 找回帧的抽样图。

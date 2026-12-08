@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>② 训练</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="title">② 训练</div>
+    <div class="sub">用采集 trial 训练会话模型，或查看论文数据的结果 · 不用摄像头</div>
+  </div>
+  <nav class="nav" id="nav"></nav>
+  <div class="chips">
+    <span class="chip" id="chip-pool"><i></i>训练进程</span>
+  </div>
+  <div class="mode" id="mode">空闲</div>
+</header>
+
+<div id="banner" class="banner" hidden></div>
+
+<main class="grid">
+  <aside class="col">
+    <section class="card">
+      <h2>数据来源</h2>
+      <div class="seg" id="source"><button data-v="session">会话（采集的数据）</button><button data-v="paper">论文数据 p1–p10</button></div>
+      <div id="src-session">
+        <div class="field">任务
+          <div class="seg" id="task"><button data-v="bp">bp 传递</button><button data-v="cs">cs 拧瓶盖</button></div>
+        </div>
+        <div class="field">a 手（戴手套的手）
+          <div class="seg" id="a_hand"><button data-v="L">左手</button><button data-v="R">右手</button></div>
+        </div>
+        <div class="field">会话（可多选，包括以前的）
+          <div id="sesslist" class="sesslist"></div>
+        </div>
+        <p class="hint">只列出有这个任务和 a 手采集 trial 的会话。多选时所有勾选的 trial 一起训练；色块数据按各自会话算偏移。</p>
+      </div>
+      <div id="src-paper" hidden>
+        <label class="field">单位（参与者 · 任务 · a 手）<select id="paper-unit"></select></label>
+        <div class="row"><button id="btn-paper-build" class="ghost">构建部署模型</button><span id="paper-msg" class="hint"></span></div>
+        <p class="hint">论文最终设定的留一结果（15 个左右 trial，MediaPipe 腕点），不重新训练。部署模型给控制页用；它用 MediaPipe 腕点训练，控制时色块直接当腕点（偏移 0，有固定偏差）。</p>
+      </div>
+    </section>
+
+    <section class="card" id="train-card">
+      <h2>训练</h2>
+      <label class="field">a 手腕输入<select id="a_input">
+        <option value="auto">自动（≥ 5 个带色块的 trial 就用色块）</option>
+        <option value="colour">色块</option><option value="hand">MediaPipe 腕点</option></select></label>
+      <label class="check"><input type="checkbox" id="loo" checked> 留一评估（每个方法一个 R²，自动选最好的方法）</label>
+      <label class="field">模型存到会话<select id="out_session"></select></label>
+      <ul class="checks" id="checks"></ul>
+      <div class="row"><button id="btn-train" class="primary big">开始训练</button></div>
+      <ol class="stages" id="stages">
+        <li data-s="prep">准备数据、选 k</li><li data-s="fit">拟合模型</li><li data-s="loo">留一评估</li>
+      </ol>
+      <div class="meter tall"><div id="bar"></div></div>
+      <p class="hint" id="train-msg"></p>
+    </section>
+  </aside>
+
+  <section class="col center">
+    <section class="card">
+      <h2>采集 trial <span class="hint" id="trial-sum"></span></h2>
+      <div class="tablewrap"><table class="trials" id="trials"></table></div>
+    </section>
+
+    <section class="card plot">
+      <div class="chart-head"><h3>勾选 trial 的 a 手 y（按各自时长归一化）</h3><span class="hint">离群的 trial 一眼能看出来</span></div>
+      <canvas id="ch-curves" class="tall" height="240"></canvas>
+    </section>
+
+    <section class="card">
+      <h2>结果 <span class="hint" id="res-title"></span></h2>
+      <div id="verdict" class="big-msg warn">还没有模型</div>
+      <table class="r2tab" id="r2tab"></table>
+      <dl class="kv" id="res-kv"></dl>
+    </section>
+
+    <section class="card plot">
+      <div class="chart-head"><h3>留出 trial：y 与 ŷ</h3>
+        <div class="legend"><span><i class="sw" style="border-color:var(--ink)"></i>y（真值）</span><span><i class="sw s1"></i>ŷ（所选方法）</span></div></div>
+      <div class="row"><select id="loo-trial"></select><select id="loo-method"></select><span class="hint" id="loo-r2"></span></div>
+      <canvas id="ch-loo" class="tall" height="240"></canvas>
+      <p class="hint">每个 trial 的 ŷ 来自没见过这个 trial 的模型（留一），只画 a 手检出的帧。</p>
+    </section>
+  </section>
+
+  <aside class="col">
+    <section class="card logcard">
+      <h2>日志</h2>
+      <div id="log" class="log" role="log"></div>
+    </section>
+  </aside>
+</main>
+
+<div id="toast" class="toast" hidden></div>
+<script src="/static/common.js"></script>
+<script src="/static/train.js"></script>
+</body>
+</html>

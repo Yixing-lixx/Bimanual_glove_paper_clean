@@ -25,7 +25,7 @@
 
 | 步 | 内容 | 改动 | 状态 |
 |---|---|---|---|
-| O1 | 控制台搬进本仓库，策略核心用 bgclean | CO1-1·REPO | 已确认 |
+| O1 | 控制台搬进本仓库，策略核心用 bgclean | CO1-1·REPO | 已核对（2026-12-08；安全机制 18 / 18；在线 = 离线的完整核对在 O3） |
 | O2 | 实时检测的左右手 | CT2-1b·KP、CT3-1·KP | 已确认 |
 | O3 | 在线 = 离线核对 | — | 已确认 |
 | O4 | 会话训练流程 | CT4-1b·DATA | 已确认 |
@@ -565,3 +565,100 @@ RMSE：
 - 表 1：p1 bp、p3 bp / cs、p8 bp / cs、p9 bp / cs、p10 bp / cs 的检出率；p10 cs 帧数 2 257 → 2 264；总帧数 39 642 → 39 649。表 2–5、附表 S1 按新结果重新生成（附表 S1：k 分布、保留列 16–19、岭参数、n\*、轮数有变化）。
 - 图：A–F 按新结果重新生成；A、B、F 的典型单位换成 p3_bp_cL；C 的 rel > T 为 38 / 38；逐张看过，没有重叠。
 - tex（`docs/paper/methods_experiments.tex`）：手部跟踪段的遮挡说明改为 6 个参与者，并写明一个试次从实验人员出现时才开始遮挡、一个试次按看图去掉实验人员的手（27 帧），不再写 "for one participant"；被辅助手未检出率 5.1% → 3.5%；保留列 16–20 → 16–19；k_rel 17 / 18 / 3 → 15 / 18 / 5；目标候选结果段按上面的写法重写（脚本 `t3b_tex.py` 从表 2 读数）。
+
+## O1 记录 · 控制台搬进本仓库（CO1-1，2026-12-08）
+
+- 代码：
+  - `glove_console/`：从旧仓库 a7bbdc8 照抄 `web.py`、`regulator.py`、`recorder.py`、`wrist.py`、`session.py`、`console.py`、`train.py`、`train_worker.py`、`collect.py`、`control.py`、`__main__.py`、`__init__.py`、`static/`。重写 `online.py`、`deploy.py`、`config.py`、`check_online.py`。`vision.py` 的打开 / 交接照抄，检测改用 `bgclean.landmarks`。旧的一体化页面 `legacy/` 不搬。说明在 `glove_console/README.md`。
+  - bgclean 为在线与离线共用而重构，功能不变：
+    - `bgclean/policy.py`（新）：`fit_fold`、`predict` 从 `scripts/s7_models.py` 移来；新加 `predict_state`（一行或多行状态 → 指定模型的 ŷ，S7 和在线都用它）；`MODELS`、`PHASES`。
+    - `bgclean/landmarks.py`：新加 `make_detector`、`detect_frame`（检测一帧）、`exclude_frame`（一帧的 CT3-1 / CT3-3 排除）、`Assigner`（逐帧的 S1 分配）。`detect_video`、`exclude_detections`、`assign_hands` 改为调用它们。
+    - `bgclean/features.py`：`StateTransform.base`（滞后与 EMA 之前的三块状态），`transform` = `base` + 滞后与 EMA。
+    - `bgclean/phases.py`：`OnlineHMM.forward`（前向滤波的一步），`proba` 改为调用它；`log_emission` 对单帧也返回一维。
+  - 在线策略 `online.py` 逐帧复现 S3、S5、S6，顺序如下：
+    1. 关键点：填补 → 尾窗 Hampel（14 + 1 帧）→ EMA 0.5。
+    2. 两只手都出现之前的帧先保留，出现后一起处理（与批处理把首次检出往前填一致）。
+    3. 逐帧算 SG 导数、因果 EMA、稳健标准化、相位、互相关和特征部分。
+    4. 状态加滞后 0 / 3 / 6 帧和 1 s EMA。
+    5. Staged 模型再做 HMM 前向一步。
+    6. 用 `predict_state` 得到 ŷ。
+  - 部署模型（bundle，格式 `bgclean-1`）：`fit_fold` 在全部 trial 上拟合，k 按 S6 选（全部 trial 拟合 `StateTransform` 后 `select_k`）。
+- 运行：
+  - 核对：`python -m glove_console.check_online safety`；`... parts p3_bp_02 p9_bp_04 p2_cs_03`；`... policies p2_bp_cL p9_bp_cR --folds 0 3`。
+  - 部署：`python -m glove_console.deploy p2_bp_cL`。
+  - 页面：在临时会话文件夹里，用 p2 `bp (3).mp4` 当摄像头，采集页录一个 trial，控制页用 p2_bp_cL 的部署模型试运行一个 trial（不加压）。
+- 出处：
+  - 结果文件：`out/online_check/safety.csv`、`parts.csv`、`policies.csv`、`out/deploy/p2_bp_cL.pkl`。
+  - 重构核对、代码比对和页面测试的脚本在会话 scratchpad：`o1_check_assign.py`、`o1_check_detect.py`、`o1_check_s7.py`、`compare/o1_safety_code.py`、`o1_e2e.py`。
+  - 旧控制台的代码取自 a7bbdc8 的 git archive。
+
+**重构没有改变离线结果**：
+
+| 检查点 | 期望 | 结果 | 旧版对照 |
+|---|---|---|---|
+| S1 分配改为逐帧（`Assigner`） | 与 `out/s1` 逐位相同 | 286 个试次从保存的原始检测重新分配，0 个不同 | — |
+| `detect_video` 改为调用 `detect_frame` | 逐位相同 | p9_bp_04（128 帧，第 40 帧起遮挡）、p2_cs_03（122 帧）重新检测，与 `out/s1` 相同 | — |
+| `fit_fold`、`predict` 移到 `bgclean.policy` | 逐位相同 | p2_bp_cL、p5_cs_cR 的第 0、14 折，4 种节奏，预测和门控后验与 `out/s7/pred` 相同（float32） | — |
+| 单元测试 | 通过 | 5 / 5 | — |
+
+**安全机制**（`out/online_check/safety.csv`，模拟稳压站，18 / 18 通过）：
+
+| 检查点 | 期望 | 结果 |
+|---|---|---|
+| p_max 设 500 | 截到 200 kPa | 200 kPa |
+| p_max 500 时阶跃到 u = 1 | 指令不超过 200 kPa | 最大 200.00 kPa |
+| 速率限制 150 kPa/s | 每个 50 Hz 周期 ≤ 3 kPa | 最大 3.000 kPa；0 → 200 kPa 用 1.34 s |
+| p_max 60 | 指令不超过 60 kPa | 最大 60.00 kPa；模拟实测跟到 60.0 kPa |
+| 急停 | 立即关阀，锁定到解除 | 锁定；锁定时新测试被拒绝；解除后回到空闲 |
+| 心跳中断 | 2 s 后结束并泄压 | 2.02 s 后结束，再过 0.34 s 空闲，出气口关 |
+| 超压 0.2 s | 不急停 | 不急停 |
+| 超压持续 | 0.3 s 后急停 | 0.33 s（实测 120 kPa > 115 kPa） |
+| 串口断开 | 一个周期内急停 | 0.021 s |
+| 气压站无应答 | 2 s 后急停 | 1.99 s |
+| STANDALONE | 拒绝加压 | 测试和 trial 检查都拒绝 |
+| 双手丢失 > 500 ms | 保持 / 降到 p_min | 0.50 s 判为丢失；保持 80 kPa / 降到 0 kPa |
+| 最长时长 1 s | 到时结束 | 0.99 s |
+| 输出线程出错、策略线程出错 | 急停 | 各 0.010 s |
+| 采集页 | 没有气压路径 | 连接和气压测试都拒绝，没有稳压站对象 |
+| 控制页 `connect('sim')` | 能加压 | 30 % 阶跃实测 30.1 kPa |
+
+与旧控制台逐函数比对（`compare/o1_safety_code.py`，函数源码逐字比较）：
+- `regulator.py`（18 个函数）、`recorder.py`（8）、`web.py`（13）、`wrist.py`（38）与旧版逐字相同。
+- `console.py` 54 个函数里 45 个相同，输出线程、急停、心跳、超压、丢失处理、测试波形、参数检查都在这 45 个里。
+- `console.py` 改了 9 个：`__init__` 和 `_default_method` 是默认模型；`c_slot` 改用 `config.c_slot`，公式不变；`colour_load` 去掉旧 W02 颜色文件；`load_model`、`model_info`、`_warm_policy` 用新模型格式；`_meta` 加 `slots`、`unit`；`start` 只改注释。
+- `session.py`：改了 4 个函数（`trial_row`、`trial_curve`、`session_models`、`paper_models`），加了 `legacy`、`a_hand_of`、`landmarks`，`c_slot` 移到 `config.py`。
+
+**在线 = 离线（冒烟测试；全部单位和含保留帧的试次在 O3）**：
+
+| 检查点 | 期望 | 结果 | 旧版对照 |
+|---|---|---|---|
+| 逐帧特征部分（`parts.csv`） | 与 `out/s5` 逐位相同 | 3 个试次 × 2 种 c × 8 个部分（48 行），最大差 0 | 旧版同样逐位相同 |
+| 在线策略（`policies.csv`） | 与 `out/s7/pred` 原始节奏之差 ≤ 10⁻⁶ | 2 个单位 × 2 折 × 7 个模型（28 行），最大差 1.19 × 10⁻⁷；这 4 个试次开头没有保留帧（`held_back` 都是 0） | 旧版 ≤ 1.2 × 10⁻⁷（11 种方法） |
+| 每帧策略计算 | — | 中位 2.2–2.5 ms（Direct-Linear）到 5.5–5.7 ms（Direct-GB） | 旧版 5–11 ms（含 Staged-GB）；同一台电脑 |
+
+**部署模型 p2_bp_cL**（`out/deploy/p2_bp_cL.pkl`）：
+
+| 检查点 | 结果 |
+|---|---|
+| 拟合 | 8.9 s；15 个 trial，k = 4（与 `out/s6/k.csv` 相同），1920×1080，s = 102.1，保留 f_rel 列 17，GMR K = 6 |
+| y 范围（a 手检出帧的第 5 / 95 百分位） | 0.809–2.282 |
+| 附带的 S7 留一 R²（`out/s7/units.csv`，原始节奏） | Direct-Linear 0.586、Staged-T-Linear 0.703、Staged-rel-Linear 0.705、Direct-GMR 0.596、Staged-T-GMR 0.591、Staged-rel-GMR 0.593、Direct-GB 0.689 |
+| 在 p2_bp_03 上逐帧运行 | 每帧 2.8 ms |
+
+**页面**（临时会话文件夹，p2 `bp (3).mp4` 当摄像头，1 个检测线程）：
+
+| 检查点 | 期望 | 结果 |
+|---|---|---|
+| 采集 trial | 文件齐全，槽位按解剖学 | `001_bp_aR_collect`：205 帧，`meta.json` 有 `'slots': 'anatomical'`，a = R、c = L；检出左手 0.90、右手 0.99；182 个两手帧里，槽位 1 的存储 x 都比槽位 0 大（镜像画面里右手在右边）；自动标为用于训练 |
+| 控制页载入部署模型 | p2_bp_cL，a 手 = 右 | 载入，预热 204 ms（用 S1 的关键点） |
+| 控制页试运行（Staged-T-Linear） | 每帧有 ŷ，不加压 | 205 帧都有 ŷ（0.719–2.084）和阶段后验；指令气压最大 0；策略计算中位 4.8 ms |
+| 延迟 | — | 中位 600 ms。原因：视频文件不丢帧，单个检测线程处理 1920×1080 跟不上 30 fps，输入队列积压（最多 15 帧）。摄像头模式会丢帧，不积压；实时延迟在 O6 用摄像头和 2 个检测线程测 |
+
+**选择（记录，没有新编决策号，写在 CO1-1 下）**：
+1. 旧会话（`meta.json` 没有 `slots`）读取时对调两个槽位，a 手标签也翻过来（O2 的要求，在 O1 先做了读取部分）。
+2. 只载入本仓库格式的模型（`bgclean-1`）；旧控制台训练的模型不能载入，页面提示重新训练。
+3. 控制页的默认模型：有留一结果时选 R² 最高的，否则 `Staged-T-Linear`（旧版默认的 Staged-T-GB 已不存在）。这只是页面默认值，评估条件按 O9 在页面上选。
+4. 代码注释里保留旧控制台决策编号 D13–D33，作为出处引用。
+5. 在线不算 LSTM 的序列输入，控制台不跑 Direct-LSTM（CO9-1b 的 7 个条件里没有它；是否加入待用户定）。
+6. `vision.HandTracker` 已支持画面右边缘排除区域（`exclude_x_min`），默认关；页面设置在 O2 加。
+7. 核对输出写到 `<BG_OUT>/online_check/`。旧 `check_online` 的 vision、realtime、colour、session 四项在 O3 加。

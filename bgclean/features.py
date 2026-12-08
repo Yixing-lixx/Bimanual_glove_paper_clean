@@ -240,9 +240,16 @@ class StateTransform:
         self.wm, self.ws = W.mean(0), W.std(0) + 1e-9
         return self
 
-    def transform(self, parts: dict) -> dict:
+    def base(self, parts: dict) -> dict:
+        """z_rel, z_post, x_wr and b = [z_post, x_wr, z_rel] (18) before the history. Every row depends only on the
+        same row of the parts, so the online policy calls this one frame at a time (glove_console/online.py)."""
         a = assemble(parts, self.s)
         z_rel = self.rel.transform(a['f_rel'][:, self.keep])
         z_post = self.post.transform(a['post'])
         x_wr = (a['a_wrist'] - self.wm) / self.ws
-        return {'z_rel': z_rel, 'z_post': z_post, 'x_wr': x_wr, 'x': history(np.hstack([z_post, x_wr, z_rel]))}
+        return {'z_rel': z_rel, 'z_post': z_post, 'x_wr': x_wr, 'b': np.hstack([z_post, x_wr, z_rel])}
+
+    def transform(self, parts: dict) -> dict:
+        out = self.base(parts)
+        out['x'] = history(out.pop('b'))
+        return out

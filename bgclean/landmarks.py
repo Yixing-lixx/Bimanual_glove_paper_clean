@@ -121,6 +121,44 @@ def check_model(path: Path) -> str:
     return digest
 
 
+def make_detector(model: Path, params: DetectorParams = DetectorParams()):
+    """A new MediaPipe Hand Landmarker in VIDEO mode (one per video, and one per online trial)."""
+    from mediapipe.tasks.python import BaseOptions, vision
+    opts = vision.HandLandmarkerOptions(
+        base_options=BaseOptions(model_asset_path=str(model)), running_mode=vision.RunningMode.VIDEO,
+        num_hands=params.num_hands, min_hand_detection_confidence=params.min_hand_detection_confidence,
+        min_tracking_confidence=params.min_tracking_confidence)
+    return vision.HandLandmarker.create_from_options(opts)
+
+
+def detect_frame(detector, bgr: np.ndarray, ts_ms: int, params: DetectorParams = DetectorParams(),
+                 mask_col: int | None = None) -> tuple:
+    """One ORIGINAL frame (BGR, as read) -> MediaPipe's detections in its own order: xyz (2, 21, 3) float32, label
+    (2,) int8, score (2,) float32, n. mask_col (CT3-2a): columns from it on are set to black first (on a copy). The
+    frame is mirrored before detection when params.flip_horizontal. Used by detect_video and by the online console
+    (glove_console/vision.py), so both detect the same way."""
+    import mediapipe as mp
+    if mask_col is not None:
+        bgr = bgr.copy()
+        bgr[:, mask_col:] = 0
+    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+    if params.flip_horizontal:
+        rgb = cv2.flip(rgb, 1)
+    res = detector.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), int(ts_ms))
+    xyz = np.zeros((2, N_LM, 3), np.float32)
+    lab = np.full(2, -1, np.int8)
+    score = np.full(2, np.nan, np.float32)
+    hands = res.hand_landmarks or []
+    if len(hands) > 2:
+        raise RuntimeError(f'{len(hands)} hands detected in one frame')
+    for i, lms in enumerate(hands):
+        cat = res.handedness[i][0]
+        xyz[i] = [(lm.x, lm.y, lm.z) for lm in lms]
+        lab[i] = LABELS.index(cat.category_name)
+        score[i] = cat.score
+    return xyz, lab, score, len(hands)
+
+
 def detect_video(video: Path, model: Path, params: DetectorParams = DetectorParams(),
                  mask_x_min: float | None = None, mask_first_frame: int = 0) -> dict:
     """Run MediaPipe on every frame of one video and return the raw detections in MediaPipe's order.
@@ -137,21 +175,13 @@ def detect_video(video: Path, model: Path, params: DetectorParams = DetectorPara
         mask_x_min                       the mask bound used (NaN = no mask)
         mask_first_frame                 first masked frame
     """
-    import mediapipe as mp
-    from mediapipe.tasks.python import BaseOptions, vision
-
     cap = cv2.VideoCapture(str(video))
     if not cap.isOpened():
         raise IOError(f'cannot open {video}')
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
-    opts = vision.HandLandmarkerOptions(
-        base_options=BaseOptions(model_asset_path=str(model)), running_mode=vision.RunningMode.VIDEO,
-        num_hands=params.num_hands, min_hand_detection_confidence=params.min_hand_detection_confidence,
-        min_tracking_confidence=params.min_tracking_confidence)
-
     xyz, label, score, n_det = [], [], [], []
     width = height = None
-    with vision.HandLandmarker.create_from_options(opts) as detector:
+    with make_detector(model, params) as detector:
         t = 0
         while True:
             ok, bgr = cap.read()
@@ -159,28 +189,15 @@ def detect_video(video: Path, model: Path, params: DetectorParams = DetectorPara
                 break
             if width is None:
                 height, width = bgr.shape[:2]
-            if mask_x_min is not None and t >= mask_first_frame:
-                bgr[:, mask_column(width, mask_x_min):] = 0
-            rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
-            if params.flip_horizontal:
-                rgb = cv2.flip(rgb, 1)
-            res = detector.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb),
-                                            int(t * 1000 / fps))
-            f_xyz = np.zeros((2, N_LM, 3), np.float32)
-            f_lab = np.full(2, -1, np.int8)
-            f_score = np.full(2, np.nan, np.float32)
-            hands = res.hand_landmarks or []
-            if len(hands) > 2:
-                raise RuntimeError(f'{video}: frame {t} has {len(hands)} hands')
-            for i, lms in enumerate(hands):
-                cat = res.handedness[i][0]
-                f_xyz[i] = [(lm.x, lm.y, lm.z) for lm in lms]
-                f_lab[i] = LABELS.index(cat.category_name)
-                f_score[i] = cat.score
+            col = mask_column(width, mask_x_min) if mask_x_min is not None and t >= mask_first_frame else None
+            try:
+                f_xyz, f_lab, f_score, n = detect_frame(detector, bgr, int(t * 1000 / fps), params, col)
+            except RuntimeError as e:
+                raise RuntimeError(f'{video}: frame {t}: {e}') from None
             xyz.append(f_xyz)
             label.append(f_lab)
             score.append(f_score)
-            n_det.append(len(hands))
+            n_det.append(n)
             t += 1
     cap.release()
     if not xyz:
@@ -201,41 +218,100 @@ def _scale(width: int, height: int) -> np.ndarray:
     return np.array([width / height, 1.0, 0.0], np.float32)
 
 
+def exclude_frame(xyz: np.ndarray, label: np.ndarray, score: np.ndarray, n: int, x_min: float | None, t: int = 0,
+                  boxes: tuple = ()) -> tuple:
+    """exclude_detections for frame t: (xyz, label, score, n) of the kept detections compacted to the front, in
+    MediaPipe's order, `excluded` (2,) bool over the original positions and `kept_index` (2,) int8 (-1 = none)."""
+    valid = np.arange(2) < n
+    raw_x = 1 - xyz[:, :, 0].mean(axis=1)
+    excluded = valid & (raw_x > x_min) if x_min is not None else np.zeros(2, bool)
+    for f0, f1, bx, by in boxes:
+        excluded |= valid & (f0 <= t <= f1) & (raw_x > bx) & (xyz[:, 0, 1] < by)
+    k_xyz = np.zeros_like(xyz)
+    k_lab = np.full_like(label, -1)
+    k_score = np.full_like(score, np.nan)
+    kept_index = np.full(2, -1, np.int8)
+    k = 0
+    for i in range(int(n)):
+        if not excluded[i]:
+            k_xyz[k], k_lab[k], k_score[k], kept_index[k] = xyz[i], label[i], score[i], i
+            k += 1
+    return k_xyz, k_lab, k_score, k, excluded, kept_index
+
+
 def exclude_detections(det_xyz: np.ndarray, det_label: np.ndarray, det_score: np.ndarray, n_det: np.ndarray,
                        x_min: float | None, boxes: tuple = ()) -> dict:
     """Drop detections whose centroid x in the original image is above x_min (CT3-1; None keeps everything) or
-    that fall in one of `boxes` (CT3-3: (first frame, last frame, x_min, wrist_y_max), see EXCLUDE_BOXES).
+    that fall in one of `boxes` (CT3-3: (first frame, last frame, x_min, wrist_y_max), see EXCLUDE_BOXES), frame by
+    frame (exclude_frame).
 
     Returns the kept detections compacted to the front, in MediaPipe's order (det_xyz, det_label, det_score,
     n_det, same shapes as the input), `excluded` (T, 2) bool over the ORIGINAL detection positions, and
     `kept_index` (T, 2) int8 = original position of each kept detection (-1 = none).
     """
     T = len(n_det)
-    valid = np.arange(2)[None, :] < n_det[:, None]
-    raw_x = 1 - det_xyz[:, :, :, 0].mean(axis=2)
-    excluded = valid & (raw_x > x_min) if x_min is not None else np.zeros((T, 2), bool)
-    frame = np.arange(T)[:, None]
-    for f0, f1, bx, by in boxes:
-        excluded |= valid & (frame >= f0) & (frame <= f1) & (raw_x > bx) & (det_xyz[:, :, 0, 1] < by)
-    xyz = np.zeros_like(det_xyz)
-    lab = np.full_like(det_label, -1)
-    score = np.full_like(det_score, np.nan)
-    kept_index = np.full((T, 2), -1, np.int8)
-    n = np.zeros_like(n_det)
+    xyz, lab, score = np.zeros_like(det_xyz), np.full_like(det_label, -1), np.full_like(det_score, np.nan)
+    n, excluded, kept_index = np.zeros_like(n_det), np.zeros((T, 2), bool), np.full((T, 2), -1, np.int8)
     for t in range(T):
-        k = 0
-        for i in range(int(n_det[t])):
-            if not excluded[t, i]:
-                xyz[t, k], lab[t, k], score[t, k], kept_index[t, k] = det_xyz[t, i], det_label[t, i],                     det_score[t, i], i
-                k += 1
-        n[t] = k
+        xyz[t], lab[t], score[t], n[t], excluded[t], kept_index[t] = exclude_frame(
+            det_xyz[t], det_label[t], det_score[t], int(n_det[t]), x_min, t, boxes)
     return {'det_xyz': xyz, 'det_label': lab, 'det_score': score, 'n_det': n, 'excluded': excluded,
             'kept_index': kept_index}
 
 
+class Assigner:
+    """The CT2-1b assignment one frame at a time (rule in assign_hands). Each slot remembers the centroid of the last
+    hand it received. assign_hands runs it over a trial; the online console runs it on each live frame
+    (glove_console/vision.py), a new Assigner per trial, so both assign the same way."""
+
+    def __init__(self, width: int, height: int, params: AssignParams = AssignParams()):
+        self.sc, self.params = _scale(width, height), params
+        self.last: list[np.ndarray | None] = [None, None]
+
+    def _dist(self, a: np.ndarray, b: np.ndarray) -> float:
+        return float(np.linalg.norm((a - b) * self.sc))
+
+    def step(self, xyz: np.ndarray, label: np.ndarray, score: np.ndarray, n: int) -> tuple:
+        """One frame's (kept) detections in MediaPipe's order -> raw (2, 21, 3) float32 in the anatomical slots,
+        det_index (2,) int8 (which detection ended in each slot, -1 = none), swapped, reassigned, duplicate."""
+        raw = np.zeros((2, N_LM, 3), np.float32)
+        det_index = np.full(2, -1, np.int8)
+        swapped = reassigned = duplicate = False
+        idx = list(range(int(n)))
+        if len(idx) == 2 and np.linalg.norm((xyz[0] - xyz[1]) * self.sc, axis=-1).mean() \
+                < self.params.duplicate_dist:
+            duplicate = True
+            idx = [0 if score[0] >= score[1] else 1]
+        if len(idx) == 2:
+            c = xyz[:2].mean(axis=1)
+            r = 0 if c[0, 0] > c[1, 0] else 1                      # larger stored x = right hand
+            swapped = bool(label_slot(int(label[r])) != RIGHT and label[0] != label[1])
+            for slot, i in ((RIGHT, r), (LEFT, 1 - r)):
+                raw[slot] = xyz[i]
+                det_index[slot] = i
+                self.last[slot] = c[i]
+        elif len(idx) == 1:
+            i = idx[0]
+            c0 = xyz[i].mean(axis=0)
+            by_label = label_slot(int(label[i]))
+            if self.last[LEFT] is not None and self.last[RIGHT] is not None:
+                slot = LEFT if self._dist(c0, self.last[LEFT]) <= self._dist(c0, self.last[RIGHT]) else RIGHT
+            elif self.last[LEFT] is not None or self.last[RIGHT] is not None:
+                k = LEFT if self.last[LEFT] is not None else RIGHT
+                slot = k if self._dist(c0, self.last[k]) < self.params.near_dist else 1 - k
+            else:
+                slot = by_label
+            reassigned = slot != by_label
+            raw[slot] = xyz[i]
+            det_index[slot] = i
+            self.last[slot] = c0
+        return raw, det_index, swapped, reassigned, duplicate
+
+
 def assign_hands(det_xyz: np.ndarray, det_label: np.ndarray, det_score: np.ndarray, n_det: np.ndarray,
                  width: int, height: int, params: AssignParams = AssignParams()) -> dict:
-    """Put the detections into slot 0 = left hand and slot 1 = right hand (CT2-1b). Causal: uses frames <= t only.
+    """Put the detections into slot 0 = left hand and slot 1 = right hand (CT2-1b). Causal: uses frames <= t only
+    (Assigner, frame by frame).
 
     - Two detections whose mean landmark distance is below duplicate_dist are one hand detected twice: keep the
       one with the higher score and treat the frame as a one-hand frame (`duplicate`).
@@ -251,44 +327,15 @@ def assign_hands(det_xyz: np.ndarray, det_label: np.ndarray, det_score: np.ndarr
     Returns raw (T, 2, 21, 3) float32, detected (T, 2) bool, swapped / reassigned / collision / duplicate (T,)
     bool and det_index (T, 2) int8 = which detection ended in each slot (-1 = none).
     """
-    sc = _scale(width, height)
     T = len(n_det)
     raw = np.zeros((T, 2, N_LM, 3), np.float32)
     det_index = np.full((T, 2), -1, np.int8)
     swapped, reassigned, duplicate = (np.zeros(T, bool) for _ in range(3))
     collision = (n_det == 2) & (det_label[:, 0] == det_label[:, 1])
-    last: list[np.ndarray | None] = [None, None]
-    dist = lambda a, b: float(np.linalg.norm((a - b) * sc))      # noqa: E731
-
+    A = Assigner(width, height, params)
     for t in range(T):
-        idx = list(range(int(n_det[t])))
-        if len(idx) == 2 and np.linalg.norm((det_xyz[t, 0] - det_xyz[t, 1]) * sc, axis=-1).mean() \
-                < params.duplicate_dist:
-            duplicate[t] = True
-            idx = [0 if det_score[t, 0] >= det_score[t, 1] else 1]
-        if len(idx) == 2:
-            c = det_xyz[t, :2].mean(axis=1)
-            r = 0 if c[0, 0] > c[1, 0] else 1                      # larger stored x = right hand
-            swapped[t] = label_slot(int(det_label[t, r])) != RIGHT and det_label[t, 0] != det_label[t, 1]
-            for slot, i in ((RIGHT, r), (LEFT, 1 - r)):
-                raw[t, slot] = det_xyz[t, i]
-                det_index[t, slot] = i
-                last[slot] = c[i]
-        elif len(idx) == 1:
-            i = idx[0]
-            c0 = det_xyz[t, i].mean(axis=0)
-            by_label = label_slot(int(det_label[t, i]))
-            if last[LEFT] is not None and last[RIGHT] is not None:
-                slot = LEFT if dist(c0, last[LEFT]) <= dist(c0, last[RIGHT]) else RIGHT
-            elif last[LEFT] is not None or last[RIGHT] is not None:
-                k = LEFT if last[LEFT] is not None else RIGHT
-                slot = k if dist(c0, last[k]) < params.near_dist else 1 - k
-            else:
-                slot = by_label
-            reassigned[t] = slot != by_label
-            raw[t, slot] = det_xyz[t, i]
-            det_index[t, slot] = i
-            last[slot] = c0
+        raw[t], det_index[t], swapped[t], reassigned[t], duplicate[t] = A.step(det_xyz[t], det_label[t],
+                                                                              det_score[t], int(n_det[t]))
     return {'raw': raw, 'detected': det_index >= 0, 'swapped': swapped, 'reassigned': reassigned,
             'collision': collision, 'duplicate': duplicate, 'det_index': det_index}
 

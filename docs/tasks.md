@@ -1,6 +1,6 @@
 # 交接队列（chat → Claude Code）
 
-**更新于 2026-12-08（O1–O12 写入；T15 改编号为 T3.a，T16 拆成 T13.a、T7.a，新加 T3.b）。** 分工：在 Claude chat 里讨论并确认每一步（结论写进 steps / decisions）；本地 Claude Code 按本页逐条执行，跑完更新 steps.md 的状态和记录、context.md，并把本页对应条目移到「已完成」。
+**更新于 2026-12-08（O1 完成；O1–O12 写入；T15 改编号为 T3.a，T16 拆成 T13.a、T7.a，新加 T3.b）。** 分工：在 Claude chat 里讨论并确认每一步（结论写进 steps / decisions）；本地 Claude Code 按本页逐条执行，跑完更新 steps.md 的状态和记录、context.md，并把本页对应条目移到「已完成」。
 
 规则：
 - 只做本页「待执行」里的条目，按顺序做。条目里标「待用户确认」的点，开始写代码前先问用户，答案写进 decisions.md。
@@ -36,12 +36,6 @@
 - 表 O2 软件延迟与实时性：帧率、丢帧、MediaPipe（2 线程）、色块、策略、输出线程耗时，摄像头到 ŷ 的端到端延迟（每个模型）。
 - 表 O3 在线结果：每个条件 × 任务的成功率、成功试次完成时间、干预 / 急停次数、气压跟随误差、追踪丢失比例、失败模式（只做描述，CO9-1a）。
 - 图 O1 手套阶跃响应与迟滞；图 O2 一个在线试次的时间线（ŷ、u、指令与实测气压、阶段后验、追踪状态）；图 O3 各条件成功率。
-
-### O1 控制台搬进本仓库，策略核心换成 bgclean（CO1-1·REPO）
-- 照抄旧 `glove_console/` 的界面（`static/`、`web.py`）、会话（`session.py`、`recorder.py`）、稳压站（`regulator.py`）、色块（`wrist.py`）、摄像头（`vision.py` 的打开 / 交接部分）、状态机与安全（`console.py`）；放在本仓库 `glove_console/`。
-- 重写：`online.py`（逐帧策略）用 `bgclean` 的预处理、特征、状态、阶段、学习器；`deploy.py`（训练）用 `bgclean` 的折内变换和模型；检测部分用本仓库 S1 的提取与分配代码。
-- 模型集合：{Direct, Staged-T, Staged-rel} × {Linear, GMR} 和 Direct-GB（CT9-2、CT9-3、CT6-1、CT6-2）；去掉 Mirroring、Transformer、Staged-GB；在线 HMM 回退概率 10⁻¹²（CT7-2）。
-- 核对：安全相关的每一条行为（上限 min(p_max, 200 kPa)、150 kPa/s、急停锁定、心跳 2 s、超压 0.3 s、串口断开、STANDALONE 禁止加压、采集页无气压路径）与旧版一致；用模拟稳压站跑一遍。
 
 ### O2 实时检测的左右手（CT2-1b·KP、CT3-1·KP）
 - 采集（裸手）：与 S1 完全相同的分配规则（按画面位置、合并重复、单手连续性），每个 trial 新检测器；画面右边缘排除区域可在页面设置（默认关）。
@@ -90,6 +84,18 @@
 - tex 的 Soft Robotic Glove and Online Control Interface、Glove Characterization and Online Evaluation 两节：换成实测数字，按 CT2-1b 改左右的写法，按 CO9-1a 改条件和参与者，删去 Mirroring、EMG、unassisted 条件、闭合时机误差；方括号占位留给用户。
 
 ## 已完成
+
+### O1 控制台搬进本仓库，策略核心换成 bgclean（CO1-1·REPO）（2026-12-08 完成）
+- 照抄旧 `glove_console/` 的界面（`static/`、`web.py`）、会话（`session.py`、`recorder.py`）、稳压站（`regulator.py`）、色块（`wrist.py`）、摄像头（`vision.py` 的打开 / 交接部分）、状态机与安全（`console.py`）；放在本仓库 `glove_console/`。
+- 重写：`online.py`（逐帧策略）用 `bgclean` 的预处理、特征、状态、阶段、学习器；`deploy.py`（训练）用 `bgclean` 的折内变换和模型；检测部分用本仓库 S1 的提取与分配代码。
+- 模型集合：{Direct, Staged-T, Staged-rel} × {Linear, GMR} 和 Direct-GB（CT9-2、CT9-3、CT6-1、CT6-2）；去掉 Mirroring、Transformer、Staged-GB；在线 HMM 回退概率 10⁻¹²（CT7-2）。
+- 核对：安全相关的每一条行为（上限 min(p_max, 200 kPa)、150 kPa/s、急停锁定、心跳 2 s、超压 0.3 s、串口断开、STANDALONE 禁止加压、采集页无气压路径）与旧版一致；用模拟稳压站跑一遍。
+- **结果**：
+  - 代码：`glove_console/` 照抄 + 重写 `online.py`、`deploy.py`、`config.py`、`check_online.py`；bgclean 加 `policy.py` 和逐帧检测 / 分配接口。重构后 S1、S7 逐位不变。
+  - 安全机制 18 / 18（`out/online_check/safety.csv`）。安全相关的函数与旧版逐字相同。
+  - 在线 = 离线冒烟测试：特征逐位相同，策略之差 ≤ 1.2 × 10⁻⁷。
+  - 页面用录像跑通采集和试运行。
+  - 说明见 `glove_console/README.md`，记录见 steps.md「O1 记录」，执行时的选择写在 decisions.md CO1-1 下。
 
 ### T14 图表与论文更新（2026-12-08 完成）
 - 表：`results/` 下表 1–5（csv，另出一份 LaTeX 表格）。表 4 = 8 个模型 × 4 种节奏的 R²、RMSE 中位数，加上原始节奏下相对同学习器 Direct 的胜出单位数。附表：每折设定汇总。

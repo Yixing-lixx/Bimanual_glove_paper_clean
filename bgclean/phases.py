@@ -208,20 +208,25 @@ class OnlineHMM:
         return self
 
     def log_emission(self, X: np.ndarray) -> np.ndarray:
+        """(T, K) log N(z_t; mu_k, Sigma_k); also for a single row (scipy returns a scalar then)."""
         from scipy.stats import multivariate_normal
-        return np.stack([multivariate_normal.logpdf(X, self.mu[k], self.cov[k], allow_singular=True)
+        return np.stack([np.atleast_1d(multivariate_normal.logpdf(X, self.mu[k], self.cov[k], allow_singular=True))
                          for k in range(self.K)], axis=1)
+
+    def forward(self, prev: np.ndarray | None, logb: np.ndarray) -> np.ndarray:
+        """One step of the forward filter: log gamma_t (K,) from log gamma_{t-1} (None at the trial start) and the
+        log emissions of frame t. `proba` and the online policy (glove_console/online.py) both use it."""
+        from scipy.special import logsumexp
+        la = self.logpi + logb if prev is None else logsumexp(prev[:, None] + self.logA, axis=0) + logb
+        return la - logsumexp(la)
 
     def proba(self, X: np.ndarray) -> np.ndarray:
         """(T, K) filtered posteriors gamma_t; reset at the start of every trial."""
-        from scipy.special import logsumexp
         logB = self.log_emission(X)
         out = np.zeros_like(logB)
-        la = self.logpi + logB[0]
-        out[0] = la - logsumexp(la)
+        out[0] = self.forward(None, logB[0])
         for t in range(1, len(X)):
-            la = logsumexp(out[t - 1][:, None] + self.logA, axis=0) + logB[t]
-            out[t] = la - logsumexp(la)
+            out[t] = self.forward(out[t - 1], logB[t])
         return np.exp(out)
 
 

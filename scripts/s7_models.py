@@ -14,6 +14,7 @@ online HMMs on z_rel, run in-sample on the training trials -> S_t; then
 The held-out trial is predicted at the four tempos (S8 cache) and scored on frames with the assisted hand
 detected; scored frames of all held-out trials are pooled per unit, model and tempo.
 Check in every fold: Staged-GMR with w_{k|j} = w_k reproduces Direct-GMR (`gmr_identity_maxdiff`).
+The fold fit and the prediction are in bgclean/policy.py (shared with the online console, CO1-1).
 
 Input:  <BG_OUT>/s2/units.csv, <BG_OUT>/s6/k.csv, <BG_OUT>/s8/<unit>.npz
 Output: <BG_OUT>/s7/units.csv            unit x model x tempo: R2, RMSE, scored frames (Direct-LSTM rows from
@@ -48,13 +49,8 @@ from bgclean import config as C  # noqa: E402
 from bgclean import data as DA  # noqa: E402
 from bgclean import evaluation as EV  # noqa: E402
 from bgclean import models as MD  # noqa: E402
-from bgclean import phases as PH  # noqa: E402
-from bgclean.features import PART_KEYS, StateTransform  # noqa: E402
-
-LEARNERS = ('Linear', 'GMR')
-STRUCTURES = ('Direct', 'Staged-T', 'Staged-rel')
-MODELS = [f'{s}-{r}' for r in LEARNERS for s in STRUCTURES] + ['Direct-GB']
-
+from bgclean.features import PART_KEYS  # noqa: E402
+from bgclean.policy import MODELS, PHASES, fit_fold, identity_check, predict  # noqa: E402,F401
 
 def load_unit(unit: str) -> list[dict]:
     """Per trial: {tempo: {'parts', 'y', 'mask'}} from the S8 cache."""
@@ -68,63 +64,6 @@ def load_unit(unit: str) -> list[dict]:
                          'mask': z[f't{i}_{w}_mask']}
             trials.append(tr)
     return trials
-
-
-def fit_fold(train: list[dict], k: int) -> dict:
-    """Everything fitted on the training trials of one fold."""
-    from sklearn.decomposition import PCA
-    parts = [t['none']['parts'] for t in train]
-    st = StateTransform().fit(parts)
-    tf = [st.transform(p) for p in parts]
-    X = [f['x'] for f in tf]
-    Z = [f['z_rel'] for f in tf]
-    ph = PH.Phases().fit(Z, k)
-    gam = {p: [ph.gate[p].proba(z) for z in Z] for p in PH.PHASES}
-    y = np.concatenate([t['none']['y'] for t in train])
-    groups = np.concatenate([np.full(len(t['none']['y']), j) for j, t in enumerate(train)])
-    Xc = np.vstack(X)
-    m = {'Direct-Linear': MD.Linear().fit(Xc, y, groups)}
-    for p in PH.PHASES:
-        S = [PH.stage_cols(g) for g in gam[p]]
-        m[f'Staged-{p}-Linear'] = MD.Linear().fit(np.vstack([MD.interact(x, s) for x, s in zip(X, S)]), y, groups)
-    pca = PCA(MD.GMR_PCA).fit(Xc)
-    Zp = pca.transform(Xc)
-    gmr = MD.GMR().fit(Zp, y)
-    resp = gmr.responsibilities(Zp, y)
-    W = {p: MD.phase_weights(resp, np.vstack(gam[p]), gmr.weights) for p in PH.PHASES}
-    gbm = MD.gb().fit(Xc, y)
-    return {'st': st, 'ph': ph, 'models': m, 'pca': pca, 'gmr': gmr, 'W': W, 'gb': gbm,
-            'meta': {'s': st.s, 'k': k, 'f_rel_kept': len(st.keep), 'gmr_K': gmr.K,
-                     'gmr_converged': bool(gmr.gmm.converged_), 'gmr_n_iter': int(gmr.gmm.n_iter_),
-                     **{f'alpha_{name}': mod.alpha for name, mod in m.items()}}}
-
-
-def predict(fit: dict, parts: dict) -> tuple[dict, dict, np.ndarray]:
-    """Predictions of all models for one trial version, the online posteriors and z_rel."""
-    f = fit['st'].transform(parts)
-    x, z = f['x'], f['z_rel']
-    gam = {p: fit['ph'].gate[p].proba(z) for p in PH.PHASES}
-    pred = {'Direct-Linear': fit['models']['Direct-Linear'].predict(x)}
-    for p in PH.PHASES:
-        pred[f'Staged-{p}-Linear'] = fit['models'][f'Staged-{p}-Linear'].predict(MD.interact(x, PH.stage_cols(gam[p])))
-    zp = fit['pca'].transform(x)
-    terms = fit['gmr'].component_terms(zp)
-    pred['Direct-GMR'] = fit['gmr'].predict(zp, terms=terms)
-    for p in PH.PHASES:
-        pred[f'Staged-{p}-GMR'] = fit['gmr'].predict(zp, MD.frame_weights(gam[p], fit['W'][p]), terms=terms)
-    pred['Direct-GB'] = fit['gb'].predict(x)
-    return pred, gam, z
-
-
-def identity_check(fit: dict, parts: dict) -> float:
-    """max |Staged-GMR with w_{k|j} = w_k - Direct-GMR| on one trial."""
-    f = fit['st'].transform(parts)
-    zp = fit['pca'].transform(f['x'])
-    gam = fit['ph'].gate['rel'].proba(f['z_rel'])
-    Wid = np.tile(fit['gmr'].weights, (fit['ph'].k, 1))
-    a = fit['gmr'].predict(zp)
-    b = fit['gmr'].predict(zp, MD.frame_weights(gam, Wid))
-    return float(np.abs(a - b).max())
 
 
 def run_unit(row: dict, force: bool = False) -> str:
@@ -154,7 +93,7 @@ def run_unit(row: dict, force: bool = False) -> str:
             store[f'{key}_y'], store[f'{key}_mask'] = v['y'].astype(np.float32), mk
             for mname in MODELS:
                 store[f'{key}_pred_{mname}'] = pred[mname].astype(np.float32)
-            for p in PH.PHASES:
+            for p in PHASES:
                 store[f'{key}_gamma_{p}'] = gam[p].astype(np.float32)
             if w == 'none':
                 for p, lab in fit['ph'].offline_labels(z).items():

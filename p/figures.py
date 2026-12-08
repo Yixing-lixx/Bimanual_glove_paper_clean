@@ -10,6 +10,8 @@
        Direct-LSTM and the phase posteriors; original tempo and pause
 Typical unit: the unit whose original-tempo Direct-Linear R2 is closest to the median over the 38 units; example
 trial (F): the unit's trial with the median per-trial Staged-T-Linear R2. Palette, fonts and sizes: p/style.py.
+Tasks, units and trials are shown as BP / BO, 'P3-BP-cL', 'P3-BP-01' (CT14-3, p/style.py); the data csv keep the
+internal ids (bp / cs, 'p3_bp_cL') and add the display name as label / unit_label / task_label.
 Presentation only (CT14-2): every value is read from the analysis outputs below.
 
 Input:  <BG_OUT>/s7/units.csv, pred/, <BG_OUT>/s8/<unit>.npz, <BG_OUT>/s9/targets/aligned/, <BG_OUT>/s9/segmentation/
@@ -36,9 +38,14 @@ import pandas as pd  # noqa: E402
 from bgclean import config as C  # noqa: E402
 from bgclean import evaluation as EV  # noqa: E402
 from p.style import (AXIS, BASE, CAND_LABEL, CAND_ORDER, GRID, INK, INK2, MODELS, RAMP, STRUCT,  # noqa: E402,F401
-                     TEMPO_LABEL, W1, W2, color_of, style)
+                     TEMPO_LABEL, W1, W2, color_of, style, task_label, trial_label, unit_label)
 
 FIG = C.FIGURES
+
+
+def labelled(d: pd.DataFrame) -> pd.DataFrame:
+    """The data with the display names (CT14-3) appended as unit_label and task_label; the internal keys stay."""
+    return d.assign(unit_label=d.unit.map(unit_label), task_label=d.task.map(task_label))
 
 
 def save(fig, name: str, data: pd.DataFrame):
@@ -75,16 +82,19 @@ def fig_a(unit: str):
         t = np.arange(len(y)) / (len(y) - 1)
         yy = np.where(m, y, np.nan)
         ax[0].plot(t, yy, color=STRUCT['Direct'], lw=0.8, alpha=0.55)
-        rows += [{'panel': 'normalised_time', 'trial_id': tid, 'x': a, 'y': b} for a, b in zip(t, yy)]
+        rows += [{'panel': 'normalised_time', 'trial_id': tid, 'label': trial_label(tid), 'x': a, 'y': b}
+                 for a, b in zip(t, yy)]
     M = al.shape[1]
     tm = np.arange(M) / (M - 1)
     for tid, a in zip(ids, al):
         ax[1].plot(tm, a, color=STRUCT['Direct'], lw=0.8, alpha=0.55)
-        rows += [{'panel': 'dba_aligned', 'trial_id': tid, 'x': x, 'y': v} for x, v in zip(tm, a)]
+        rows += [{'panel': 'dba_aligned', 'trial_id': tid, 'label': trial_label(tid), 'x': x, 'y': v}
+                 for x, v in zip(tm, a)]
     tmpl = np.nanmean(al, axis=0)
     ax[1].plot(tm, tmpl, color=INK, lw=2.0, label='cross-trial mean')
-    rows += [{'panel': 'dba_aligned', 'trial_id': 'mean', 'x': x, 'y': v} for x, v in zip(tm, tmpl)]
-    ax[0].set(xlabel='normalised time', ylabel='y (palm lengths)', title=f'(a) {unit}: {len(ids)} trials, linear time')
+    rows += [{'panel': 'dba_aligned', 'trial_id': 'mean', 'label': 'mean', 'x': x, 'y': v} for x, v in zip(tm, tmpl)]
+    ax[0].set(xlabel='normalised time', ylabel='y (palm lengths)',
+              title=f'(a) {unit_label(unit)}: {len(ids)} trials, linear time')
     ax[1].set(xlabel='DBA template axis (normalised)', title='(b) aligned on bimanual relation (DBA)')
     ax[1].legend(loc='upper right')
     # (c-e) candidates over the 38 units: y highlighted, the others in neutral grey; bar = median
@@ -98,7 +108,7 @@ def fig_a(unit: str):
             a.scatter(x, v, s=6, color=STRUCT['Direct'] if c == 'thumb_fingers' else INK2,
                       alpha=0.8 if c == 'thumb_fingers' else 0.45, linewidth=0, zorder=2)
             a.plot([i - 0.3, i + 0.3], [np.median(v)] * 2, color=INK, lw=1.6, zorder=3)
-            rows += [{'panel': col, 'trial_id': u, 'x': c, 'y': w}
+            rows += [{'panel': col, 'trial_id': u, 'label': unit_label(u), 'x': c, 'y': w}
                      for u, w in zip(cand.loc[cand.candidate == c, 'unit'], v)]
         a.set_xticks(range(len(CAND_ORDER)), [CAND_LABEL[c] for c in CAND_ORDER], rotation=60, ha='right')
         a.set_title(title)
@@ -131,14 +141,16 @@ def fig_b(unit: str):
         ys = y0 + 0.04 + 0.86 * np.clip((y - lo) / (hi - lo), 0, 1)
         ax.plot(t, np.where(m, ys, np.nan), color='white', lw=0.9,
                 path_effects=[pe.Stroke(linewidth=2.2, foreground=INK), pe.Normal()])
-        rows += [{'trial_id': tid, 't_norm': a, 'rel': int(b), 'T': int(c), 'y': float(d), 'scored': bool(e)}
+        rows += [{'trial_id': tid, 'label': trial_label(tid), 't_norm': a, 'rel': int(b), 'T': int(c), 'y': float(d),
+                  'scored': bool(e)}
                  for a, b, c, d, e in zip(t, rel, T, y, m)]
     ax.set_xlim(0, 1)
     ax.set_ylim(0, len(ids))
     ax.set_yticks(np.arange(len(ids)) + 0.5, [t.split('_')[-1] for t in ids[::-1]])
     ax.grid(False)
     ax.set(xlabel='normalised time', ylabel='trial')
-    ax.set_title(f'{unit}, k = {k}: upper band rel (bimanual segmentation), lower band T (equal time); line = y',
+    ax.set_title(f'{unit_label(unit)}, k = {k}: upper band rel (bimanual segmentation), lower band T (equal time); '
+                 'line = y',
                  loc='left')
     handles = [plt.Rectangle((0, 0), 1, 1, color=RAMP[int(np.round(j * 4 / max(k - 1, 1)))]) for j in range(k)]
     ax.legend(handles, [f'phase {j + 1}' for j in range(k)], ncol=k, loc='upper center', bbox_to_anchor=(0.5, -0.12))
@@ -169,8 +181,8 @@ def fig_c():
         a.set_xticks([0, 1], ['T', 'rel'])
         a.set_xlim(-0.4, 1.55)
         a.set_title(f'{title}\nrel > T in {better}/{len(seg)} units')
-    save(fig, 'figC_segmentation_compare', seg[['unit', 'participant', 'task', 'c_hand', 'k', 'AMI_rel_T', 'track_rel',
-                                                 'track_T']])
+    save(fig, 'figC_segmentation_compare', labelled(seg[['unit', 'participant', 'task', 'c_hand', 'k', 'AMI_rel_T',
+                                                          'track_rel', 'track_T']]))
 
 
 def fig_d(units: pd.DataFrame):
@@ -197,8 +209,8 @@ def fig_d(units: pd.DataFrame):
     lo = np.floor(d.R2.min() * 10) / 10
     ax.set_ylim(max(lo, -0.6), 1.0)
     ax.set_title('Original-tempo R² of 38 units; numbers = medians', pad=14)
-    save(fig, 'figD_main_r2', d[d.model.isin(MODELS)][['unit', 'participant', 'task', 'c_hand', 'model', 'R2', 'RMSE',
-                                                        'n_frames']])
+    save(fig, 'figD_main_r2', labelled(d[d.model.isin(MODELS)][['unit', 'participant', 'task', 'c_hand', 'model', 'R2',
+                                                                 'RMSE', 'n_frames']]))
 
 
 def fig_e(units: pd.DataFrame):
@@ -258,7 +270,8 @@ def fig_f(units: pd.DataFrame, unit: str) -> str:
             if len(held):
                 for b_ in (ax[0, c], ax[1, c], ax[2, c]):
                     b_.axvspan(t[held[0] - 1], t[held[-1]], color=GRID, lw=0, zorder=0)
-        a.set_title(f'({"ab"[c]}) {tid}, {TEMPO_LABEL[w].lower()}' + (' (shaded: held frames)' if w == 'pause' else ''))
+        a.set_title(f'({"ab"[c]}) {trial_label(tid)}, {TEMPO_LABEL[w].lower()}'
+                    + (' (shaded: held frames)' if w == 'pause' else ''))
         for r_, p in ((1, 'T'), (2, 'rel')):
             g = z[f'{key}_gamma_{p}'].astype(float)
             k = g.shape[1]
@@ -288,8 +301,10 @@ def main():
     fig_d(units)
     fig_e(units)
     tid = fig_f(units, unit)
-    json.dump({'typical_unit': unit, 'rule': 'Direct-Linear original-tempo R2 closest to the 38-unit median',
-               'example_trial': tid, 'example_rule': 'median per-trial Staged-T-Linear R2 of the typical unit',
+    json.dump({'typical_unit': unit, 'typical_unit_label': unit_label(unit),
+               'rule': 'Direct-Linear original-tempo R2 closest to the 38-unit median',
+               'example_trial': tid, 'example_trial_label': trial_label(tid),
+               'example_rule': 'median per-trial Staged-T-Linear R2 of the typical unit',
                'palette': {'structures': STRUCT, 'baselines': {k: v[0] for k, v in BASE.items()}, 'phases': RAMP}},
               open(FIG / 'params.json', 'w'), indent=2)
     print('typical unit', unit, 'example trial', tid, '->', sorted(p.name for p in FIG.glob('*.png')))

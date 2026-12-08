@@ -8,6 +8,7 @@
     Table 5  phase comparisons of R2 (Wilcoxon, Holm; CT13-2) results/table5_stats.csv (S10)  -> p/tables/ .tex
     Table S1 per-fold settings: k, kept f_rel columns, ridge alpha, GMR components, Direct-LSTM n* and epochs
                                                             p/tables/tableS1_folds.csv                   + .tex
+Tasks are shown as BP / BO and groups as 'P3-BP' (CT14-3, p/style.py); the csv keep bp / cs.
 Every number comes from this repository's result files named above (S7: out/s7/units.csv, folds.csv,
 lstm_runs.csv). Presentation only (CT14-2): tables 4 and S1 are medians and counts of S7's per-unit results;
 tests and fits stay in the analysis scripts.
@@ -30,7 +31,7 @@ import pandas as pd  # noqa: E402
 
 from bgclean import config as C  # noqa: E402
 from bgclean import evaluation as EV  # noqa: E402
-from p.style import MODELS  # noqa: E402
+from p.style import MODELS, group_label  # noqa: E402
 
 TAB = C.TABLES                                      # tables 1-4, S1 and every .tex (CT14-2)
 TEMPO_TEX = {'none': 'Orig.', 'global': r'Global $\times1.5$', 'local': r'Local $\times2.5$', 'pause': 'Pause 0.7 s'}
@@ -58,7 +59,7 @@ def table1():
     d = pd.read_csv(TAB / 'table1_dataset.csv')
     # CT14-1: the paper gives only the trials analysed per group, so the LaTeX table has no recorded-count column
     # (n_recorded stays in the csv)
-    t = pd.DataFrame({'Group': d.participant + '-' + d.task, 'Trials': d.n_trials,
+    t = pd.DataFrame({'Group': [group_label(p, k) for p, k in zip(d.participant, d.task)], 'Trials': d.n_trials,
                       'Duration (s)': [f'{a:.1f} ({b:.1f}--{c:.1f})' for a, b, c in
                                        zip(d.duration_median_s, d.duration_min_s, d.duration_max_s)],
                       'Frames': d.n_frames, 'Det. L / R / both': [f'{a:.2f} / {b:.2f} / {c:.2f}' for a, b, c in

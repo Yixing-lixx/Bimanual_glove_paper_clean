@@ -32,6 +32,7 @@
   - 左右手检查图（不进论文）：左手 #00b894、右手 #f47230
 - 学习器用分栏或分组区分（Linear | GMR | 基线），不另加颜色。
 - 节奏标签：Original、Global ×1.5、Local ×2.5、Pause 0.7 s。
+- 任务名（CT14-3）：bp 显示为 BP（bottle passing），cs 显示为 BO（bottle opening）；单位写成 `P3-BP-cL`，试次写成 `P3-BP-01`，组写成 `P3-BP`（`p/style.py` 的 `task_label`、`unit_label`、`trial_label`、`group_label`）。图表的标题、表 1 的组名用显示名；数据 csv 和 `params.json` 保留内部的 `bp` / `cs`、`p3_bp_cL`，另加显示名列（`label`、`unit_label`、`task_label`、`typical_unit_label`、`example_trial_label`）。
 - 模型顺序（所有图表一致）：Direct-Linear、Staged-T-Linear、Staged-rel-Linear、Direct-GMR、Staged-T-GMR、Staged-rel-GMR、Direct-GB、Direct-LSTM。
 - 目标候选顺序：y、four-finger flex.、total bend、thumb–index、openness（CT11-2）；y 用 Direct 蓝，其余灰。
 - 选择规则固定在代码里，不手选：典型单位 = 原始节奏 Direct-Linear R² 最接近 38 个单位中位数的单位；示例试次 = 典型单位里 Staged-T-Linear 逐试次 R² 的中位试次。结果写进 `params.json`。

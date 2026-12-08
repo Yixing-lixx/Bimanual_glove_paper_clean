@@ -15,7 +15,7 @@
 | S8 | 评估协议：留一试次、评分掩码、R² / RMSE、节奏扰动（全局 ×1.5、局部 ×2.5、暂停 0.7 s） | 5.1、5.2、5.6 | | 已核对（2026-12-08，T8） |
 | S9 | 结果：目标候选表（5 个候选；一致性、粗糙度、R²_max）；分段比较（只比 rel 与 T，AMI、在线追踪率）；阶段条件比较；节奏稳健性 | 5.3–5.6 | CT7-1·PHASE、CT12-1·EVAL、CT11-1a·TGT、CT12-2a·EVAL、CT12-2b·EVAL、CT11-1b·TGT、CT11-1d·TGT、CT11-2·TGT | 已核对（2026-12-08，T11、T12；T3.a 重算；T12.a 去掉 η²；T11.a 去掉 PCA1 和 Direct-GB R²） |
 | S10 | 统计检验：参与者内平均 → 10 人 Wilcoxon，Holm（每种节奏 4 个对比）；只检验 R²，RMSE 只描述 | 5.7 | CT13-1·STAT、CT13-2·STAT、CT12-2a·EVAL、CT12-2b·EVAL | 已核对（2026-12-08，T13） |
-| S11 | 表 1–5、图 A–F 放 `p/tables/`、`p/figures/`（入库；T14.a 之前在 `results/`），并按结果更新 `docs/paper/methods_experiments.tex` | — | CT14-1·DATA、CT11-1b·TGT、CT14-2·REPO | 已核对（2026-12-08，T14；T3.a 重算） |
+| S11 | 表 1–5、图 A–F 放 `p/tables/`、`p/figures/`（入库；T14.a 之前在 `results/`），并按结果更新 `docs/paper/methods_experiments.tex` | — | CT14-1·DATA、CT11-1b·TGT、CT14-2·REPO、CT14-3·NAME | 已核对（2026-12-08，T14；T3.a 重算；T14.b 任务显示名 BP / BO） |
 
 **T3.a（CT3-2a，2026-12-08）**：p5 涂黑后重跑 S1，S2–S11 全部重算（脚本和参数不变）。S6–S11 各记录里的数字是 T3.a 之前的；T3.a 之后的数字和变化见文末「T3.a 记录」。
 
@@ -564,6 +564,32 @@ RMSE：
 - 表 1：p1 bp、p3 bp / cs、p8 bp / cs、p9 bp / cs、p10 bp / cs 的检出率；p10 cs 帧数 2 257 → 2 264；总帧数 39 642 → 39 649。表 2–5、附表 S1 按新结果重新生成（附表 S1：k 分布、保留列 16–19、岭参数、n\*、轮数有变化）。
 - 图：A–F 按新结果重新生成；A、B、F 的典型单位换成 p3_bp_cL；C 的 rel > T 为 38 / 38；逐张看过，没有重叠。
 - tex（`docs/paper/methods_experiments.tex`）：手部跟踪段的遮挡说明改为 6 个参与者，并写明一个试次从实验人员出现时才开始遮挡、一个试次按看图去掉实验人员的手（27 帧），不再写 "for one participant"；被辅助手未检出率 5.1% → 3.5%；保留列 16–20 → 16–19；k_rel 17 / 18 / 3 → 15 / 18 / 5；目标候选结果段按上面的写法重写（脚本 `t3b_tex.py` 从表 2 读数）。
+
+## T14.b 记录 · 图表里任务名改为 BP / BO（CT14-3，2026-12-08）
+
+- 代码：
+  - `p/style.py`：`TASK_LABEL = {'bp': 'BP', 'cs': 'BO'}`；`task_label`、`group_label`（`P3-BP`）、`unit_label`（`p3_bp_cL` → `P3-BP-cL`）、`trial_label`（`p3_bp_01` → `P3-BP-01`）。
+  - `p/figures.py`：图 A (a)、图 B 的标题用单位显示名，图 F 的两个标题用试次显示名。图 A、B 的数据 csv 加 `label` 列；图 C、D 的数据 csv 在末尾加 `unit_label`、`task_label`；`params.json` 加 `typical_unit_label`、`example_trial_label`。
+  - `p/tables.py`：表 1 的组名写成 `P1-BP`。附表 S1 和表 2–5 里没有任务或单位名，不用改。
+  - `p/README.md` 同步。`bgclean`、`scripts/`、缓存、视频路径、表 1–3 的 csv（S2、S9 写的）都没改。
+- 运行：`python p/tables.py`、`python p/figures.py`。
+
+要检查的内容：
+
+| 检查点 | 期望 | 结果 |
+|---|---|---|
+| 图的数据 csv | 去掉新加的显示名列后逐字节不变 | 图 A–F 的 6 个 `_data.csv` 去掉 `label` / `unit_label` / `task_label` 后都与改前逐字节相同 |
+| 表 | 只有标签变 | 只有 `table1_dataset.tex` 变了，每行只改组名（`p1-bp` → `P1-BP`，`p2-cs` → `P2-BO`）；表 2–5、附表 S1 的 csv 和 tex 逐字节相同 |
+| `params.json` | 原有键不变 | 原有键的值都相同，另加 `typical_unit_label` P3-BP-cL、`example_trial_label` P3-BP-01 |
+| 图 | 标签正确，无重叠 | 看过图 A、B、F 的 png：标题为 P3-BP-cL、P3-BP-01。图 C、D、E 没有任务名，pdf 只差创建时间，没有提交 |
+
+与旧结果的对照：数值与 T11.a 后的图表完全相同，只换了标签（旧版写 `p3_bp_cL`、`p3-bp`）。
+
+选择（记录）：
+
+1. 试次标签按单位的写法类推为 `P3-BP-01`，组为 `P3-BP`（tasks.md 只给了单位的例子）。
+2. 图 B 的纵轴刻度只写试次序号（01–15），不变；单位名已在标题里。
+3. 显示名列加在数据 csv 的末尾，原有列和数值逐字节不变。
 
 ## T11.a 记录 · 目标候选去掉关节角 PCA1、指标去掉 Direct-GB R²（CT11-2、CT11-1d，2026-12-08）
 

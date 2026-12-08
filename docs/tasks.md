@@ -27,9 +27,7 @@
 
 ## 离线追加
 
-### T14.b 图表里任务名改为 BP / BO（CT14-3·NAME）
-- `p/style.py` 加任务显示名映射 `bp → BP`、`cs → BO`，单位标签写成 `P3-BP-cL`（参与者大写、任务大写、cL / cR 不变）；`p/figures.py`、`p/tables.py` 所有出现任务或单位名的地方（表 1 的任务列、表 S1、图 A / B / F 的标题和图注数据 csv）用显示名。`params.json`、数据 csv 里的内部键保留 `bp` / `cs`，另加显示名列。
-- 不改 `bgclean`、`scripts/`、缓存和视频路径。重新生成 `p/figures/`、`p/tables/`，核对数值逐字节不变（只有标签变）。`p/README.md` 同步。
+（无）
 
 ## 在线评估（O 系列，2026-12-08 写入；在 T3.b、T13.a、T7.a、T14.a 之后做）
 
@@ -58,6 +56,11 @@
 - PO1 延迟表 O2（`results/online/latency.csv` 已由 O6 生成，暂不整理）；PO2 手套表征分析（CPO2-1，只做正弦）；PO3 在线结果分析与图表；PO4 论文在线部分。试点由用户自己做。等用户做完实验、拿到视频后再写。
 
 ## 已完成
+
+### T14.b 图表里任务名改为 BP / BO（CT14-3·NAME）（2026-12-08 完成）
+- `p/style.py` 加任务显示名映射 `bp → BP`、`cs → BO`，单位标签写成 `P3-BP-cL`（参与者大写、任务大写、cL / cR 不变）；`p/figures.py`、`p/tables.py` 所有出现任务或单位名的地方（表 1 的任务列、表 S1、图 A / B / F 的标题和图注数据 csv）用显示名。`params.json`、数据 csv 里的内部键保留 `bp` / `cs`，另加显示名列。
+- 不改 `bgclean`、`scripts/`、缓存和视频路径。重新生成 `p/figures/`、`p/tables/`，核对数值逐字节不变（只有标签变）。`p/README.md` 同步。
+- 结果：图的数据 csv 去掉新加的显示名列后逐字节不变；表只有表 1 的组名变了；图 A、B、F 的标题为 P3-BP-cL、P3-BP-01。见 steps.md「T14.b 记录」。
 
 ### O8 去掉在线的实验人员排除带（CO2-1b·ONL）（2026-12-08 完成）
 - 删去 O2 加的排除带：`console.py` 的 `band_x_min`、`vision.py` 的涂黑与丢弃调用和 `draw_band`、页面上的开关和输入、`meta.json` / `session.json` 里的字段（读旧会话时忽略该字段）。实时检测 = S1 的检测 + `Assigner`，不做任何排除。

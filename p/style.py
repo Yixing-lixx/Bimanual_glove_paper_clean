@@ -1,5 +1,6 @@
 """Global style of the paper figures and tables (p/README.md section 1; decision CT14-2): palette, fonts, sizes,
-export settings, model and tempo order. Only presentation; no analysis.
+export settings, model and tempo order, display names of the tasks, units and trials (BP / BO, 'P3-BP-cL'; CT14-3).
+Only presentation; no analysis.
 
 Colours: the reference categorical palette of the dataviz guide (slots 1-3, validated all-pairs there): Direct blue,
 Staged-T orange, Staged-rel aqua; baselines in neutral greys with distinct markers; phases with the ordinal blue
@@ -19,6 +20,28 @@ W1, W2 = 3.5, 7.16                                   # IEEE single and double co
 CAND_ORDER = ['thumb_fingers', 'four_finger', 'total_bend', 'thumb_index', 'opening']      # as table 2 (CT11-2)
 CAND_LABEL = {'thumb_fingers': 'y', 'four_finger': 'four-finger flex.', 'total_bend': 'total bend',
               'thumb_index': 'thumb–index', 'opening': 'openness'}
+TASK_LABEL = {'bp': 'BP', 'cs': 'BO'}                # display names (CT14-3): bottle passing, bottle opening
+
+
+def task_label(task: str) -> str:
+    return TASK_LABEL[task]
+
+
+def group_label(participant: str, task: str) -> str:
+    """'p3', 'bp' -> 'P3-BP'."""
+    return f'{participant.upper()}-{task_label(task)}'
+
+
+def unit_label(unit: str) -> str:
+    """Unit 'p3_bp_cL' -> 'P3-BP-cL' (CT14-3; the repository keeps 'p3_bp_cL')."""
+    p, task, c = unit.split('_')
+    return f'{group_label(p, task)}-{c}'
+
+
+def trial_label(trial_id: str) -> str:
+    """Trial 'p3_bp_01' -> 'P3-BP-01'."""
+    p, task, n = trial_id.split('_')
+    return f'{group_label(p, task)}-{n}'
 
 
 def style():

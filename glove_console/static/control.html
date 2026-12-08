@@ -48,7 +48,11 @@
       <div id="cam-err" class="camerr" hidden></div>
       <div id="cam-slow" class="camerr" hidden>帧率低于 25 fps：流程按 30 fps 计算时间（导数、滞后、EMA），会算错。检查光照（暗时相机会自动降帧），或换一个摄像头。</div>
       <dl class="kv"><dt>画面</dt><dd id="kv-cam">—</dd><dt>帧率</dt><dd id="kv-fps">—</dd></dl>
-      <p class="hint">页面打开时自动开启（上次用的摄像头）。采集页还开着时摄像头被它占用：关掉采集页的浏览器标签，约 10 s 后这里自动接过来。摄像头位置要和采集时一样。</p>
+      <p class="hint">页面打开时自动开启（上次用的摄像头）。采集页还开着时摄像头被它占用：关掉采集页的浏览器标签，约 10 s 后这里自动接过来。摄像头位置要和采集时一样。画面已左右翻转（像照镜子）；页面上的左 / 右都是参与者自己的左右手。</p>
+      <label class="check"><input type="checkbox" id="band-on"><span>排除实验人员的手（画面边缘的竖带）</span></label>
+      <label class="field"><span>竖带边界：原始摄像头画面 x ≥</span><input type="number" id="band-x" min="0.5" max="0.99" step="0.01" value="0.90"></label>
+      <p class="hint">与离线 S1 相同：检测前把竖带涂黑，落在竖带里的检测也丢掉。竖带在原始摄像头画面的右边缘；页面画面已左右翻转，所以显示在画面左边缘（变暗的部分）。默认关，实验人员会进入画面时才打开；参与者的手不能进到竖带里。trial 进行中不能改。</p>
+      <p class="hint">打开会话时沿用该会话采集时的设置。</p>
     </section>
 
     <section class="card">

@@ -143,6 +143,10 @@ const Camera = {
       await api('camera_select', { camera: v });
       Camera.switching = false;
     });
+    /* the experimenter's band (console.py band_x_min: original-image x, null = off) */
+    const band = () => api('params', { band_x_min: $('band-on').checked ? Number($('band-x').value) : null });
+    $('band-on').addEventListener('change', band);
+    $('band-x').addEventListener('change', () => { if ($('band-on').checked) band(); });
   },
   /* the menu: cameras found (camera_probe at start and on request) + the selected one + "search again" */
   fill(cam, free) {
@@ -178,6 +182,10 @@ const Camera = {
     empty.classList.toggle('err', !!(cam.error && !opening));
     $('video').style.visibility = cam.running || Colours.frozen ? 'visible' : 'hidden';
     $('cam-slow').hidden = !(cam.running && cam.fps > 0 && cam.fps < 25);
+    const b = st.params.band_x_min, on = b !== null && b !== undefined;
+    $('band-on').checked = on;
+    $('band-on').disabled = $('band-x').disabled = !free;
+    if (on && document.activeElement !== $('band-x')) $('band-x').value = Number(b).toFixed(2);
   },
 };
 

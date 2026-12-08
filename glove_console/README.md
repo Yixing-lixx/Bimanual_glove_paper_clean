@@ -24,7 +24,9 @@
 - `landmarks.npy` 的槽位 0 = 左手、1 = 右手，与 S1 的 `raw` 相同；新 trial 的 `meta.json` 写 `'slots': 'anatomical'`。
 - a 手 'L' / 'R' 是戴手套的手；c 手槽位 = `config.c_slot(a_hand)`（a = 右手时 c = 槽位 0，即左手）。对应的离线单位名是 `p2_bp_cL` 这种（c 手 = 左手）。
 - 旧控制台的会话没有 `slots`，槽位按 MediaPipe 在镜像画面上的标签，与解剖学相反。`session.py` 读旧会话时把两个槽位对调，并把 a 手标签翻过来（`session.legacy`、`landmarks`、`a_hand_of`）。
-- 画面右边缘排除区域（CT3-1）：`vision.HandTracker(exclude_x_min=...)` 已有，默认关；页面上的设置在 O2 加。
+- 画面左右翻转后像照镜子：参与者的右手在页面画面的右边。
+- **实验人员排除带**（CO2-1，默认关）：采集页和控制页的摄像头卡片里设置，边界是原始摄像头画面的 x（默认 0.90）。打开后与 S1 对有排除带的 6 个参与者的做法相同（CT3-1、CT3-2b）：检测前把原始画面 x ≥ 边界的竖带涂黑，质心落在竖带里的检测也丢掉。页面画面已翻转，竖带显示在画面左边缘（变暗）。每个 trial 固定，trial 中不能改；存进会话的 `session.json` 和 `console_last.json`，打开会话时沿用；`meta.json` 的 `camera.band_x_min` 记下每个 trial 用的值。S1 的逐试次修正（CT3-3）只在离线做。
+- **锁定对侧手**只看位置：排除离 a 腕色块近的检测，剩下唯一的候选放进 c 槽 `config.c_slot(a_hand)`，不用 MediaPipe 的左右标签，所以也按解剖学（`check_online hands`）。
 
 ## 模型
 
@@ -86,7 +88,7 @@ a 手戴手套，c 手裸手。
 
 - 打开页面时自动：打开最新的有模型的会话（载入它的色块颜色）、载入会话最新的模型、开启摄像头、勾上「试运行（不加压）」。
 - 模型可以选任何会话的模型，或 p1–p10 的部署模型（`<BG_OUT>/deploy/<单位>.pkl`）。
-- **锁定对侧手**：a 手腕来源选「腕部色块」并勾选「锁定对侧手」时，排除靠近 a 腕色块的检测，只在剩下一个合格候选时把它当作 c 手。默认关，试次中不可更改。（按解剖学的核对在 O2。）
+- **锁定对侧手**：a 手腕来源选「腕部色块」并勾选「锁定对侧手」时，排除靠近 a 腕色块的检测，只在剩下一个合格候选时把它当作 c 手（a 手是右手时 c 手是左手，反之亦然，按解剖学）。没有色块、或合格候选为零个或多个时，这一帧算追踪丢失。默认关，试次中不可更改。
 - **偏移**：本会话色块训练的模型用它自带的偏移；别的会话的模型用各训练会话偏移的中位数；MediaPipe 腕点训练的模型（p1–p10、裸手采集）偏移为 0。控制页没有偏移标定（D32）。
 - **气压映射**：张开度 = clip((ŷ − y_lo)/(y_hi − y_lo), 0, 1)；默认「加压 = 闭合」（D33），u = 1 − 张开度；气压 = p_min + u (p_max − p_min)，默认 p_min = 0、p_max = 100 kPa。y_lo / y_hi 默认取训练数据中 a 手 y 的第 5 / 95 百分位。
 - **气压测试**（不需要摄像头和模型）：手动、阶跃、三角波、正弦、方波。
@@ -134,6 +136,7 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 - 摄像头的打开、交接、全黑判为被占用、Windows 节能节流的处理照抄旧控制台（D28–D30）。摄像头分辨率默认 1280×720，检测线程默认 2（CO9-1a）。
 - 检测用 S1 的代码：`bgclean.landmarks.make_detector`、`detect_frame`（VIDEO 模式）、`exclude_frame`、`Assigner`（逐帧版的 S1 分配，与批处理逐帧相同）。
 - 帧要等双手都出现过一次才处理（批处理会把首次检出往前填）；积压的帧只更新状态，只预测最新一帧（D29）。
+- 实验人员排除带见上面「左右手」。
 - `camera` 参数也可以是视频文件路径（回放测试）。视频文件不丢帧：检测跟不上时输入队列会积压（最多 15 帧），所以回放时的延迟不代表实时延迟；实时性能在 O6 用摄像头测。
 
 ## 部署模型（p1–p10）
@@ -151,9 +154,11 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 .venv\Scripts\python -m glove_console.check_online safety                  # 安全机制，模拟稳压站
 .venv\Scripts\python -m glove_console.check_online parts p3_bp_02          # 逐帧特征 = 批处理（S5）
 .venv\Scripts\python -m glove_console.check_online policies p2_bp_cL --folds 0 3   # 在线策略 = S7 留一预测
+.venv\Scripts\python -m glove_console.check_online vision p5_bp_02         # 实时检测（1 线程 + S1 的排除带）= S1 关键点
+.venv\Scripts\python -m glove_console.check_online hands p2_bp_03          # 锁定对侧手、旧会话读取的左右
 ```
 
-输出在 `<BG_OUT>/online_check/<核对>.csv`。vision、realtime、colour、session 四项在 O3 加。O1 的核对结果见 `docs/steps.md`「O1 记录」。
+输出在 `<BG_OUT>/online_check/<核对>.csv`。realtime、colour、session 三项在 O3 加。核对结果见 `docs/steps.md`「O1 记录」「O2 记录」。
 
 ## 代码
 
@@ -170,6 +175,6 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 | `online.py` | 逐帧策略：S3 的因果预处理、S5 的特征与状态、S6 的 HMM、`bgclean.policy` 的 7 个模型 | 重写 |
 | `deploy.py` | 训练（会话 trial）、p1–p10 部署模型、论文结果 | 重写 |
 | `config.py` | 路径、模型列表、稳压站常数、左右与单位名 | 重写 |
-| `check_online.py` | 核对：safety、parts、policies | 重写 |
+| `check_online.py` | 核对：safety、parts、policies、vision、hands | 重写 |
 | `train_worker.py` | 训练工作进程 | 照抄 |
 | `static/` | `common.js`、`style.css` 和三个页面的 html / js | 照抄，模型列表改成 7 个 |

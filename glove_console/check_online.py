@@ -1,4 +1,5 @@
-"""Checks of the online console (O1, O3): its safety behaviour with a simulated station, and online = offline.
+"""Checks of the online console (O1–O3): its safety behaviour with a simulated station, left / right, and
+online = offline.
 
     safety     the output stage and safety mechanisms of console.py (copied from the old console, CO1-1), run in real
                time against a simulated station (regulator.SimRegulator, first-order lag 0.12 s): pressure cap
@@ -10,12 +11,24 @@
                on the S1 landmarks of the given trials, both choices of c.
     policies   per-frame policies (online.Policy, every frame predicted) = the stored S7 leave-one-trial-out
                predictions (out/s7/pred, float32), for the given units and folds; criterion <= 1e-6.
+    vision     the console's live detection (vision.HandTracker.run_file: every frame, one detector, the
+               participant's S1 band as the experimenter's band) = the S1 landmarks (out/s1 'raw'), bit for bit, on
+               the given trials; for a participant with a band also once without it (what the band changes). Trials
+               with an S1 per-trial fix (CT3-3) are run but not expected to match (the fix is offline only). (O2)
+    hands      left / right in the console (O2), on the S1 landmarks of the given trials: (1) the c-hand lock
+               (wrist.locked_input, detections in a random order, the a wrist from a synthetic patch at the a hand's
+               S1 wrist) and the colour-wrist input (wrist.WristInput) put the anatomical c hand in slot
+               config.c_slot(a_hand), for a = L and a = R; (2) a trial written the old console's way (slots swapped,
+               a hand named by MediaPipe's labels, no 'slots' in meta) reads back as the anatomical one
+               (session.landmarks, a_hand_of, trial_row), and a new trial reads back unchanged.
 
 Output: <BG_OUT>/online_check/<check>.csv (one row per item; not committed)
 
 Run:  python -m glove_console.check_online safety
       python -m glove_console.check_online parts p3_bp_02 p9_bp_04
       python -m glove_console.check_online policies p2_bp_cL --folds 0 14
+      python -m glove_console.check_online vision p5_bp_02 p2_bp_03
+      python -m glove_console.check_online hands p2_bp_03 p5_cs_03
 """
 
 import argparse
@@ -24,6 +37,8 @@ import sys
 import tempfile
 import time
 import warnings
+
+from pathlib import Path
 
 import numpy as np
 
@@ -391,11 +406,133 @@ def check_policies(units, folds=None):
     return rows
 
 
+# ---------------------------------------------------------------------------
+# left / right (O2)
+# ---------------------------------------------------------------------------
+
+def _video(tid):
+    import pandas as pd
+    m = pd.read_csv(BC.out_root() / 's0' / 'manifest.csv').set_index('trial_id')
+    return BC.video_root() / m.loc[tid, 'path']
+
+
+def check_vision(trials, detectors=1):
+    from bgclean import landmarks as LM
+    from glove_console.vision import HandTracker
+    rows = []
+    for tid in trials:
+        p = tid.split('_')[0]
+        with np.load(BC.out_root() / 's1' / f'{tid}.npz') as z:
+            ref = z['raw']
+        s1_band = LM.MASK_X_MIN.get(p)
+        assert s1_band == LM.EXCLUDE_X_MIN.get(p), p                  # S1: the same bound for the mask and exclusion
+        fixed = tid in LM.EXCLUDE_BOXES or tid in LM.MASK_FIRST_FRAME
+        for band in ([s1_band, None] if s1_band is not None else [None]):
+            frames = []
+            tr = HandTracker(log=lambda *a: None, band_x_min=band)
+            t0 = time.perf_counter()
+            tr.run_file(_video(tid), lambda f: frames.append(f['raw']), detectors)
+            ms = 1000 * (time.perf_counter() - t0) / max(len(frames), 1)
+            got = np.stack(frames)
+            same_shape = got.shape == ref.shape
+            dg, dr = got.reshape(len(got), 2, -1).any(2), ref.reshape(len(ref), 2, -1).any(2)
+            row = {'trial_id': tid, 'band_x_min': band, 's1_band': s1_band, 's1_fix': fixed, 'detectors': detectors,
+                   'frames': len(got), 'frames_s1': len(ref),
+                   'identical': bool(same_shape and np.array_equal(got, ref)),
+                   'max_abs_diff': float(np.abs(got - ref).max()) if same_shape else np.nan,
+                   'det_agree': float((dg == dr).mean()) if same_shape else np.nan,
+                   'det_left': float(dg[:, 0].mean()), 'det_right': float(dg[:, 1].mean()),
+                   'det_left_s1': float(dr[:, 0].mean()), 'det_right_s1': float(dr[:, 1].mean()),
+                   'ms_per_frame': round(ms, 1)}
+            row['expected'] = band == s1_band and not fixed and detectors == 1
+            row['pass'] = row['identical'] if row['expected'] else True
+            rows.append(row)
+            print(tid, 'band', band, 'identical' if row['identical'] else f"differs (agree {row['det_agree']:.3f})",
+                  flush=True)
+    return rows
+
+
+def check_hands(trials):
+    import json
+    import shutil
+    from glove_console import session as SS
+    from glove_console import wrist as W
+    rng = np.random.default_rng(0)
+    rows = []
+    for tid in trials:
+        with np.load(BC.out_root() / 's1' / f'{tid}.npz') as z:
+            raw, wh = z['raw'], (int(z['width']), int(z['height']))
+        sc = np.asarray(wh, float)
+        det = raw.reshape(len(raw), 2, -1).any(2)
+        both = det.all(1)
+        # (1) the c-hand lock and the colour-wrist input
+        for a_hand in ('L', 'R'):
+            c = C.c_slot(a_hand)
+            wi = W.WristInput()
+            n = {'lock_c': 0, 'lock_none': 0, 'lock_wrong': 0, 'wi_c': 0, 'wi_wrong': 0, 'a_slot_w': 0}
+            for t in np.flatnonzero(both):
+                w = raw[t, 1 - c, 0, :2] * sc + rng.normal(0, 3, 2)   # patch at the a hand's wrist, 3 px noise
+                dets = [raw[t, s] for s in rng.permutation(2)]         # MediaPipe's order carries no side
+                lr, pol = W.locked_input(dets, w, wh, c)
+                if not lr[c].any():
+                    n['lock_none'] += 1
+                elif np.array_equal(lr[c], raw[t, c]):
+                    n['lock_c'] += 1
+                else:
+                    n['lock_wrong'] += 1
+                n['a_slot_w'] += int(np.allclose(pol[1 - c, 0, :2], w / sc))
+                out, c_mp, _ = wi(raw[t], w, wh, c)
+                n['wi_c' if np.array_equal(out[c], raw[t, c]) else 'wi_wrong'] += 1
+            m = int(both.sum())
+            rows.append({'trial_id': tid, 'check': f'lock / colour wrist, a = {a_hand} (c slot {c})', 'frames': m,
+                         'observed': f"lock: c hand in slot {c} {n['lock_c']}, none {n['lock_none']}, wrong "
+                                     f"{n['lock_wrong']}; a slot = patch {n['a_slot_w']}; WristInput: c hand in "
+                                     f"slot {c} {n['wi_c']}, wrong {n['wi_wrong']}",
+                         'pass': n['lock_wrong'] == 0 and n['wi_wrong'] == 0 and n['a_slot_w'] == m
+                         and n['lock_c'] >= 0.95 * m})
+        # (2) an old-console trial and a new one read back
+        tmp = Path(tempfile.mkdtemp(prefix='glove_hands_'))
+        try:
+            for a_hand in ('L', 'R'):
+                for kind in ('old', 'new'):
+                    d = tmp / f'{kind}_{a_hand}'
+                    d.mkdir()
+                    meta = {'kind': 'trial', 'role': 'collect', 'a_hand': a_hand, 'task': 'bp', 'n': 1}
+                    rate = det.mean(0)                                # anatomical (left, right)
+                    if kind == 'old':                                 # slot 0 = right hand, a hand by those labels
+                        np.save(d / 'landmarks.npy', raw[:, ::-1])
+                        meta['a_hand'] = 'R' if a_hand == 'L' else 'L'
+                        meta['c_hand'] = 'L' if meta['a_hand'] == 'R' else 'R'
+                        meta['summary'] = {'det_L': float(rate[1]), 'det_R': float(rate[0])}   # by the old slots
+                    else:
+                        np.save(d / 'landmarks.npy', raw)
+                        meta['slots'] = SS.SLOTS
+                        meta['c_hand'] = 'L' if a_hand == 'R' else 'R'
+                        meta['summary'] = {'det_L': float(rate[0]), 'det_R': float(rate[1])}
+                    (d / 'meta.json').write_text(json.dumps(meta), encoding='utf-8')
+                    back = SS.landmarks(d, meta)
+                    row = SS.trial_row(d, meta)
+                    c = C.c_slot(a_hand)
+                    ok = (np.array_equal(back, raw) and SS.a_hand_of(meta) == a_hand and row['a_hand'] == a_hand
+                          and row['det_c'] == float(rate[c]) and row['det_a'] == float(rate[1 - c]))
+                    rows.append({'trial_id': tid, 'check': f'{kind} trial read back, a = {a_hand}', 'frames': len(raw),
+                                 'observed': f'legacy {SS.legacy(meta)}, a_hand_of {SS.a_hand_of(meta)}, landmarks '
+                                             f'{"= S1" if np.array_equal(back, raw) else "differ"}; trial row: a '
+                                             f'{row["a_hand"]}, det c / a {row["det_c"]:.3f} / {row["det_a"]:.3f} '
+                                             f'(S1 {rate[c]:.3f} / {rate[1 - c]:.3f})',
+                                 'pass': bool(ok and SS.legacy(meta) == (kind == 'old'))})
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        print(tid, 'all pass' if all(r['pass'] for r in rows if r['trial_id'] == tid) else 'FAILURES', flush=True)
+    return rows
+
+
 def main():
     import pandas as pd
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('check', choices=('safety', 'parts', 'policies'))
-    ap.add_argument('items', nargs='*', help='parts: trial ids; policies: units')
+    ap.add_argument('check', choices=('safety', 'parts', 'policies', 'vision', 'hands'))
+    ap.add_argument('items', nargs='*', help='parts, vision, hands: trial ids; policies: units')
+    ap.add_argument('--detectors', type=int, default=1, help='vision: detection threads')
     ap.add_argument('--folds', nargs='*', type=int)
     a = ap.parse_args()
     if a.check == 'safety':
@@ -403,6 +540,10 @@ def main():
         rows = check_safety()
     elif a.check == 'parts':
         rows = check_parts(a.items or ['p3_bp_02'])
+    elif a.check == 'vision':
+        rows = check_vision(a.items or ['p5_bp_02'], a.detectors)
+    elif a.check == 'hands':
+        rows = check_hands(a.items or ['p2_bp_03'])
     else:
         rows = check_policies(a.items or ['p2_bp_cL'], a.folds)
     df = pd.DataFrame(rows)

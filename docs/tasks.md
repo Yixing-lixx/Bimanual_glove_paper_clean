@@ -30,11 +30,6 @@
 - 产出：并入 `out/s7/units.csv` 与 `pred/`；`out/s7/lstm_runs.csv`（每次运行的验证损失、n*）。
 - 核对：参数量 104 449；预训练和验证集不含测试参与者。
 
-### T12 分段比较 rel 与 T（C08·EVAL、C17·EVAL）
-- 方法：方法详述 5.3 中与 rel、T 有关的部分。参照：旧 `analysis/paper_segmentation.py`。
-- 每个单位用全部试次拟合 rel 分段（k_rel）和同 k 的 T；AMI(rel, T)（逐试次，单位内平均）；η²（每个试次计分帧，rel 与同段数 T）；在线追踪率（从 `out/s7/pred/` 读 Staged-rel 与 Staged-T 门控的 argmax γ，与该试次离线标签比较，全部帧，原始节奏）。
-- 产出：`results/table3_segmentation.csv`、图 B、图 C 的数据。
-
 ### T13 统计（C07·STAT、C17·EVAL）
 - 阶段对比：每种节奏 4 个对比（Linear、GMR 各自的 Staged-T、Staged-rel 对 Direct），单位差值在参与者内平均 → 10 人双侧 Wilcoxon → Holm（每种节奏一族）；报告差值中位数、改善的参与者数和单位数、rank-biserial。Direct-GB、Direct-LSTM 只描述。
 - 分段比较：rel 与 T 的 η²、在线追踪率，同样做法，单独一族；只放在仓库里，不加进论文（C17）。
@@ -52,6 +47,12 @@
 - 论文：按新结果更新 `docs/paper/methods_experiments.tex` 的数字和表；删去 Mirroring 段落和「三个参考基线」；按 C10 改名；数据段的写法按 context.md 里用户最后定的措辞。
 
 ## 已完成
+
+### T12 分段比较 rel 与 T（C08·EVAL、C17·EVAL）（2026-12-08 完成）
+- 方法：方法详述 5.3 中与 rel、T 有关的部分。参照：旧 `analysis/paper_segmentation.py`。
+- 每个单位用全部试次拟合 rel 分段（k_rel）和同 k 的 T；AMI(rel, T)（逐试次，单位内平均）；η²（每个试次计分帧，rel 与同段数 T）；在线追踪率（从 `out/s7/pred/` 读 Staged-rel 与 Staged-T 门控的 argmax γ，与该试次离线标签比较，全部帧，原始节奏）。
+- 产出：`results/table3_segmentation.csv`、图 B、图 C 的数据。
+- **结果**：AMI(rel, T) 0.654；η² rel 0.539、同段数 T 0.628（rel 更高 5/38）；在线追踪率 Staged-rel 0.924、Staged-T 0.765（rel 更高 37/38）；与旧版 0.669 / 0.542 / 0.631 / 0.891 / 0.729 一致（`results/table3_segmentation.csv`）。
 
 ### T11 目标候选（C16·TGT）（2026-12-08 完成）
 - 方法：方法详述 5.4。参照：旧 `analysis/target_candidates.py`、`analysis/target_ceiling.py`。

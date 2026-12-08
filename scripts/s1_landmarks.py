@@ -1,12 +1,14 @@
 """S1: extract hand landmarks from every trial video and assign them to the anatomical left / right hand.
 
-Method section 1.2 with decision C12. Videos are processed one after another, each with a new MediaPipe
+Method section 1.2 with decisions C12 (assignment) and C13 (experimenter's hand: per-participant exclusion band
+at the right edge of the original image, applied before the assignment). Videos are processed one after another, each with a new MediaPipe
 detector. Left / right are anatomical: in the original MP4 the image left shows the participant's right hand.
 
 Input:  <BG_OUT>/s0/manifest.csv, the videos under BG_VIDEO_ROOT, data/hand_landmarker.task (sha256 checked)
 Output: <BG_OUT>/s1/<trial_id>.npz   raw (T,2,21,3) float32, slot 0 = left hand, slot 1 = right hand, zeros =
                                      missing (coordinates of the mirrored frame, as in the old repository);
                                      detected (T,2) bool; swapped / reassigned / collision / duplicate (T,) bool;
+                                     excluded (T,2) bool (raw detection dropped by C13, MediaPipe order);
                                      det_index (T,2) int8 (detection that ended in each slot, -1 = none);
                                      MediaPipe's raw detections in its own order: det_xyz (T,2,21,3),
                                      det_label (T,2) int8 (label of the mirrored frame: 0 'Left', 1 'Right',
@@ -41,8 +43,8 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from bgclean import config as C  # noqa: E402
-from bgclean.landmarks import (AssignParams, DetectorParams, assign_hands, check_model, detect_video,  # noqa: E402
-                               trial_summary)
+from bgclean.landmarks import (EXCLUDE_X_MIN, AssignParams, DetectorParams, assign_trial,  # noqa: E402
+                               check_model, detect_video, trial_summary)
 
 DET_KEYS = ('det_xyz', 'det_label', 'det_score', 'n_det')
 
@@ -54,9 +56,9 @@ def load_detections(npz: Path) -> dict:
     return det
 
 
-def assign(det: dict, params: AssignParams) -> dict:
-    return assign_hands(det['det_xyz'], det['det_label'], det['det_score'], det['n_det'], det['width'],
-                        det['height'], params)
+def assign(trial_id: str, det: dict, params: AssignParams, use_exclusion: bool) -> dict:
+    x_min = EXCLUDE_X_MIN.get(trial_id.split('_')[0]) if use_exclusion else None
+    return assign_trial(det, x_min, params)
 
 
 def main():
@@ -66,6 +68,7 @@ def main():
     ap.add_argument('--resume', action='store_true', help='skip trials whose npz already exists')
     ap.add_argument('--reassign', action='store_true',
                     help='reuse the MediaPipe detections saved in each npz and redo only the hand assignment')
+    ap.add_argument('--no-exclusion', action='store_true', help='skip the C13 exclusion bands (for comparison)')
     args = ap.parse_args()
     if args.resume and args.reassign:
         raise SystemExit('--resume and --reassign exclude each other')
@@ -89,7 +92,7 @@ def main():
         npz = out / f'{r.trial_id}.npz'
         if args.resume and npz.exists():
             det = load_detections(npz)
-            asg = assign(det, aparams)
+            asg = assign(r.trial_id, det, aparams, not args.no_exclusion)
         else:
             ts = time.time()
             det = load_detections(npz) if args.reassign else detect_video(root / r.path, args.model, dparams)
@@ -97,7 +100,7 @@ def main():
             if T != r.n_frames or det['width'] != r.width or det['height'] != r.height:
                 raise RuntimeError(f'{r.trial_id}: {T} frames {det["width"]}x{det["height"]}, manifest says '
                                    f'{r.n_frames} frames {r.width}x{r.height}')
-            asg = assign(det, aparams)
+            asg = assign(r.trial_id, det, aparams, not args.no_exclusion)
             np.savez_compressed(npz, trial_id=r.trial_id, **asg, **det)
             if not args.reassign:
                 print(f'[{i}/{len(m)}] {r.trial_id}: {T} frames in {time.time() - ts:.1f} s', flush=True)
@@ -113,6 +116,9 @@ def main():
         detection_seconds = prev.get('detection_run_seconds', prev.get('run_seconds'))
     json.dump({'mode': mode, 'detection_run_seconds': detection_seconds,
                'detector': dparams.as_dict(), 'assignment': {'rule': 'C12', **aparams.as_dict()},
+               'exclusion': {'rule': 'C13: drop detections whose centroid x in the original image exceeds the '
+                                     'participant bound, before the assignment',
+                             'x_min_original_image': {} if args.no_exclusion else EXCLUDE_X_MIN},
                'slots': {'0': 'anatomical left hand', '1': 'anatomical right hand'},
                'coordinates': 'MediaPipe image landmarks of the horizontally mirrored frame',
                'model': str(args.model), 'model_sha256': sha, 'video_root': str(root),
@@ -126,8 +132,8 @@ def main():
     for col in ('det_rate_left', 'det_rate_right', 'det_rate_both', 'det_rate_none'):
         q = s[col].quantile([0, 0.25, 0.5, 0.75, 1]).round(3).tolist()
         print(f'{col:15s} min/q25/median/q75/max = {q}')
-    cols = ('n_two_detections', 'n_swapped', 'n_reassigned', 'n_collision', 'n_duplicate', 'n_differ_from_old_rule',
-            'n_jump', 'n_edge_detections')
+    cols = ('n_two_detections', 'n_swapped', 'n_reassigned', 'n_collision', 'n_duplicate', 'n_excluded',
+            'n_differ_from_old_rule', 'n_jump', 'n_edge_detections')
     print('frames: ' + ', '.join(f'{c[2:]} {int(s[c].sum())}' for c in cols))
 
 

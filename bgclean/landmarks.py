@@ -10,6 +10,8 @@ height (x_mirrored = 1 - x_original); z is the depth relative to the wrist (same
 coordinates the anatomical right hand has the LARGER x. MediaPipe's label of the mirrored frame is anatomically
 reversed ('Left' = right hand); it is kept only as raw data.
 
+exclude_detections drops detections inside a participant's exclusion band at the right edge of the original
+image, where the experimenter stands (decision C13, EXCLUDE_X_MIN); it runs before the assignment.
 assign_hands puts the detections into slot 0 = left hand, slot 1 = right hand (rule in its docstring).
 assign_hands_old re-implements the old repository's continuity rule, whose slot 0 was MediaPipe's 'Left'
 (= anatomical right hand); it is used only to count how many frames differ from the old result.
@@ -28,6 +30,14 @@ N_LM = 21
 LABELS = ('Left', 'Right')          # MediaPipe label codes 0 / 1 (mirrored frame); -1 = no detection
 LEFT, RIGHT = 0, 1                  # anatomical slots
 MODEL_SHA256 = 'fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1'
+
+# C13: the experimenter's hand, resting at the right edge of the original image, is detected in some videos.
+# Per participant, detections whose centroid x in the ORIGINAL image (1 - mean stored x) exceeds this bound are
+# dropped before the assignment. Chosen on the S1 run of 2026-12-08 (steps.md, S1 record, T3): every detection
+# beyond 0.90 in these participants was the experimenter's hand on inspection, the participants' own hands
+# reached at most 0.86 apart from 4 frames of p3_bp_06 (experimenter's hand entering, 0.86-0.89, kept).
+# p2 is not listed: its only detections beyond 0.90 (p2_bp_09, 2 frames) are the participant's own left hand.
+EXCLUDE_X_MIN = {'p1': 0.90, 'p3': 0.90, 'p5': 0.90, 'p8': 0.90, 'p9': 0.90, 'p10': 0.90}
 
 
 @dataclass(frozen=True)
@@ -145,6 +155,34 @@ def _scale(width: int, height: int) -> np.ndarray:
     return np.array([width / height, 1.0, 0.0], np.float32)
 
 
+def exclude_detections(det_xyz: np.ndarray, det_label: np.ndarray, det_score: np.ndarray, n_det: np.ndarray,
+                       x_min: float | None) -> dict:
+    """Drop detections whose centroid x in the original image is above x_min (C13); None keeps everything.
+
+    Returns the kept detections compacted to the front, in MediaPipe's order (det_xyz, det_label, det_score,
+    n_det, same shapes as the input), `excluded` (T, 2) bool over the ORIGINAL detection positions, and
+    `kept_index` (T, 2) int8 = original position of each kept detection (-1 = none).
+    """
+    T = len(n_det)
+    valid = np.arange(2)[None, :] < n_det[:, None]
+    raw_x = 1 - det_xyz[:, :, :, 0].mean(axis=2)
+    excluded = valid & (raw_x > x_min) if x_min is not None else np.zeros((T, 2), bool)
+    xyz = np.zeros_like(det_xyz)
+    lab = np.full_like(det_label, -1)
+    score = np.full_like(det_score, np.nan)
+    kept_index = np.full((T, 2), -1, np.int8)
+    n = np.zeros_like(n_det)
+    for t in range(T):
+        k = 0
+        for i in range(int(n_det[t])):
+            if not excluded[t, i]:
+                xyz[t, k], lab[t, k], score[t, k], kept_index[t, k] = det_xyz[t, i], det_label[t, i],                     det_score[t, i], i
+                k += 1
+        n[t] = k
+    return {'det_xyz': xyz, 'det_label': lab, 'det_score': score, 'n_det': n, 'excluded': excluded,
+            'kept_index': kept_index}
+
+
 def assign_hands(det_xyz: np.ndarray, det_label: np.ndarray, det_score: np.ndarray, n_det: np.ndarray,
                  width: int, height: int, params: AssignParams = AssignParams()) -> dict:
     """Put the detections into slot 0 = left hand and slot 1 = right hand (C12). Causal: uses frames <= t only.
@@ -205,6 +243,19 @@ def assign_hands(det_xyz: np.ndarray, det_label: np.ndarray, det_score: np.ndarr
             'collision': collision, 'duplicate': duplicate, 'det_index': det_index}
 
 
+def assign_trial(det: dict, x_min: float | None, params: AssignParams = AssignParams()) -> dict:
+    """C13 exclusion followed by the C12 assignment for one trial's raw detections (keys as detect_video).
+    det_index refers to the original MediaPipe order; `excluded` (T, 2) marks the dropped detections."""
+    kept = exclude_detections(det['det_xyz'], det['det_label'], det['det_score'], det['n_det'], x_min)
+    asg = assign_hands(kept['det_xyz'], kept['det_label'], kept['det_score'], kept['n_det'], det['width'],
+                       det['height'], params)
+    di = asg['det_index']
+    asg['det_index'] = np.where(di >= 0, np.take_along_axis(kept['kept_index'], np.maximum(di, 0), axis=1),
+                                -1).astype(np.int8)
+    asg['excluded'] = kept['excluded']
+    return asg
+
+
 def assign_hands_old(det_xyz: np.ndarray, det_label: np.ndarray, n_det: np.ndarray) -> np.ndarray:
     """The old repository's rule, only to count differences. Returns (T, 2, 21, 3) in the OLD slot order
     (slot 0 = MediaPipe 'Left' = anatomical right hand); reverse the slot axis to compare with assign_hands.
@@ -256,9 +307,9 @@ def count_jumps(raw: np.ndarray, width: int, height: int, jump_dist: float) -> i
 
 
 def trial_summary(trial_id: str, det: dict, asg: dict, params: AssignParams = AssignParams()) -> dict:
-    """One summary row: detection rate per hand, counts of flagged frames, frames that differ from the old rule
-    (after mapping its slots to anatomy), jump frames, and detections in the right 7 % of the original image
-    (where the experimenter stands in some videos)."""
+    """One summary row: detection rate per hand, counts of flagged frames, detections dropped by C13, frames that
+    differ from the old rule (applied to all raw detections, slots mapped to anatomy), jump frames, and raw
+    detections in the right 7 % of the original image (where the experimenter stands in some videos)."""
     d = asg['detected']
     T = len(d)
     old = assign_hands_old(det['det_xyz'], det['det_label'], det['n_det'])[:, ::-1]
@@ -270,7 +321,7 @@ def trial_summary(trial_id: str, det: dict, asg: dict, params: AssignParams = As
             'det_rate_both': (d[:, 0] & d[:, 1]).mean(), 'det_rate_none': (~d[:, 0] & ~d[:, 1]).mean(),
             'n_two_detections': int((det['n_det'] == 2).sum()), 'n_swapped': int(asg['swapped'].sum()),
             'n_reassigned': int(asg['reassigned'].sum()), 'n_collision': int(asg['collision'].sum()),
-            'n_duplicate': int(asg['duplicate'].sum()),
+            'n_duplicate': int(asg['duplicate'].sum()), 'n_excluded': int(asg['excluded'].sum()),
             'n_differ_from_old_rule': int((asg['raw'] != old).reshape(T, -1).any(axis=1).sum()),
             'n_jump': count_jumps(asg['raw'], det['width'], det['height'], params.jump_dist),
             'n_edge_detections': int((valid & (raw_x > 0.93)).sum())}

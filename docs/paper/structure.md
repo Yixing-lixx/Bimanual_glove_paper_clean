@@ -41,10 +41,12 @@
 
 | 项 | 当前约定 | 状态 |
 |---|---|---|
-| 试次数 | C01 每组最多 15 个后会从 285 变化；论文里的 285、11–19、中位 15 要随 S2 更新 | 待 S2 |
+| 试次数 | C14：先排除短试次，多于 15 个时按两手检出率保留 15 个；T4 后更新总数和每组范围（预计 279，11–15）。chat 建议写法：“Up to 15 trials per participant–task group were analysed (11–15); where more had been recorded, the 15 with the highest two-hand detection rates were retained.” 用户倾向只写「每人 15 次」 | **待用户定** |
 | 目标 | 只有 y；旧的 openness / 开合二分类只作为候选或不出现 | 已定 |
 | 特征命名 | 只用 F2 与 z²；不出现 F1–F4、H / HW / T 旧命名 | 已定（C03） |
 | 状态 72 维 | c 手姿态（30 → PCA 8）+ a 腕位置（2）+ z²（8），× 4；不用 h、ω、w 符号 | 已定（C09），命名待 S5 |
 | 标签与阈值泄漏 | 只有 k_f2 用单位全部试次选，作为局限写进讨论 | 已定 |
 | 统计 | 参与者内平均 → 10 人 Wilcoxon，Holm 按每种节奏 4 个对比 | 已定（C07） |
 | 基线 | Direct-GB、Direct-LSTM；tex 里仍有 Mirroring 的段落要删 | 已定（C02） |
+| 目标选择一节 | 候选比较若仍选出 y 就保留，否则整节删去、只说明采用 y | 已定（C16），T11 后判断 |
+| 分段比较 | 只报 rel 与 T 的 AMI、η²、在线追踪率；其检验只放仓库 | 已定（C17） |

@@ -1,6 +1,6 @@
 # 交接队列（chat → Claude Code）
 
-**更新于 2026-12-08。** 分工：在 Claude chat 里讨论并确认每一步（结论写进 steps / decisions）；本地 Claude Code 按本页逐条执行，跑完更新 steps.md 的状态和记录、context.md，并把本页对应条目移到「已完成」。
+**更新于 2026-12-08（T3–T14 写入）。** 分工：在 Claude chat 里讨论并确认每一步（结论写进 steps / decisions）；本地 Claude Code 按本页逐条执行，跑完更新 steps.md 的状态和记录、context.md，并把本页对应条目移到「已完成」。
 
 规则：
 - 只做本页「待执行」里的条目，按顺序做。条目里标「待用户确认」的点，开始写代码前先问用户，答案写进 decisions.md。
@@ -16,7 +16,88 @@
 
 ## 待执行
 
-（暂无。下一步是 S2，等 chat 写入；另有 S1 的待定问题「实验人员的手被检出」，见 context.md。）
+总目标：离线评估做完，产出 `results/` 里的表 1–5、图 A–F（清单在本节末尾）。中间数据放 `out/`（不入库）；最终表、图和它们的数据 csv 放 `results/`（入库，用户决定，2026-12-08）。
+
+通用要求（每个任务都适用）：
+- 方法以方法详述和 decisions.md 为准；旧代码只作参照（标出的旧文件在旧仓库 `a7bbdc8`），照抄时改成新命名（C10）和解剖学左右（C12、C15）。
+- 每做完一个任务：steps.md 对应步骤改状态并写「Sx 记录」（参数、出处文件、检查结果、与旧版对照）；方法详述对应章节按新决策改写；本页条目移到「已完成」；一次提交。
+- 能逐试次算、与折无关的量算一次缓存起来；按单位、按折的量在运行时算。每只手（L、R）都存，单位只是选哪只当 c。
+- 与旧版对照时记住：C01/C14、C12、C13、C05 都会让数字和旧版不同，对照只看量级和趋势。
+
+### T3 S1 收尾：实验人员的手（C13）
+- 出一页截图：原始画面右边缘附近的检测（`out/s1` 原始检测里 x 在最右 10% 或 p5 的 0.8–0.93），每个受影响参与者几帧，标出检测框。
+- 按参与者定排除区域（原始画面的 x 下限），在分配左右手之前丢弃区域内的检测，`--reassign` 重算。
+- 判断：参与者自己的手是否被误删（检出率下降的试次逐个看）；跳变帧（39）是否明显减少。不奏效就按 C13 不处理，在 steps.md 写明。
+- 产出：`out/s1/` 更新；`params.json` 记录区域；steps.md「S1 记录」补一段。
+
+### T4 S2：试次筛选与单位（C01、C14、C15）
+- 每组先去掉时长不到本组中位数一半的试次（中位数用全部录制），再多于 15 个时按「两手都检出的帧占比」保留最高的 15 个（相同取编号小的）。
+- 产出：`out/s2/trials.csv`（每个视频：是否保留、原因、时长、两手检出率）；`out/s2/units.csv`（38 个单位，`p3_bp_cL` 格式，c 槽位、a 槽位、试次列表）；`results/table1_dataset.csv`（每组：试次数、时长中位 [范围]、左右手检出率）。
+- 核对：保留的试次总数（预计 279）、每组 11–15 个；列出被去掉的试次及原因。
+
+### T5 S3、S4：逐试次预处理与目标
+- 方法：方法详述 2.1–2.6、3.6。参照：旧 `analysis/paper_data.py`（像素换算、因果与离线预处理、目标）、`analysis/target_candidates.py`（候选）、`analysis/target_ceiling.py`（未滤波候选）。
+- 每个保留试次、每只手：像素坐标、检测指示、因果关键点 p(t)、离线关键点 p^off(t)、目标 y 和 6 个候选（离线），以及噪声上限要用的未滤波候选。
+- 产出：`out/s3/<trial_id>.npz`。
+- 核对：SG 系数、尾窗 / 中心 Hampel、前后向 EMA 的单元测试；因果性测试（截掉第 t 帧以后的数据，因果通路前 t 帧的值逐位不变）；y 和候选的范围与分布。
+
+### T6 S5：特征与状态（C03、C09、C10）
+- 方法：方法详述 3.2–3.5（只保留 F1 的 30 个静态量作 c 手姿态）。参照：旧 `requests/R02/r02_features.py`、`analysis/paper_data.py` 的 assemble、`analysis/paper_models.py` 的 `State` / `state_x`。
+- 与 s 无关的逐试次量缓存；需要 s 的部分（𝐟_rel 的距离、速度，q(t)）按给定 s 组装。
+- 每折拟合的变换做成对象：𝐳_rel（去冗余 → 稳健标准化 → PCA 8）、𝐳_post（z 标准化 → PCA 8）、𝐱_wr（z 标准化），再加滞后 3、6 帧和 1 s EMA → 72 维状态；q(t) 68 维（c 为左手的单位先水平镜像，按解剖学重新核对这一条）。
+- 产出：模块和缓存；方法详述 3.1–3.5 按新名字改写。
+- 核对：因果性测试；用一个单位全部试次拟合一次，看 𝐟_rel 保留列数（旧版 16–19）和 PCA 解释方差。
+
+### T7 S6：阶段（C03、C10）
+- 方法：方法详述 4.2–4.4（只做 rel 和 T）。参照：旧 `Multifeature/ordered_segmentation.py`、`analysis/paper_models.py` 的 k 选择、`Multifeature/cross_hand_test.py` 的 `OrderedHMMGate`。
+- k_rel：每个单位用全部试次选一次（K = 2–6，5 折种子 0，NLL，Kneedle）；有序分段在 [𝐳_rel, φ] 上；T 是同 k 的等时切分；在线 HMM 输入 𝐳_rel。
+- 产出：`out/s6/k.csv`（每个单位的 k_rel 与 NLL 曲线）；方法详述 4.2–4.4 改写。
+- 核对：k 的分布（旧版 k_f2 = 3/4/5 为 13/19/6 个单位，只作对照）；抽 3 个单位画离线标签和在线后验。
+
+### T8 S8：评估协议与节奏扰动
+- 方法：方法详述 5.1、5.2、5.6。参照：旧 `analysis/paper_data.py` 的扰动、`Multifeature/time_warp_test.py`。
+- 留一试次折、评分掩码 m(t)、R² 和 RMSE（每个单位 × 模型 × 节奏，计分帧合并）；三种扰动的 σ 与 𝒲，扰动后从原始像素关键点重做因果预处理、特征、状态（用本折的 s 和变换），目标对 y 做 𝒲。种子 crc32("p|task|cL 或 cR") mod 2³¹，按试次顺序、每个试次内全局 / 局部 / 暂停的顺序抽取（单位改名后种子与旧版不同，记在文档里）。
+- 核对：原始节奏 σ 为恒等；三种扰动的长度符合 5.6；同一单位两次运行扰动相同。
+
+### T9 S7：6 个主模型和 Direct-GB（C04、C05）
+- 方法：方法详述 4.5–4.6 与论文 tex 的 Direct and Phase-Conditioned Prediction Models。参照：旧 `analysis/paper_models.py`、`requests/R02/r02_analysisB.py`。
+- 模型：Direct / Staged-T / Staged-rel × Linear / GMR，加 Direct-GB。Staged-Linear 输入 [x, S, x⊗γ]；Staged-GMR 复用本折 Direct-GMR 的 GMM，按训练帧责任度估计 w_{k|j}（κ = 10），运行时 w_k(t) = Σ_j γ_t(j) w_{k|j}。
+- 每折拟合一次，预测 4 种节奏。
+- 产出：`out/s7/units.csv`（单位 × 模型 × 节奏的 R²、RMSE）、`out/s7/folds.csv`（每折 s、k、保留列数、α、GMR 的 K）、`out/s7/pred/`（每个测试试次、每种节奏的逐帧 y、ŷ、掩码、γ，以及原始节奏下该试次的离线标签）。
+- 核对：w_{k|j} 全取 w_k 时 Staged-GMR 与 Direct-GMR 预测逐位相同；GMR 的 K 是否每折都是 6；与旧版 6.3 的量级对照。
+
+### T10 Direct-LSTM（C06）
+- 方法：论文 tex 的 Direct-LSTM 段；协议同方法详述 4.6 的 Transformer（预训练 8 人、验证 1 人、早停、n* ∈ {0, 25, 50, 100, 200}、3 个种子平均）。参照：旧 `analysis/paper_transformer.py`。
+- 结构：线性 68 → 64，3 层单向 LSTM（隐藏 64，层间 dropout 0.1，零初始状态），LayerNorm，线性输出。
+- 产出：并入 `out/s7/units.csv` 与 `pred/`；`out/s7/lstm_runs.csv`（每次运行的验证损失、n*）。
+- 核对：参数量 104 449；预训练和验证集不含测试参与者。
+
+### T11 目标候选（C16）
+- 方法：方法详述 5.4。参照：旧 `analysis/target_candidates.py`、`analysis/target_ceiling.py`。
+- 每个单位：DBA 对齐后的一致性 C、粗糙度、噪声上限 R²_max、Direct-GB R²（留一试次、原始节奏，用 T9 的框架，PCA1 候选在训练试次上重新拟合）。
+- 产出：`results/table2_target_candidates.csv`、图 A 的数据。
+- 按 C16 判断：拇指–四指距离是否一致性中位数最高。结论写进 steps.md，不重跑任何模型。
+
+### T12 分段比较 rel 与 T（C08、C17）
+- 方法：方法详述 5.3 中与 rel、T 有关的部分。参照：旧 `analysis/paper_segmentation.py`。
+- 每个单位用全部试次拟合 rel 分段（k_rel）和同 k 的 T；AMI(rel, T)（逐试次，单位内平均）；η²（每个试次计分帧，rel 与同段数 T）；在线追踪率（从 `out/s7/pred/` 读 Staged-rel 与 Staged-T 门控的 argmax γ，与该试次离线标签比较，全部帧，原始节奏）。
+- 产出：`results/table3_segmentation.csv`、图 B、图 C 的数据。
+
+### T13 统计（C07、C17）
+- 阶段对比：每种节奏 4 个对比（Linear、GMR 各自的 Staged-T、Staged-rel 对 Direct），单位差值在参与者内平均 → 10 人双侧 Wilcoxon → Holm（每种节奏一族）；报告差值中位数、改善的参与者数和单位数、rank-biserial。Direct-GB、Direct-LSTM 只描述。
+- 分段比较：rel 与 T 的 η²、在线追踪率，同样做法，单独一族；只放在仓库里，不加进论文（C17）。
+- 产出：`results/table5_stats.csv`、`results/seg_stats.csv`。
+
+### T14 图表与论文更新
+- 表：`results/` 下表 1–5（csv，另出一份 LaTeX 表格）。表 4 = 8 个模型 × 4 种节奏的 R²、RMSE 中位数，加上原始节奏下相对同学习器 Direct 的胜出单位数。附表：每折设定汇总。
+- 图（`results/figures/`，pdf + png，绘图前读 dataviz 规范）：
+  - 图 A 目标：典型单位全部试次按线性归一化时间、DBA 对齐各一张；6 个候选 4 个指标在 38 个单位上的分布。若 C16 判定删去候选比较，图 A 只保留 y 的轨迹。
+  - 图 B 分段示例：典型单位逐试次的 rel / T 色带，叠加 y。
+  - 图 C 分段比较：38 个单位 rel 与 T 的配对点（η²、在线追踪率）。
+  - 图 D 主结果：原始节奏 8 个模型的 R²（单位点 + 箱线）。
+  - 图 E 节奏稳健性：每个模型 4 种节奏的 R² 中位数与四分位距。
+  - 图 F 示例预测：一个留出试次的 y 与各模型 ŷ，加阶段后验；原始节奏与暂停各一。
+- 论文：按新结果更新 `docs/paper/methods_experiments.tex` 的数字和表；删去 Mirroring 段落和「三个参考基线」；按 C10 改名；数据段的写法按 context.md 里用户最后定的措辞。
 
 ## 已完成
 

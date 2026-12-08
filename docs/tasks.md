@@ -24,13 +24,6 @@
 - 能逐试次算、与折无关的量算一次缓存起来；按单位、按折的量在运行时算。每只手（L、R）都存，单位只是选哪只当 c。
 - 与旧版对照时记住：C01/C14、C12、C13、C05 都会让数字和旧版不同，对照只看量级和趋势。
 
-### T6 S5：特征与状态（C03·PHASE、C09·FEAT、C10·NAME）
-- 方法：方法详述 3.2–3.5（只保留 F1 的 30 个静态量作 c 手姿态）。参照：旧 `requests/R02/r02_features.py`、`analysis/paper_data.py` 的 assemble、`analysis/paper_models.py` 的 `State` / `state_x`。
-- 与 s 无关的逐试次量缓存；需要 s 的部分（𝐟_rel 的距离、速度，q(t)）按给定 s 组装。
-- 每折拟合的变换做成对象：𝐳_rel（去冗余 → 稳健标准化 → PCA 8）、𝐳_post（z 标准化 → PCA 8）、𝐱_wr（z 标准化），再加滞后 3、6 帧和 1 s EMA → 72 维状态；q(t) 68 维（c 为左手的单位先水平镜像，按解剖学重新核对这一条）。
-- 产出：模块和缓存；方法详述 3.1–3.5 按新名字改写。
-- 核对：因果性测试；用一个单位全部试次拟合一次，看 𝐟_rel 保留列数（旧版 16–19）和 PCA 解释方差。
-
 ### T7 S6：阶段（C03·PHASE、C10·NAME）
 - 方法：方法详述 4.2–4.4（只做 rel 和 T）。参照：旧 `Multifeature/ordered_segmentation.py`、`analysis/paper_models.py` 的 k 选择、`Multifeature/cross_hand_test.py` 的 `OrderedHMMGate`。
 - k_rel：每个单位用全部试次选一次（K = 2–6，5 折种子 0，NLL，Kneedle）；有序分段在 [𝐳_rel, φ] 上；T 是同 k 的等时切分；在线 HMM 输入 𝐳_rel。
@@ -83,6 +76,14 @@
 - 论文：按新结果更新 `docs/paper/methods_experiments.tex` 的数字和表；删去 Mirroring 段落和「三个参考基线」；按 C10 改名；数据段的写法按 context.md 里用户最后定的措辞。
 
 ## 已完成
+
+### T6 S5：特征与状态（C03·PHASE、C09·FEAT、C10·NAME）（2026-12-08 完成）
+- 方法：方法详述 3.2–3.5（只保留 F1 的 30 个静态量作 c 手姿态）。参照：旧 `requests/R02/r02_features.py`、`analysis/paper_data.py` 的 assemble、`analysis/paper_models.py` 的 `State` / `state_x`。
+- 与 s 无关的逐试次量缓存；需要 s 的部分（𝐟_rel 的距离、速度，q(t)）按给定 s 组装。
+- 每折拟合的变换做成对象：𝐳_rel（去冗余 → 稳健标准化 → PCA 8）、𝐳_post（z 标准化 → PCA 8）、𝐱_wr（z 标准化），再加滞后 3、6 帧和 1 s EMA → 72 维状态；q(t) 68 维（c 为左手的单位先水平镜像，按解剖学重新核对这一条）。
+- 产出：模块和缓存；方法详述 3.1–3.5 按新名字改写。
+- 核对：因果性测试；用一个单位全部试次拟合一次，看 𝐟_rel 保留列数（旧版 16–19）和 PCA 解释方差。
+- **结果**：特征缓存 `out/s5/`；𝐟_rel 保留 16–19 列（旧版 16–19），𝐳_rel 解释 84–91% 方差；s 与旧版逐单位比值中位 1.002；cL 镜像后手坐标轴与 cR 一致（37 / 38）；16 个测试通过。记录见 steps.md「S5 记录」。
 
 ### T5 S3、S4：逐试次预处理与目标（2026-12-08 完成）
 - 方法：方法详述 2.1–2.6、3.6。参照：旧 `analysis/paper_data.py`（像素换算、因果与离线预处理、目标）、`analysis/target_candidates.py`（候选）、`analysis/target_ceiling.py`（未滤波候选）。

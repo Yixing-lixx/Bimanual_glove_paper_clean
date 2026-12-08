@@ -141,3 +141,26 @@ class TestCausality(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestFeatureCausality(unittest.TestCase):
+    """The S5 feature parts of frames < t do not change when the trial is cut after frame t."""
+
+    def test_truncation(self):
+        f = C.out_root() / 's3' / 'p3_bp_01.npz'
+        if not f.exists():
+            self.skipTest('no S3 output')
+        from bgclean import features as F
+        z = np.load(f)
+        P, W = z['P'], int(z['width'])
+        for c in (0, 1):
+            full = F.trial_parts(P, c, W)
+            for t in (20, 57, 101):
+                part = F.trial_parts(P[:t], c, W)
+                for k in F.PART_KEYS:
+                    np.testing.assert_array_equal(part[k], full[k][:t], err_msg=f'{k} c={c} t={t}')
+            st = F.StateTransform().fit([full])
+            x = st.transform(full)['x']
+            # matrix products (PCA) of arrays of different length may differ in the last bit (BLAS blocking)
+            np.testing.assert_allclose(st.transform({k: v[:57] for k, v in full.items()})['x'], x[:57], rtol=0,
+                                       atol=1e-10)

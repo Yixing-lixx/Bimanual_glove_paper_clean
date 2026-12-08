@@ -56,7 +56,10 @@ Evaluation mode (control, O9; CO9-2, glove_console/eval_mode.py): the page choos
 console loads p2's cL deployment bundle of it and the model of each pressurised trial is drawn at random ('next');
 the model and method choices are locked meanwhile. A pressurised trial needs an open draw that has not run, with
 its model; when the trial ran, the draw waits for the experimenter's mark (success / failure / void). Dry runs
-are free (the current model) and do not count. The seed is kept in the session's eval_state.json.
+are free (the current model) and do not count. Records (O10): every change is written to the session's
+eval_state.json and eval_log.csv; a pressurised trial of the mode is always recorded and its meta.json gets an
+'eval' block (task, model, mark, draw, seed), its mark written when the experimenter marks it; opening the session
+again (also after the page was restarted) restores the draws, the tally and, if it was on, the mode.
 
 a hand's wrist (a_wrist): 'hand' = MediaPipe p0, as in the training data; 'colour' = coloured patches worn at the
 wrist (glove_console/wrist.py). The policies read only p0 (x, y) of the a hand. On the camera thread each frame,
@@ -65,6 +68,7 @@ WristInput: c hand = the MediaPipe hand that is not at w, a slot = w. With 'colo
 'hand' it is only shown and recorded.
 """
 
+import copy
 import pickle
 import queue
 import threading
@@ -143,6 +147,8 @@ class Console:
         self.method_auto = True                                       # method not chosen by hand since the model load
         self.last_summary = None
         self.eval, self.eval_on, self.eval_task = None, False, EM.TASKS[0]   # evaluation mode (O9)
+        self.eval_io = threading.Lock()                               # eval_state.json, eval_log.csv, meta (O10)
+        self.eval_closing = {}                                        # trial folder -> its recorder's closing thread
         self.frames_q = queue.Queue()
         self.wrist, self.wsel = W.ColourWrist(), W.WristInput()
         self.wrist_hist = deque(maxlen=60)                            # (patch found, colours found, ms, per colour)
@@ -208,7 +214,8 @@ class Console:
                 raise RuntimeError(f'没有会话 {name}')
         i = SS.info(name)
         with self.lock:
-            if name != self.session:                                  # the evaluation belongs to its session
+            changed = name != self.session
+            if changed:                                               # the evaluation belongs to its session
                 self.eval, self.eval_on = None, False
             self.session = name
             self.p['subject'] = i.get('subject', name.split('_', 1)[1])
@@ -235,6 +242,8 @@ class Console:
                     self.log(f'[colour] 会话 {name} 没有保存颜色，沿用当前的颜色')
             self._apply_model_offset()
         self.log(f'[session] {name}')
+        if self.role == 'control' and (changed or self.eval is None):
+            self._eval_restore(name)
 
     # ------------------------------------------------------------------ station
 
@@ -695,14 +704,70 @@ class Console:
     # ------------------------------------------------------------------ evaluation mode (O9, CO9-2)
 
     def _eval_load(self):
-        """The open session's evaluation: its seed from eval_state.json, drawn (and written) the first time."""
+        """The open session's evaluation from its eval_state.json (seed and draws); a new seed the first time."""
         f = SS.eval_state_file(self.session)
         st = SS.read_json(f, None)
+        if isinstance(st, dict) and st.get('seed') is not None:
+            return EM.Evaluation.from_state(st)
+        ev = EM.Evaluation(EM.new_seed())
+        SS.write_json(f, {**ev.to_state(False, self.eval_task), 'created': time.strftime('%Y-%m-%d %H:%M:%S')})
+        self.log(f'[eval] 新的随机种子 {ev.seed}（{f.name}）')
+        return ev
+
+    def _eval_restore(self, name):
+        """Opening a session: its evaluation from eval_state.json, and the mode back on if it was on (O10)."""
+        st = SS.read_json(SS.eval_state_file(name), None)
         if not isinstance(st, dict) or st.get('seed') is None:
-            st = {'seed': EM.new_seed(), 'created': time.strftime('%Y-%m-%d %H:%M:%S')}
-            SS.write_json(f, st)
-            self.log(f"[eval] 新的随机种子 {st['seed']}（{f.name}）")
-        return EM.Evaluation(st['seed'])
+            return
+        ev = EM.Evaluation.from_state(st)
+        task = st.get('task') if st.get('task') in EM.TASKS else EM.TASKS[0]
+        with self.lock:
+            self.eval, self.eval_task = ev, task
+        od = ev.open()
+        self.log(f"[eval] 恢复本会话的评估：种子 {ev.seed}，{len(ev.draws)} 次抽取，计数 "
+                 + '、'.join(f"{EM.LABEL[t]} {sum(r['counted'] for r in ev.tally(t))}" for t in EM.TASKS)
+                 + (f"；未标记：{EM.LABEL[od['task']]} 抽取 #{od['n']} {od['model']}" if od else ''))
+        if st.get('on'):
+            try:
+                self.eval_set(on=True, task=task)
+            except Exception as e:                                    # e.g. the bundle is missing: stays off
+                self.log(f'[eval] 评估模式未能恢复：{e}')
+
+    def _eval_save(self, sync=False):
+        """Write eval_state.json and eval_log.csv of the current state (in a thread unless sync)."""
+        if sync:
+            self._eval_write()
+        else:
+            threading.Thread(target=self._eval_write, daemon=True).start()
+
+    def _eval_write(self):
+        with self.eval_io:                                            # each write takes the state current then
+            with self.lock:
+                ev, sess = self.eval, self.session
+                if ev is None or not sess:
+                    return
+                st = copy.deepcopy(ev.to_state(self.eval_on, self.eval_task))
+                rows = ev.log_rows()
+            try:
+                old = SS.read_json(SS.eval_state_file(sess), {}) or {}
+                SS.write_json(SS.eval_state_file(sess), {**st, 'created': old.get('created', st['updated'])})
+                EM.write_log(SS.eval_log_file(sess), rows)
+            except Exception as e:
+                self.log(f'[eval] 写评估记录出错：{e!r}')
+
+    def _eval_meta(self, sess, block, trial):
+        """Write the mark into the trial's meta.json, after its recorder has written it."""
+        th = self.eval_closing.get(trial)
+        if th is not None:
+            th.join(timeout=60)
+        f = SS.folder(sess) / trial / 'meta.json'
+        with self.eval_io:
+            meta = SS.read_json(f, None)
+            if not isinstance(meta, dict):
+                self.log(f'[eval] {trial} 没有 meta.json：标记只记在 eval_state.json / eval_log.csv')
+                return
+            meta['eval'] = block
+            SS.write_json(f, meta)
 
     def eval_set(self, on=None, task=None):
         """Switch the evaluation mode on / off and choose its task; on: p2's cL bundle of the task is loaded and,
@@ -722,6 +787,7 @@ class Console:
             with self.lock:
                 self.eval_on, self.eval_task = False, task
             self.log('[eval] 评估模式关闭')
+            self._eval_save()
             return
         if ev is None:
             ev = self._eval_load()
@@ -736,6 +802,7 @@ class Console:
             if od is not None:
                 self.p['method'], self.method_auto = od['model'], False
         self.log(f"[eval] 评估模式{'' if was else '打开'}：{EM.LABEL[task]}（{EM.bundle_name(task)}，种子 {ev.seed}）")
+        self._eval_save()
 
     def eval_next(self):
         """Draw the model of the next pressurised trial of the current task."""
@@ -750,6 +817,7 @@ class Console:
             self.p['method'], self.method_auto = d['model'], False
             b = self.bundle
         self.log(f"[eval] {EM.LABEL[d['task']]} 抽取 #{d['n']}：{d['model']}")
+        self._eval_save()
         threading.Thread(target=self._warm_policy, args=(b, d['model']), daemon=True).start()
         return d
 
@@ -762,8 +830,12 @@ class Console:
                 raise RuntimeError('trial 结束后再标记')
             changed = self.eval.open() is None
             d = self.eval.mark(mark)
+            sess, block, trial = self.session, self.eval.meta_block(d), d['trial']
         self.log(f"[eval] {EM.LABEL[d['task']]} 抽取 #{d['n']}（{d['model']}）{'改为' if changed else '标记'}"
                  f"{EM.MARK_LABEL[mark]}")
+        if trial:
+            self._eval_meta(sess, block, trial)
+        self._eval_save(sync=True)
         return d
 
     def _eval_problems(self):
@@ -856,13 +928,16 @@ class Console:
                 label = f"{n:03d}_{p['task']}_a{p['a_hand']}_collect"
             else:
                 label = f"{n:03d}_{p['task']}_a{p['a_hand']}_{p['method']}" + ('_dry' if p['dry_run'] else '')
+            ev = self.eval.open() if self.eval_on and need_output else None   # the draw this trial runs (O9)
             rec = None
-            if p['record'] or self.role == 'collect':                 # collection is always recorded
-                rec = R.TrialRecorder(folder / label, self._meta('trial', n), self.cam.wh if p['record_video'] else None)
+            if p['record'] or self.role == 'collect' or ev:           # collection and evaluation: always recorded
+                meta = self._meta('trial', n)
+                if ev:
+                    meta['eval'] = self.eval.meta_block(ev)           # mark written when marked (O10)
+                rec = R.TrialRecorder(folder / label, meta, self.cam.wh if p['record_video'] else None)
             self.gen += 1
             self.policy = policy
             cd = float(p['countdown'])
-            ev = self.eval.open() if self.eval_on and need_output else None   # the draw this trial runs (O9)
             self.trial = {'n': n, 'method': p['method'], 'output': need_output, 'rec': rec, 'frames': 0, 'enq': 0,
                           'eval': ev and ev['i'],
                           'colour': self.role == 'control' and p['a_wrist'] == 'colour',
@@ -934,6 +1009,7 @@ class Console:
             if ev is not None and ev['i'] == self.trial['eval'] and ev['state'] == 'drawn' and self.trial['t0'] is not None:
                 self.eval.ran(self.trial['label'])                    # a trial cancelled in the countdown did not run
                 self.log(f"[eval] {EM.LABEL[ev['task']]} 抽取 #{ev['n']}（{ev['model']}）结束：请标记 成功 / 失败 / 不算")
+                self._eval_save()                                     # in a thread: this is the output thread
         self.trial, self.test, self.policy = None, None, None
         self.gen += 1
         if item is None or item.get('rec') is None:
@@ -947,7 +1023,11 @@ class Console:
             with self.lock:
                 self.last_summary = {'folder': str(rec.folder), 'name': rec.folder.name, 'reason': reason,
                                      'problems': probs, **s}
-        threading.Thread(target=close, daemon=True).start()
+        th = threading.Thread(target=close, daemon=True)
+        if item.get('eval'):                                          # the mark waits for this meta.json (O10)
+            self.eval_closing = {k: t for k, t in self.eval_closing.items() if t.is_alive()}
+            self.eval_closing[rec.folder.name] = th
+        th.start()
 
     # ------------------------------------------------------------------ test
 

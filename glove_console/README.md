@@ -110,7 +110,9 @@ a 手戴手套，c 手裸手。
 - 一次只开一个抽取（两个任务合起来）：没标记时不能再抽，也不能换任务。
 - 改标记：按「下一个」之前，三个按钮改的是上一个 trial 的标记；统计、名额、终止跟着重算。
 - 统计表：每个模型 BP、BO 各一列「成功 / 计数」和「剩余」；某模型在一个任务里前 5 个计数 trial 都失败，标「终止」（0 / 5），不再抽到（CO9-1c）。
-- 关掉评估模式：模型和方法恢复可选，抽取状态保留；这期间的加压 trial 不计数。换会话时评估模式关闭。
+- 关掉评估模式：模型和方法恢复可选，抽取状态保留；这期间的加压 trial 不计数。
+- **记录（O10，CO10-1）**：评估的加压 trial 总是记录（不管「记录控制 trial」）；它的 `meta.json` 有 `eval`（任务、模型、标记、抽取序号、种子），标记和改标记会写回去。每次变化后重写会话的 `eval_state.json`（种子、全部抽取、评估模式是否开着、任务、剩余名额、终止的模型、统计）和 `eval_log.csv`（每个 trial 一行）。
+- **恢复**：打开会话时（换会话，或页面进程重启后页面自动打开会话）从 `eval_state.json` 恢复抽取和统计；之前开着评估模式的会重新打开，未标记的抽取照旧等着运行或标记，接着抽的序列与没中断时相同。trial 进行中页面退出的，那次抽取还是「待运行」。
 - 其余（安全、气压、色块、记录）与平时的控制页相同。
 
 ## 安全机制
@@ -134,7 +136,8 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
   20261208_S01/
     session.json                    受试者、创建时间、摄像头
     colours.json                    本会话的色块颜色：采集页写，控制页读
-    eval_state.json                 评估模式（O9）：随机种子
+    eval_state.json                 评估模式（O9、O10）：种子、全部抽取、开关和任务、剩余名额、终止的模型
+    eval_log.csv                    评估模式的加压 trial，每个一行：抽取序号、任务、模型、标记、trial
     001_bp_aR_collect/              采集 trial
     012_bp_aR_Staged-T-Linear_dry/  控制 trial（_dry = 试运行）
     015_test_step/                  气压测试（勾了「气压测试也记录」时）
@@ -143,7 +146,7 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 
 | 文件 | 内容 |
 |---|---|
-| `meta.json` | 全部设置、模型、开始时间、结束原因、事件标记、备注；`slots`、`role`、`patch_worn`、`use_for_training`、`problems`、`summary` |
+| `meta.json` | 全部设置、模型、开始时间、结束原因、事件标记、备注；`slots`、`role`、`patch_worn`、`use_for_training`、`problems`、`summary`；评估模式的加压 trial 另有 `eval`（O10） |
 | `landmarks.npy` | (T, 2, 21, 3) 分配后的关键点，图像归一化坐标，镜像画面，槽位 0 = 左手 |
 | `patch.npy` | 设了颜色时：(T, 2) 每帧的色块位置（镜像画面像素，没检出为 NaN） |
 | `policy_input.npy` | 控制 trial、a 手腕来自色块时：策略实际得到的输入 |
@@ -203,7 +206,7 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 .venv\Scripts\python -m glove_console.check_online training --workers 6   # 会话训练流程 = S2、S6、S7（p2）
 .venv\Scripts\python -m glove_console.check_online deploy --workers 6     # p1–p10 部署模型
 .venv\Scripts\python -m glove_console.check_online latency                # 控制页的耗时与延迟（录像当摄像头；--camera 0 用摄像头）
-.venv\Scripts\python -m glove_console.check_online eval                   # 评估模式（O9）：模拟稳压站 + 录像当摄像头走 BP、BO
+.venv\Scripts\python -m glove_console.check_online eval                   # 评估模式（O9、O10）：模拟稳压站 + 录像当摄像头走 BP、BO，记录与恢复
 .venv\Scripts\python -m unittest tests.test_glove_eval_mode              # 评估模式的规则（整场实验：名额、终止、改标记、可复现）
 ```
 
@@ -212,7 +215,7 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 - `session`、`training`、`latency` 不给会话名时，`safety`、`eval` 总是，在临时文件夹里建会话，不碰 `glove_sessions/`。
 - 不经过网页时不启动摄像头守护线程，所以核对不会打开摄像头；只有 `latency --camera N` 会。
 
-输出在 `<BG_OUT>/online_check/<核对>.csv`。核对结果见 `docs/steps.md`「O1 记录」到「O9 记录」。
+输出在 `<BG_OUT>/online_check/<核对>.csv`。核对结果见 `docs/steps.md`「O1 记录」到「O10 记录」。
 
 ## 代码
 
@@ -221,7 +224,7 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 | `collect.py`、`train.py`、`control.py`、`__main__.py` | 三个页面的入口 | 照抄，改路径和模型列表 |
 | `web.py` | 共用的网页服务器 | 照抄 |
 | `console.py` | 采集页和控制页共用的状态机：摄像头、色块腕、策略、输出线程、安全、记录、评估模式 | 照抄；模型载入、预热、左右改写；评估模式新写（O9） |
-| `eval_mode.py` | 评估模式的抽取、标记、统计和终止规则（不碰摄像头和气压） | 新写（O9） |
+| `eval_mode.py` | 评估模式的抽取、标记、统计和终止规则，`eval_state.json` / `eval_log.csv` / `meta.json` 的内容（不碰摄像头和气压） | 新写（O9、O10） |
 | `session.py` | 会话文件夹：读写、trial 列表和质量、模型列表；旧会话的槽位对调 | 照抄，加解剖学槽位 |
 | `recorder.py` | 记录一个 trial | 照抄 |
 | `regulator.py` | 稳压站串口（及模拟） | 照抄 |

@@ -18,11 +18,20 @@ that task (CO9-1c, recorded as 0 / 5) and not drawn again. Dry runs neither coun
 A draw is 'drawn' (its model loaded, its pressurised trial not run: a trial cancelled in the countdown leaves it so),
 'ran' (the trial ran; waiting for the mark) or 'marked'. One draw is open (not marked) at a time, over both tasks:
 the next draw needs it marked. A draw whose trial has not run can only be marked void (the way to give it up). The
-last mark can be changed until the next draw.
+last mark can be changed until the next draw. (Decision CO9-3.)
+
+Records (task O10): the session's eval_state.json holds the seed, every draw, whether the mode was on and its task,
+and, derived from the draws for reading, the tally, the remaining slots and the terminated models; the evaluation
+is rebuilt from the seed and the draws alone (`from_state`), so the draws continue as they would have. eval_log.csv
+has one row per pressurised trial run on a draw (`log_rows`); the trial's meta.json carries the same block
+(`meta_block`).
 """
 
+import csv
+import os
 import secrets
 import time
+from pathlib import Path
 
 import numpy as np
 
@@ -126,9 +135,51 @@ class Evaluation:
         d.update(state='marked', mark=mark, t_mark=time.strftime('%Y-%m-%d %H:%M:%S'))
         return d
 
+    # ------------------------------------------------------------------ records (O10)
+
+    def meta_block(self, d):
+        """The 'eval' block of draw d's trial in meta.json."""
+        return {'task': d['task'], 'task_label': LABEL[d['task']], 'model': d['model'], 'mark': d['mark'],
+                'draw': d['i'], 'n': d['n'], 'seed': self.seed, 't_draw': d['t_draw'], 't_mark': d['t_mark']}
+
+    def to_state(self, on, task):
+        """Content of eval_state.json."""
+        tallies = {t: self.tally(t) for t in TASKS}
+        return {'seed': self.seed, 'on': bool(on), 'task': task, 'quota': QUOTA, 'stop_after': STOP_AFTER,
+                'models': self.models, 'source': {t: bundle_name(t) for t in TASKS},
+                'remaining': {t: {r['model']: r['remaining'] for r in tallies[t]} for t in TASKS},
+                'terminated': {t: [r['model'] for r in tallies[t] if r['terminated']] for t in TASKS},
+                'tally': tallies, 'draws': self.draws, 'updated': time.strftime('%Y-%m-%d %H:%M:%S')}
+
+    @classmethod
+    def from_state(cls, st):
+        """Rebuilt from an eval_state.json (seed and draws; the rest is derived again)."""
+        return cls(st['seed'], st.get('models') or C.LEARNED, st.get('draws') or [])
+
+    def log_rows(self):
+        """eval_log.csv: one row per pressurised trial run on a draw (draws given up before running have no trial
+        and are only in eval_state.json)."""
+        return [{'draw': d['i'], 'task': d['task'], 'task_label': LABEL[d['task']], 'n': d['n'], 'model': d['model'],
+                 'mark': d['mark'] or '', 'trial': d['trial'], 'seed': self.seed, 't_draw': d['t_draw'],
+                 't_mark': d['t_mark'] or ''} for d in self.draws if d['trial']]
+
     # ------------------------------------------------------------------ view
 
     def view(self):
         return {'seed': self.seed, 'quota': QUOTA, 'stop_after': STOP_AFTER, 'n_draws': len(self.draws),
                 'open': self.open(), 'last': self.last(),
                 'tally': {t: self.tally(t) for t in TASKS}, 'remaining': {t: self.remaining(t) for t in TASKS}}
+
+
+LOG_COLS = ['draw', 'task', 'task_label', 'n', 'model', 'mark', 'trial', 'seed', 't_draw', 't_mark']
+
+
+def write_log(path, rows):
+    """eval_log.csv, written whole and atomically (a changed mark rewrites its row)."""
+    path = Path(path)
+    tmp = path.with_name(path.name + '.tmp')
+    with open(tmp, 'w', newline='', encoding='utf-8') as f:
+        w = csv.DictWriter(f, fieldnames=LOG_COLS)
+        w.writeheader()
+        w.writerows(rows)
+    os.replace(tmp, path)

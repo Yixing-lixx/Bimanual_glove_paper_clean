@@ -68,7 +68,12 @@ control page's timings (O6) and its evaluation mode (O9).
                draw open, marks success / failure / void, changing the last mark (void returns the slot), no task
                switch with a draw open, one BO model failed 5 times -> terminated and never drawn again, a
                pressurised trial with the mode off not counted, each trial's meta method = the drawn model. The
-               rules themselves over whole runs: tests/test_glove_eval_mode.py.
+               rules themselves over whole runs: tests/test_glove_eval_mode.py. Records (O10): the meta.json
+               'eval' block of every trial run on a draw, eval_log.csv and eval_state.json = the draws; the page
+               closed with a trial run but not marked (the console ended, a new one opens the session): mode, task,
+               model, open draw, tally and remaining slots unchanged, the mark reaches the trial's meta.json, and
+               the next draw is the one the evaluation would have drawn without the restart; another session has
+               no evaluation, and opening this one again restores it.
 
 --all runs every trial / unit (parts, hands: the 279 S2 trials; vision: the 286 S1 trials; policies, realtime: the
 38 units); --workers N runs them in N processes (one BLAS / OpenMP thread each). session and latency play videos
@@ -1556,6 +1561,68 @@ def check_eval(seconds=2.0):
     row('mode on again: same draws and tally', len(k.eval.draws) == n and k.bundle_name == 'p2_bp_cL', n)
     snap = json.dumps(web.clean(k.snapshot()), ensure_ascii=False)
     row('page state carries the evaluation', '"eval"' in snap and json.loads(snap)['eval']['seed'] == k.eval.seed)
+
+    # --- O10: records
+    import copy
+    import pandas as pd
+
+    def meta_eval(trial):
+        return (SS.read_json(SS.folder(sess) / trial / 'meta.json', {}) or {}).get('eval')
+
+    def state():
+        e = k.eval
+        return (k.eval_on, k.eval_task, k.bundle_name, k.p['method'], e.seed, len(e.draws), e.open(),
+                {t: e.tally(t) for t in EM.TASKS})
+
+    k._eval_save(sync=True)
+    ran = [d for d in k.eval.draws if d['trial']]
+    bad = [d['trial'] for d in ran if (lambda b: not b or (b['task'], b['model'], b['mark'], b['draw'], b['n'], b['seed'])
+                                       != (d['task'], d['model'], d['mark'], d['i'], d['n'], k.eval.seed))(meta_eval(d['trial']))]
+    row('O10 meta.json eval of every trial run on a draw = its draw and mark (changed marks included)', not bad,
+        f'{len(ran)} trials' + (f'; bad {bad}' if bad else ''))
+    b = meta_eval(dc)
+    row('O10 trial cancelled in the countdown: eval block without a mark; dry runs and mode-off trials: none',
+        b is not None and b['mark'] is None and b['draw'] == d1['i'] and all(meta_eval(x) is None for x in (d0, dd, t)),
+        f'{dc}: {b}')
+    log = pd.read_csv(SS.eval_log_file(sess), keep_default_na=False)
+    row('O10 eval_log.csv: one row per trial run on a draw, marks as in the state',
+        list(log.trial) == [d['trial'] for d in ran] and list(log['mark']) == [d['mark'] for d in ran]
+        and set(log.seed) == {k.eval.seed}, f'{len(log)} rows')
+    st = SS.read_json(SS.eval_state_file(sess), {})
+    row('O10 eval_state.json: seed, draws, remaining slots, terminated models, mode and task',
+        st['seed'] == k.eval.seed and st['draws'] == k.eval.draws and st['on'] and st['task'] == k.eval_task
+        and st['remaining'] == {t: {r['model']: r['remaining'] for r in k.eval.tally(t)} for t in EM.TASKS}
+        and st['terminated'] == {'bp': [], 'cs': [target]}, f"terminated {st['terminated']}")
+    # close the page with a trial run but not marked; a new console opens the session
+    d5 = k.eval_next()
+    t5 = run('bp')
+    before = state()
+    expect = EM.Evaluation(k.eval.seed, k.eval.models, copy.deepcopy(k.eval.draws))
+    expect.mark('failure')
+    expect_next = expect.draw('bp')['model']
+    k.shutdown()
+    time.sleep(1.0)
+    k = Console('control')
+    k.session_open(sess)
+    _attach(k)
+    k.cam.emulate_camera = (1280, 720)
+    k.set_params({'countdown': 0.5, 'p_max': 30.0, 'p_min': 0.0, 'detectors': 2, 'cam_w': 1280, 'cam_h': 720})
+    after = state()
+    row('O10 page reopened: mode, task, model, seed, open draw, tally and remaining unchanged', before == after,
+        f"open #{after[6]['n']} {after[6]['model']} {after[6]['state']} ({t5})" if after[6] else 'no open draw')
+    k.eval_mark('failure')
+    row("O10 mark after reopening reaches the trial's meta.json", (meta_eval(t5) or {}).get('mark') == 'failure'
+        and d5['i'] == meta_eval(t5)['draw'], meta_eval(t5))
+    nxt = k.eval_next()
+    row('O10 the draws continue as without the restart', nxt['model'] == expect_next, f"#{nxt['n']} {nxt['model']}")
+    k.eval_mark('void')
+    before = state()
+    other = SS.new_name('EVAL2')
+    SS.ensure(other, 'EVAL2')
+    k.session_open(other)
+    no_eval = k.eval is None and not k.eval_on and not SS.eval_state_file(other).exists()
+    k.session_open(sess)
+    row('O10 another session has no evaluation; opening this one again restores it', no_eval and state() == before)
     k.shutdown()
     return rows
 

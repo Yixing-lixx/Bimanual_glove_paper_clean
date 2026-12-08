@@ -120,6 +120,28 @@ class TestEvalMode(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             ev.mark('maybe')
 
+    def test_state_round_trip(self):
+        """eval_state.json (O10): saved as JSON and read back, the evaluation has the same tally, open draw and
+        next draws; the derived fields match; the log has one row per trial run on a draw."""
+        import json
+        ev, rng = EM.Evaluation(11, MODELS), np.random.default_rng(5)
+        run_task(ev, 'bp', self.p, rng, max_draws=30)
+        d = ev.draw('cs')
+        ev.ran('t_open')
+        st = json.loads(json.dumps(ev.to_state(True, 'cs')))
+        back = EM.Evaluation.from_state(st)
+        for t in EM.TASKS:
+            self.assertEqual(back.tally(t), ev.tally(t))
+            self.assertEqual(st['remaining'][t], {r['model']: r['remaining'] for r in ev.tally(t)})
+            self.assertEqual(st['terminated'][t], [r['model'] for r in ev.tally(t) if r['terminated']])
+        self.assertEqual(back.open(), d)
+        for e in (ev, back):
+            e.mark('failure')
+        self.assertEqual([back.draw('bp')['model'] for _ in range(1)], [ev.draw('bp')['model']])
+        rows = ev.log_rows()
+        self.assertEqual([r['trial'] for r in rows], [x['trial'] for x in ev.draws if x['trial']])
+        self.assertEqual(ev.meta_block(d)['mark'], 'failure')
+
     def test_termination_and_change(self):
         ev = EM.Evaluation(0, ['A', 'B'])
         fails = 0

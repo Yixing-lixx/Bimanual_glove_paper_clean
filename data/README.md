@@ -32,4 +32,5 @@
   - MediaPipe 原始检测（按其输出顺序）：`det_xyz`（T × 2 × 21 × 3）、`det_label`（镜像画面上的标签：0 = 'Left' = 解剖学右手，1 = 'Right' = 左手，−1 = 无）、`det_score`、`n_det`。
   - `width`、`height`、`fps_container`、`trial_id`。
 - `out/s2/trials.csv`（每个录制是否保留及原因）、`out/s2/units.csv`（38 个单位：`<参与者>_<任务>_cL / _cR`，c、a 手与槽位，试次列表）：S2（C14、C15）。
+- `out/s3/<trial_id>.npz`：S3、S4（T5），每个保留试次两只手的像素坐标、检测指示、因果关键点 `P`、离线关键点 `P_off`、目标 `y`、候选 `cand` / `cand_raw`、关节角 `ang_off` / `ang_raw`（格式见 `scripts/s3_preprocess.py` 顶部）。
 - `out/s1/summary.csv`：每个试次的检出率与各类帧数（含 `n_excluded` 被 C13 排除的检测数、`n_jump` 跳变帧、`n_edge_detections` 原始画面最右 7% 内的原始检测数）；`out/s1/run.log`：第一次完整运行的日志；`c13_*.jpg`：T3 的截图页。

@@ -46,6 +46,7 @@ Claude Code 每次启动都会读这个文件。开始任何工作前，还要�
 | `out/` | 运行结果（不入库） |
 | `results/` | 入库的最终表格（csv + LaTeX）、统计和图（`results/figures/`），由 `scripts/s10_stats.py`、`s11_tables.py`、`s11_figures.py` 生成 |
 | `tests/` | 单元测试（`python tests/test_<名字>.py`） |
+| `glove_console/` | 在线控制台（C23，O1 起从旧仓库搬入，策略核心用 bgclean）；会话数据 `glove_sessions/` 不入库 |
 
 ## 4 代码约定
 

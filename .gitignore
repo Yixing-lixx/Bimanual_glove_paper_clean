@@ -15,3 +15,6 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 ~$*
+
+# online console sessions (C23)
+glove_sessions/

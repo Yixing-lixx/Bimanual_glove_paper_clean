@@ -7,7 +7,7 @@ Claude Code 每次启动都会读这个文件。开始任何工作前，还要�
 3. [docs/context.md](docs/context.md)：当前进展、下一步、未决问题
 4. [docs/tasks.md](docs/tasks.md)：交接队列。chat 里确认过的任务写在这里，Claude Code 按顺序执行；条目里标「待用户确认」的点先问用户
 
-方法以 [docs/方法详述(可复现).md](docs/方法详述(可复现).md) 为准。它是从旧仓库复制的基线，开头列出了被 decisions.md 改动的章节；这些章节在对应步骤确认时逐节改写，改写前以 decisions.md 为准。之后的新改动在同一提交里同步修改该文件。
+方法以 [docs/方法详述(可复现).md](docs/方法详述(可复现).md) 为准。它只写本仓库现在的方法和现在的结果（CT0-2）；历史、旧版对照和每次重跑的变化写在 steps.md 的记录里，不写进方法详述。方法有改动时在同一提交里同步修改该文件。
 
 ## 0 工作规则（用户要求，必须遵守）
 
@@ -44,7 +44,8 @@ Claude Code 每次启动都会读这个文件。开始任何工作前，还要�
 | `scripts/` | 每一步的运行入口，顶部 docstring 写 `Run:` 命令 |
 | `data/` | 原始视频的位置说明与提取出的关键点（不入库） |
 | `out/` | 运行结果（不入库） |
-| `results/` | 入库的最终表格（csv + LaTeX）、统计和图（`results/figures/`），由 `scripts/s10_stats.py`、`s11_tables.py`、`s11_figures.py` 生成 |
+| `results/` | 入库的分析结果（统计 `table5_stats.csv`、`seg_stats.csv` 等）；P1 之后图和表移到 `p/` |
+| `p/` | 作图与制表，只管可视化（CT14-2）：清单和样式在 `p/README.md`，P1 后代码与输出也在这里；不含统计方法 |
 | `tests/` | 单元测试（`python tests/test_<名字>.py`） |
 | `glove_console/` | 在线控制台（CO1-1，O1 起从旧仓库搬入，策略核心用 bgclean）；会话数据 `glove_sessions/` 不入库 |
 

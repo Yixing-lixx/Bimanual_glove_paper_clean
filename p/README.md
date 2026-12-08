@@ -1,0 +1,68 @@
+# p/：作图与制表（只管可视化）
+
+**更新于 2026-12-08（CT14-2）。** 本文件夹只放论文的图和表怎么画、怎么排版：每张图 / 表画什么、读哪个数据文件、用什么编码和样式、输出到哪里。**不涉及任何统计或分析方法**：数值（R²、中位数、p 值等）由分析脚本算好写进数据文件，这里只读取、排版和绘制，不重新计算。方法与统计见 `docs/方法详述(可复现).md`。
+
+计划的结构（P1 完成后）：
+
+| 路径 | 内容 |
+|---|---|
+| `p/README.md` | 本文件：图表清单、数据来源、样式规范 |
+| `p/style.py` | 全局样式：调色板、字体、尺寸、导出参数 |
+| `p/figures.py` | 画图 A–F（离线）和 O1–O3（在线，之后加） |
+| `p/tables.py` | 表 1–5、附表 S1 的 csv 排版和 LaTeX |
+| `p/figures/` | 图：`<名字>.pdf`、`.png`、`_data.csv`（画图实际用到的数据）、`params.json`（典型单位等选择规则的结果） |
+| `p/tables/` | 表：`<名字>.csv`（显示用的数值）和 `.tex` |
+
+运行：`python p/figures.py`、`python p/tables.py`（读 `out/` 和 `results/` 里的分析结果，只写 `p/figures/`、`p/tables/`）。
+
+## 1 全局样式
+
+- 尺寸：IEEE 单栏 3.5 in、双栏 7.16 in；字体 Segoe UI（无则 DejaVu Sans），正文 8 pt、刻度和图例 7 pt；pdf 内嵌字体（fonttype 42），png 300 dpi。
+- 坐标轴：只留左、下两条轴，浅灰网格（#e7e7e7），轴线 #c2c2c2，文字 #191919 / #666666。
+- 颜色（同一个量在所有图里颜色相同）：
+  - 结构：Direct #257de0（蓝）、Staged-T #f47230（橙）、Staged-rel #00b894（青）
+  - 基线：Direct-GB #666666 方块、Direct-LSTM #9c9c9c 菱形（中性灰，靠标记区分）
+  - 阶段 1–5：单色蓝阶 #84b9f3、#519ced、#257de0、#1b64be、#0f4a96（序数，越后越深）
+  - 左右手检查图（不进论文）：左手 #00b894、右手 #f47230
+- 学习器用分栏或分组区分（Linear | GMR | 基线），不另加颜色。
+- 节奏标签：Original、Global ×1.5、Local ×2.5、Pause 0.7 s。
+- 模型顺序（所有图表一致）：Direct-Linear、Staged-T-Linear、Staged-rel-Linear、Direct-GMR、Staged-T-GMR、Staged-rel-GMR、Direct-GB、Direct-LSTM。
+- 目标候选顺序：y、four-finger flex.、joint PCA1、total bend、thumb–index、openness；y 用 Direct 蓝，其余灰。
+- 选择规则固定在代码里，不手选：典型单位 = 原始节奏 Direct-Linear R² 最接近 38 个单位中位数的单位；示例试次 = 典型单位里 Staged-T-Linear 逐试次 R² 的中位试次。结果写进 `params.json`。
+
+## 2 离线图
+
+| 图 | 论文位置 | 面板与编码 | 数据来源 |
+|---|---|---|---|
+| A 目标 | 方法：回归目标 | (a) 典型单位全部试次的 y，横轴线性归一化时间；(b) 同样的 y 映射到 DBA 模板轴，黑线为跨试次均值；(c)–(f) 6 个候选在 38 个单位上的一致性、Direct-GB R²、粗糙度、噪声上限，每点一个单位，横线为中位数 | `out/s9/targets/aligned/`、`out/s9/targets/units.csv` |
+| B 分段示例 | 结果一 | 典型单位每个试次一行：上色带 rel，下色带 T（阶段蓝阶），白边黑线为 y；横轴归一化时间 | `out/s9/segmentation/labels/` |
+| C 分段比较 | 结果一 | 左：38 个单位的 AMI(rel, T)（点 + 中位数）；右：在线追踪率 T 与 rel 的配对点（灰线连同一单位，横线为中位数）。CT12-2b 后不再画 η² | `out/s9/segmentation/units.csv` |
+| D 主结果 | 结果三 | 原始节奏 8 个模型的 R²：单位点（抖动）+ 箱线，上方标中位数；按 Linear / GMR / 基线分组 | `out/s7/units.csv` |
+| E 节奏稳健性 | 结果四 | 三栏（Linear、GMR、基线），横轴 4 种节奏，点为 R² 中位数、竖线为四分位距，同一模型连线 | `out/s7/units.csv` |
+| F 示例预测 | 结果三、四 | (a) 示例试次原始节奏、(b) 暂停 0.7 s（灰底为保持的帧）：黑线 y，彩线 Linear 三个结构的 ŷ，灰虚线 Direct-LSTM；下面两行为 γ_T、γ_rel 的堆叠面积 | `out/s7/pred/`、`out/s8/` |
+
+## 3 表
+
+| 表 | 内容 | 数据来源（由分析脚本生成） |
+|---|---|---|
+| 1 数据 | 每组：分析的试次数、时长中位 [范围]、左右手检出率；按 CT14-1 不列录制数 | `out/s2/` |
+| 2 目标候选 | 6 个候选的一致性、Direct-GB R²、粗糙度、R²_max（38 个单位中位数，另列均值和单位数）；小数 3 位，csv 存 6 位 | `out/s9/targets/units.csv` |
+| 3 分段比较 | AMI(rel, T)、在线追踪率 rel / T 的中位数 [四分位]，rel 更高的单位数，k 的分布 | `out/s9/segmentation/units.csv` |
+| 4 模型 | 8 个模型 × 4 种节奏的 R²、RMSE 中位数；原始节奏下 Staged 高于同学习器 Direct 的单位数 | `out/s7/units.csv` |
+| 5 阶段对比的检验 | 只排版 `results/table5_stats.csv` 已算好的数（差值中位数、改善的人数和单位数、p、Holm p、效应量）；按 CT13-2 只有 R² 有 p 值 | `results/table5_stats.csv` |
+| S1 每折设定 | k、保留的 𝐟_rel 列数、岭参数、GMR 分量数、Direct-LSTM 的 n\* 和轮数 | `out/s7/folds.csv`、`lstm_runs.csv` |
+
+## 4 在线图表（O11 之后加）
+
+| 编号 | 内容 |
+|---|---|
+| 表 O1 / 图 O1 | 手套表征：阶跃、三角波、正弦、方波的上升 / 下降时间、跟随误差、迟滞；阶跃响应与迟滞环 |
+| 表 O2 | 延迟与实时性：各环节耗时、端到端延迟（每个模型） |
+| 表 O3 / 图 O3 | 7 个条件 × 2 个任务的成功率、完成时间、干预次数、气压跟随误差 |
+| 图 O2 | 一个在线试次的时间线：ŷ、u、指令与实测气压、阶段后验、追踪状态 |
+
+## 5 规则
+
+- 改图表只改 `p/`；需要新的数值时，先在分析脚本里算好写进数据文件，再在这里读取。
+- 每张图同时输出它实际用到的数据（`_data.csv`），论文数字和图能逐一核对。
+- 新增或改动的图表在本文件的清单里同步更新。

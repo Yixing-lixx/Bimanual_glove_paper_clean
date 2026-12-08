@@ -33,13 +33,28 @@
       <p class="hint">控制 trial 记录到这个会话。打开时载入它的色块颜色。</p>
     </section>
 
+    <section class="card" id="eval-card">
+      <h2>评估模式</h2>
+      <label class="check"><input type="checkbox" id="eval_on"> 评估模式（p2 cL 的 8 个模型，随机抽取）</label>
+      <div id="eval-body" hidden>
+        <div class="field">任务
+          <div class="seg" id="eval_task"><button data-v="bp">BP</button><button data-v="cs">BO</button></div>
+        </div>
+        <div class="row"><button id="btn-eval-next" class="primary">下一个</button><span class="hint" id="eval-seed"></span></div>
+        <div id="eval-cur" class="big-msg"></div>
+        <div class="seg" id="eval-marks"><button data-v="success">成功</button><button data-v="failure">失败</button><button data-v="void">不算</button></div>
+        <div class="tablewrap"><table class="trials evtab" id="eval-tab"></table></div>
+        <p class="hint">「下一个」从本任务剩余名额里随机抽一个模型（每个模型 10 个计数名额，抽中不放回）。加压 trial 结束后标成功 / 失败 / 不算，标了才能抽下一个；「不算」退回名额，还没运行的抽取只能标「不算」。抽下一个之前可以改上一次的标记。某模型前 5 个计数 trial 都失败即终止，不再抽到。试运行不计数、不抽取，用当前模型。</p>
+      </div>
+    </section>
+
     <section class="card">
       <h2>模型</h2>
       <label class="field">模型<select id="model"></select></label>
       <label class="field">方法<select id="method"></select></label>
       <div id="model-verdict" class="big-msg warn" hidden></div>
       <dl class="kv" id="model-kv"></dl>
-      <p class="hint">默认用留一 R² 最高的方法。任务和 a 手由模型决定。</p>
+      <p class="hint">方法默认 Staged-T-Linear（或上次选的），不按 R² 自动选。任务和 a 手由模型决定。评估模式下模型和方法由抽取决定。</p>
     </section>
 
     <section class="card">

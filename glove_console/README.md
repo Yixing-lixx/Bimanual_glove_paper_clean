@@ -45,7 +45,7 @@
   - 在线：CPU 逐帧运行，每个 trial 开始时 (h, c) 清零，积压的帧也逐帧喂进去，只对最新一帧输出 ŷ；c 为左手的单位先水平镜像（与 S5 相同）。
   - T10 只存了预测，没有存权重。`python scripts/s7_lstm.py --states` 在 GPU 上按原顺序重放 T10 的 30 次运行（`torch.manual_seed` 同时重置 cuDNN 的 dropout 状态，所以重放与原来逐位相同，脚本逐位核对），把预训练权重、标准化参数、n\* 和每个留出试次微调后的权重存到 `<BG_OUT>/s7/lstm_states/`（不入库）。没有这些文件时模型里没有 Direct-LSTM，页面不列出它。
 - 一个模型文件（bundle）= `bgclean.policy.fit_fold` 在一个单位的全部 trial 上拟合，k 按 S6 在全部 trial 上选；`deploy.fit_bundle(..., exclude=i)` 就是 S7 的第 i 折。格式标记 `'format': 'bgclean-1'`，旧控制台的模型不能载入（页面会提示重新训练）。
-- 不按 R² 自动选模型（O4）：评估实验里每个试次用哪个模型由方案决定（O9），在控制页上选；载入新模型时保留已选的模型，没选过时是 `Staged-T-Linear`（`config.DEFAULT_METHOD`）。训练页和控制页把留一 R² 最高的模型标为「R² 最高」，只是描述。
+- 不按 R² 自动选模型（O4）：评估实验里每个试次用哪个模型由控制页的评估模式随机抽（O9，见下）；平时在控制页上选，载入新模型时保留已选的模型，没选过时是 `Staged-T-Linear`（`config.DEFAULT_METHOD`）。训练页和控制页把留一 R² 最高的模型标为「R² 最高」，只是描述。
 
 ## 流程
 
@@ -100,6 +100,19 @@ a 手戴手套，c 手裸手。
 - **气压测试**（不需要摄像头和模型）：手动、阶跃、三角波、正弦、方波。
 - **急停**：右上按钮或 Esc。发送 `s` 关闭全部阀门，状态锁定，需要手动「解除急停」。
 
+#### 评估模式（O9；CO9-2、CO9-3；`eval_mode.py`）
+
+在线评估用（方法详述 7.2）。左栏「评估模式」卡片：
+
+- 勾选「评估模式」后选任务 BP / BO：载入 p2 的 cL 部署模型（`p2_bp_cL` / `p2_cs_cL`，a = 右手；色块偏移 0，CO9-1d）。模型和方法下拉锁定（后台也拒绝改）。
+- **下一个**：在该任务所有剩余名额上均匀随机抽一个模型（每个模型每任务 10 个计数名额，抽中不放回），设为当前方法。第 n 次抽取的随机数只由会话的种子和 n 定（`numpy.random.default_rng([种子, 任务, n])`）；种子在第一次打开评估模式时生成，存在会话的 `eval_state.json`。
+- 抽到后：可以先试运行（不计数），然后做一个加压 trial。trial 结束后标 **成功 / 失败 / 不算**，标了才能抽下一个，也才能再开始加压 trial。「不算」退回名额；还没运行过加压 trial 的抽取（包括倒计时里取消的）只能标「不算」。
+- 一次只开一个抽取（两个任务合起来）：没标记时不能再抽，也不能换任务。
+- 改标记：按「下一个」之前，三个按钮改的是上一个 trial 的标记；统计、名额、终止跟着重算。
+- 统计表：每个模型 BP、BO 各一列「成功 / 计数」和「剩余」；某模型在一个任务里前 5 个计数 trial 都失败，标「终止」（0 / 5），不再抽到（CO9-1c）。
+- 关掉评估模式：模型和方法恢复可选，抽取状态保留；这期间的加压 trial 不计数。换会话时评估模式关闭。
+- 其余（安全、气压、色块、记录）与平时的控制页相同。
+
 ## 安全机制
 
 照抄旧控制台，`console.py` 的安全相关函数与旧版逐字相同（见下面「核对」）。
@@ -121,6 +134,7 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
   20261208_S01/
     session.json                    受试者、创建时间、摄像头
     colours.json                    本会话的色块颜色：采集页写，控制页读
+    eval_state.json                 评估模式（O9）：随机种子
     001_bp_aR_collect/              采集 trial
     012_bp_aR_Staged-T-Linear_dry/  控制 trial（_dry = 试运行）
     015_test_step/                  气压测试（勾了「气压测试也记录」时）
@@ -189,14 +203,16 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 .venv\Scripts\python -m glove_console.check_online training --workers 6   # 会话训练流程 = S2、S6、S7（p2）
 .venv\Scripts\python -m glove_console.check_online deploy --workers 6     # p1–p10 部署模型
 .venv\Scripts\python -m glove_console.check_online latency                # 控制页的耗时与延迟（录像当摄像头；--camera 0 用摄像头）
+.venv\Scripts\python -m glove_console.check_online eval                   # 评估模式（O9）：模拟稳压站 + 录像当摄像头走 BP、BO
+.venv\Scripts\python -m unittest tests.test_glove_eval_mode              # 评估模式的规则（整场实验：名额、终止、改标记、可复现）
 ```
 
 - `--all`：parts、hands 跑 279 个试次，vision 跑 286 个，policies、realtime 跑 38 个单位；`--workers N` 用 N 个进程，每个进程 1 个 BLAS / OpenMP 线程。
 - `session`、`latency` 实时播放视频，要在电脑空闲时单独运行。`latency` 另把每个模型的汇总写进 `results/online/latency.csv`（表 O2，入库；`--camera` 的结果与录像的分开存）。
-- `session`、`training`、`latency` 不给会话名时，在临时文件夹里建会话，不碰 `glove_sessions/`。
+- `session`、`training`、`latency` 不给会话名时，`safety`、`eval` 总是，在临时文件夹里建会话，不碰 `glove_sessions/`。
 - 不经过网页时不启动摄像头守护线程，所以核对不会打开摄像头；只有 `latency --camera N` 会。
 
-输出在 `<BG_OUT>/online_check/<核对>.csv`。核对结果见 `docs/steps.md`「O1 记录」到「O6 记录」。
+输出在 `<BG_OUT>/online_check/<核对>.csv`。核对结果见 `docs/steps.md`「O1 记录」到「O9 记录」。
 
 ## 代码
 
@@ -204,16 +220,17 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 |---|---|---|
 | `collect.py`、`train.py`、`control.py`、`__main__.py` | 三个页面的入口 | 照抄，改路径和模型列表 |
 | `web.py` | 共用的网页服务器 | 照抄 |
-| `console.py` | 采集页和控制页共用的状态机：摄像头、色块腕、策略、输出线程、安全、记录 | 照抄；模型载入、预热、左右改写 |
+| `console.py` | 采集页和控制页共用的状态机：摄像头、色块腕、策略、输出线程、安全、记录、评估模式 | 照抄；模型载入、预热、左右改写；评估模式新写（O9） |
+| `eval_mode.py` | 评估模式的抽取、标记、统计和终止规则（不碰摄像头和气压） | 新写（O9） |
 | `session.py` | 会话文件夹：读写、trial 列表和质量、模型列表；旧会话的槽位对调 | 照抄，加解剖学槽位 |
 | `recorder.py` | 记录一个 trial | 照抄 |
 | `regulator.py` | 稳压站串口（及模拟） | 照抄 |
 | `wrist.py` | 色块与 a 手腕输入 | 照抄 |
-| `vision.py` | 摄像头和 MediaPipe；检测与分配用 `bgclean.landmarks` | 打开 / 交接照抄，检测重写 |
+| `vision.py` | 摄像头和 MediaPipe；检测与分配用 `bgclean.landmarks` | 打开 / 交接照抄，检测重写；每次打开用自己的停止事件（O9） |
 | `online.py` | 逐帧策略：S3 的因果预处理、S5 的特征、状态与 LSTM 序列、S6 的 HMM、`bgclean.policy` 的 7 个模型和 Direct-LSTM（`bgclean.sequence.Stream`） | 重写 |
 | `deploy.py` | 训练（会话 trial）、p1–p10 部署模型、论文结果 | 重写 |
 | `config.py` | 路径、模型列表、稳压站常数、左右与单位名 | 重写 |
-| `check_online.py` | 核对：safety、parts、policies、vision、hands、realtime、colour、session、training、deploy、latency | 重写 |
+| `check_online.py` | 核对：safety、parts、policies、vision、hands、realtime、colour、session、training、deploy、latency、eval | 重写 |
 | `__init__.py` | 进程设置：摄像头后端（MSMF 关硬件变换）、OpenMP 1 个线程、退出 Windows 节能节流 | 照抄，加 OpenMP（O6） |
 | `train_worker.py` | 训练工作进程 | 照抄 |
 | `static/` | `common.js`、`style.css` 和三个页面的 html / js | 照抄，模型列表改成 8 个 |

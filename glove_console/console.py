@@ -52,6 +52,12 @@ than lost_ms -> hold or zero (setting); measured pressure above max(p_max, comma
 serial link lost, or no reply from the station for 2 s while the outlet is driven (the firmware ignores serial in
 STANDALONE mode) -> E-STOP state; STANDALONE or a silent station also blocks starting.
 
+Evaluation mode (control, O9; CO9-2, glove_console/eval_mode.py): the page chooses the task (BP / BO), the
+console loads p2's cL deployment bundle of it and the model of each pressurised trial is drawn at random ('next');
+the model and method choices are locked meanwhile. A pressurised trial needs an open draw that has not run, with
+its model; when the trial ran, the draw waits for the experimenter's mark (success / failure / void). Dry runs
+are free (the current model) and do not count. The seed is kept in the session's eval_state.json.
+
 a hand's wrist (a_wrist): 'hand' = MediaPipe p0, as in the training data; 'colour' = coloured patches worn at the
 wrist (glove_console/wrist.py). The policies read only p0 (x, y) of the a hand. On the camera thread each frame,
 while colours are set: patch -> wrist estimate w = patch + offset (wrist_dx, wrist_dy, image-normalised) ->
@@ -72,6 +78,7 @@ import numpy as np
 from bgclean import config as BC
 from bgclean.policy import MODELS, predict_state
 from glove_console import config as C
+from glove_console import eval_mode as EM
 from glove_console import recorder as R
 from glove_console import session as SS
 from glove_console import wrist as W
@@ -135,6 +142,7 @@ class Console:
         self.over_since = None
         self.method_auto = True                                       # method not chosen by hand since the model load
         self.last_summary = None
+        self.eval, self.eval_on, self.eval_task = None, False, EM.TASKS[0]   # evaluation mode (O9)
         self.frames_q = queue.Queue()
         self.wrist, self.wsel = W.ColourWrist(), W.WristInput()
         self.wrist_hist = deque(maxlen=60)                            # (patch found, colours found, ms, per colour)
@@ -200,6 +208,8 @@ class Console:
                 raise RuntimeError(f'没有会话 {name}')
         i = SS.info(name)
         with self.lock:
+            if name != self.session:                                  # the evaluation belongs to its session
+                self.eval, self.eval_on = None, False
             self.session = name
             self.p['subject'] = i.get('subject', name.split('_', 1)[1])
             cam = i.get('camera') or {}
@@ -531,11 +541,14 @@ class Console:
 
     # ------------------------------------------------------------------ model (control)
 
-    def load_model(self, kind, source, task, a_hand):
+    def load_model(self, kind, source, task, a_hand, by_eval=False):
         """kind 'session': models/<task>_a<hand>.pkl of session `source`; 'paper': the p1–p10 bundle of participant
-        `source` (<BG_OUT>/deploy/<p>_<task>_c<L/R>.pkl). a_hand is anatomical."""
+        `source` (<BG_OUT>/deploy/<p>_<task>_c<L/R>.pkl). a_hand is anatomical. In the evaluation mode only the
+        mode itself loads (by_eval)."""
         if self.role != 'control':
             raise RuntimeError('只有控制页加载模型')
+        if self.eval_on and not by_eval:
+            raise RuntimeError('评估模式下模型由抽取决定（先关闭评估模式）')
         self._idle_guard()
         if kind == 'session':
             f = SS.model_file(source, task, a_hand)
@@ -679,6 +692,94 @@ class Console:
         SS.set_use(self.session, name, use)
         self.log(f'[collect] {name}：{"用于" if use else "不用于"}训练')
 
+    # ------------------------------------------------------------------ evaluation mode (O9, CO9-2)
+
+    def _eval_load(self):
+        """The open session's evaluation: its seed from eval_state.json, drawn (and written) the first time."""
+        f = SS.eval_state_file(self.session)
+        st = SS.read_json(f, None)
+        if not isinstance(st, dict) or st.get('seed') is None:
+            st = {'seed': EM.new_seed(), 'created': time.strftime('%Y-%m-%d %H:%M:%S')}
+            SS.write_json(f, st)
+            self.log(f"[eval] 新的随机种子 {st['seed']}（{f.name}）")
+        return EM.Evaluation(st['seed'])
+
+    def eval_set(self, on=None, task=None):
+        """Switch the evaluation mode on / off and choose its task; on: p2's cL bundle of the task is loaded and,
+        with a draw open, its model chosen."""
+        if self.role != 'control':
+            raise RuntimeError('只有控制页有评估模式')
+        self._idle_guard()
+        if not self.session:
+            raise RuntimeError('先打开会话')
+        with self.lock:
+            on = self.eval_on if on is None else bool(on)
+            task = task or self.eval_task
+            ev = self.eval
+        if task not in EM.TASKS:
+            raise RuntimeError(f'未知任务 {task}')
+        if not on:
+            with self.lock:
+                self.eval_on, self.eval_task = False, task
+            self.log('[eval] 评估模式关闭')
+            return
+        if ev is None:
+            ev = self._eval_load()
+        od = ev.open()
+        if od is not None and od['task'] != task:
+            raise RuntimeError(f"先标记当前抽到的 trial（{EM.LABEL[od['task']]} 抽取 #{od['n']}，可标「不算」）再换任务")
+        if self.bundle_name != EM.bundle_name(task) or (self.model_meta or {}).get('kind') != 'paper':
+            self.load_model('paper', EM.SOURCE, task, EM.A_HAND, by_eval=True)
+        with self.lock:
+            was = self.eval_on
+            self.eval, self.eval_on, self.eval_task = ev, True, task
+            if od is not None:
+                self.p['method'], self.method_auto = od['model'], False
+        self.log(f"[eval] 评估模式{'' if was else '打开'}：{EM.LABEL[task]}（{EM.bundle_name(task)}，种子 {ev.seed}）")
+
+    def eval_next(self):
+        """Draw the model of the next pressurised trial of the current task."""
+        with self.lock:
+            if not self.eval_on:
+                raise RuntimeError('评估模式未打开')
+            if self.mode in ACTIVE:
+                raise RuntimeError('先结束当前 trial / 测试')
+            if self.bundle_name != EM.bundle_name(self.eval_task):
+                raise RuntimeError(f'载入的模型不是 {EM.bundle_name(self.eval_task)}')
+            d = self.eval.draw(self.eval_task)
+            self.p['method'], self.method_auto = d['model'], False
+            b = self.bundle
+        self.log(f"[eval] {EM.LABEL[d['task']]} 抽取 #{d['n']}：{d['model']}")
+        threading.Thread(target=self._warm_policy, args=(b, d['model']), daemon=True).start()
+        return d
+
+    def eval_mark(self, mark):
+        """Mark the open draw success / failure / void; without one, change the last mark."""
+        with self.lock:
+            if not self.eval_on:
+                raise RuntimeError('评估模式未打开')
+            if self.mode in ACTIVE:
+                raise RuntimeError('trial 结束后再标记')
+            changed = self.eval.open() is None
+            d = self.eval.mark(mark)
+        self.log(f"[eval] {EM.LABEL[d['task']]} 抽取 #{d['n']}（{d['model']}）{'改为' if changed else '标记'}"
+                 f"{EM.MARK_LABEL[mark]}")
+        return d
+
+    def _eval_problems(self):
+        """Why a pressurised trial cannot start in the evaluation mode."""
+        d = self.eval.open() if self.eval is not None else None
+        if d is None:
+            return ['评估模式：先按「下一个」抽取模型']
+        if d['state'] != 'drawn':
+            return ['评估模式：先标记上一个 trial（成功 / 失败 / 不算）']
+        probs = []
+        if self.bundle_name != EM.bundle_name(d['task']):
+            probs.append(f"评估模式：载入的模型不是 {EM.bundle_name(d['task'])}")
+        if self.p['method'] != d['model']:
+            probs.append(f"评估模式：方法不是抽到的 {d['model']}")
+        return probs
+
     # ------------------------------------------------------------------ trial
 
     def check_start(self, need_output):
@@ -725,6 +826,8 @@ class Console:
                 problems.append('y 范围无效')
             if info['a_input'] == 'colour' and p['a_wrist'] != 'colour':
                 problems.append('这个模型的 a 手腕来自颜色标记：a 手腕来源要选颜色标记')
+        if self.eval_on and need_output:
+            problems += self._eval_problems()
         return problems                                               # no offset calibration (D32)
 
     def start(self):
@@ -759,7 +862,9 @@ class Console:
             self.gen += 1
             self.policy = policy
             cd = float(p['countdown'])
+            ev = self.eval.open() if self.eval_on and need_output else None   # the draw this trial runs (O9)
             self.trial = {'n': n, 'method': p['method'], 'output': need_output, 'rec': rec, 'frames': 0, 'enq': 0,
+                          'eval': ev and ev['i'],
                           'colour': self.role == 'control' and p['a_wrist'] == 'colour',
                           't_go': time.time() + cd, 't_go_perf': time.perf_counter() + cd, 't0': None,
                           'folder': str(folder), 'label': label}
@@ -772,6 +877,7 @@ class Console:
                  + (('采集（带色块）' if p['collect_mode'] == 'patch' else '采集（裸手）') if self.role == 'collect' else p['method'])
                  + ('，a 手腕 = 颜色标记' if self.role == 'control' and p['a_wrist'] == 'colour' else '')
                  + ('（试运行，不加压）' if self.role == 'control' and p['dry_run'] else '')
+                 + (f"，评估 {EM.LABEL[ev['task']]} 抽取 #{ev['n']}" if ev else '')
                  + (f"，最大 {p['p_max']:.0f} kPa" if need_output else ''))
 
     def _meta(self, kind, n):
@@ -824,6 +930,10 @@ class Console:
         item = self.trial or self.test
         if self.trial is not None:
             self.cam.detect_off()
+            ev = self.eval.open() if self.eval is not None and self.trial.get('eval') else None
+            if ev is not None and ev['i'] == self.trial['eval'] and ev['state'] == 'drawn' and self.trial['t0'] is not None:
+                self.eval.ran(self.trial['label'])                    # a trial cancelled in the countdown did not run
+                self.log(f"[eval] {EM.LABEL[ev['task']]} 抽取 #{ev['n']}（{ev['model']}）结束：请标记 成功 / 失败 / 不算")
         self.trial, self.test, self.policy = None, None, None
         self.gen += 1
         if item is None or item.get('rec') is None:
@@ -909,6 +1019,8 @@ class Console:
                 if busy and k not in LIVE_KEYS:
                     raise RuntimeError(f'trial / 测试进行中不能改 {k}')
                 if k == 'method':
+                    if self.eval_on and v != self.p['method']:
+                        raise RuntimeError('评估模式下模型由抽取决定（先关闭评估模式）')
                     self.method_auto = False
                 if k in ('p_max', 'p_min'):
                     v = float(np.clip(float(v), 0.0, C.HARD_MAX_KPA))
@@ -1104,6 +1216,8 @@ class Console:
                            'cameras': self.cameras, 'probing': self.probing,
                            'det': det.mean(0).round(2).tolist() if len(det) else [0, 0]},
                 'model': self.model_info(), 'y_range': list(self.y_range()), 'wrist': self.wrist_info(),
+                'eval': {'on': self.eval_on, 'task': self.eval_task, 'labels': EM.LABEL,
+                         **(self.eval.view() if self.eval is not None else {})},
                 'trial': None if tr is None else {
                     'n': tr['n'], 'method': tr['method'], 'output': tr['output'], 'frames': tr['frames'],
                     'elapsed': now - tr['t0'] if tr['t0'] else None,

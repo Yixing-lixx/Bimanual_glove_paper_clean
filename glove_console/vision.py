@@ -209,11 +209,11 @@ class HandTracker:
         """source: camera index (int) or video path (played at its own frame rate). Opens it in a background thread
         and returns once the first frame is in; raises RuntimeError with the reason otherwise."""
         self.stop()
-        self.stop_evt.clear()
+        self.stop_evt = threading.Event()             # this run's own: a previous run still stopping keeps its set one
         self.error = None
         opened = {'evt': threading.Event(), 'error': None}
-        self.thread = threading.Thread(target=self._run, args=(source, on_frame, wh, True, detectors, opened),
-                                       daemon=True)
+        self.thread = threading.Thread(target=self._run, args=(source, on_frame, wh, True, detectors, opened,
+                                                               self.stop_evt), daemon=True)
         self.thread.start()
         if not opened['evt'].wait(OPEN_TIMEOUT):
             self.stop_evt.set()
@@ -232,15 +232,18 @@ class HandTracker:
 
     def run_file(self, path, on_frame, detectors=1):
         """Whole video, as fast as possible, in the calling thread (glove_console/check_online.py vision)."""
-        self.stop_evt.clear()
-        self._run(str(path), on_frame, None, False, detectors)
+        self.stop_evt = threading.Event()
+        self._run(str(path), on_frame, None, False, detectors, stop_evt=self.stop_evt)
 
-    def _fail(self, msg):
+    def _fail(self, msg, stop_evt=None):
         self.error = msg
         self.log(f'[camera] {msg}')
-        self.stop_evt.set()
+        (stop_evt or self.stop_evt).set()
 
-    def _run(self, source, on_frame, wh, realtime, n, opened=None):
+    def _run(self, source, on_frame, wh, realtime, n, opened=None, stop_evt=None):
+        """stop_evt: this run's stop event. A run that stop() gave up waiting for (3 s) still ends on its own event
+        and then leaves the state of a newer run (live, _inq) alone."""
+        stop_evt = stop_evt or self.stop_evt
         is_cam = isinstance(source, int)
         try:
             cap, first, backend = open_capture(source, wh if is_cam else None)
@@ -294,7 +297,7 @@ class HandTracker:
                         done[idx] = (t, bgr, res, 'ok', run)
                         cond.notify_all()
             except Exception as e:                                    # without it the emitter waits forever
-                self._fail(f'手部检测出错：{e!r}')
+                self._fail(f'手部检测出错：{e!r}', stop_evt)
                 with cond:
                     cond.notify_all()
             finally:
@@ -340,12 +343,12 @@ class HandTracker:
         if opened is not None:
             opened['evt'].set()
         idx, t_start, bgr = 0, time.perf_counter(), first
-        while not self.stop_evt.is_set():
+        while not stop_evt.is_set():
             if bgr is None:
                 ok, bgr = cap.read()
                 if not ok:
                     if is_cam:
-                        self._fail(f'摄像头 {source} 断开或停止出画面（第 {idx} 帧之后）')
+                        self._fail(f'摄像头 {source} 断开或停止出画面（第 {idx} 帧之后）', stop_evt)
                     break
                 if emu is not None:
                     bgr = cv2.resize(bgr, tuple(emu), interpolation=cv2.INTER_AREA)
@@ -368,7 +371,7 @@ class HandTracker:
                         done[idx] = (t, None, None, 'lost', run)
                         cond.notify_all()
             else:
-                while not self.stop_evt.is_set():                     # bounded, so a dead detector cannot hang it
+                while not stop_evt.is_set():                          # bounded, so a dead detector cannot hang it
                     try:
                         inq[k % n].put((idx, t, bgr, k, run), timeout=0.2)
                         break
@@ -380,7 +383,9 @@ class HandTracker:
                 wait = t_start + idx / fps_src - time.perf_counter()
                 if wait > 0:
                     time.sleep(wait)
-        self._inq = []
+        current = self.stop_evt is stop_evt                           # not replaced by a newer run
+        if current:
+            self._inq = []
         for q in inq:
             q.put(None)
         for w in workers:
@@ -390,7 +395,8 @@ class HandTracker:
             cond.notify_all()
         emitter.join(timeout=5)
         cap.release()
-        self.live = False
+        if current:
+            self.live = False
         self.log(f'[camera] {source} stopped after {idx} frames' + (f', {self.dropped} lost' if self.dropped else ''))
 
 

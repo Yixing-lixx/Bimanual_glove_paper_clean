@@ -40,6 +40,10 @@ function bindInputs() {
   });
   $('test_level').addEventListener('input', showTestKpa);
   $('model').addEventListener('change', () => { if ($('model').value) loadModel(JSON.parse($('model').value)); });
+  $('eval_on').addEventListener('change', () => api('eval', { on: $('eval_on').checked }));
+  bindSeg('eval_task', (v) => api('eval', { task: v }));
+  $('btn-eval-next').addEventListener('click', () => api('eval_next'));
+  for (const b of $('eval-marks').querySelectorAll('button')) b.addEventListener('click', () => api('eval_mark', { mark: b.dataset.v }));
   $('method').addEventListener('change', () => api('params', { method: $('method').value }));
 }
 
@@ -92,9 +96,11 @@ async function refreshModels() {
   if (!cur) sel.add(new Option('— 选择模型 —', ''));
   const label = (m) => m.kind === 'paper' ? `${m.session} · ${m.task} · a = ${handName(m.a_hand)}（论文）`
     : `${m.session} · ${m.task} · a = ${handName(m.a_hand)}` + (m.best ? ` · ${m.best} R² ${fmt(m.best_r2, 2)}` : ' · 未评估') + (m.reliable === false ? ' · 不可靠' : '');
-  const groups = [['本会话', models.filter((m) => m.kind === 'session' && S && m.session === S.session)],
-    ['其他会话', models.filter((m) => m.kind === 'session' && (!S || m.session !== S.session))],
-    ['论文 p1–p10（MediaPipe 腕点，色块偏移为 0）', models.filter((m) => m.kind === 'paper')]];
+  const evalOn = S && S.eval && S.eval.on;                            // evaluation mode: p2's cL bundles only (O9)
+  const groups = evalOn ? [['评估模式：p2 cL（a = 右手）', models.filter((m) => m.kind === 'paper' && m.session === 'p2' && m.a_hand === 'R')]]
+    : [['本会话', models.filter((m) => m.kind === 'session' && S && m.session === S.session)],
+      ['其他会话', models.filter((m) => m.kind === 'session' && (!S || m.session !== S.session))],
+      ['论文 p1–p10（MediaPipe 腕点，色块偏移为 0）', models.filter((m) => m.kind === 'paper')]];
   for (const [name, list] of groups) {
     if (!list.length) continue;
     const g = document.createElement('optgroup');
@@ -153,6 +159,43 @@ async function refreshPorts() {
   if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
 }
 
+/* ------------------------------------------------------------------ evaluation mode (O9) */
+
+const MARK = { success: '成功', failure: '失败', void: '不算' };
+
+function showEval(st, free) {
+  const e = st.eval, on = !!e.on, TL = e.labels || { bp: 'BP', cs: 'BO' };
+  $('eval_on').checked = on;
+  $('eval_on').disabled = !free || !st.session;
+  $('eval-body').hidden = !on;
+  if (!on || !e.tally) return;
+  setSeg('eval_task', e.task);
+  const od = e.open, last = e.last;
+  for (const b of $('eval_task').querySelectorAll('button')) b.disabled = !free || (!!od && od.task !== b.dataset.v);
+  $('btn-eval-next').disabled = !free || !!od || !e.remaining[e.task];
+  $('eval-seed').textContent = `种子 ${e.seed} · 已抽 ${e.n_draws} 次`;
+  const cur = $('eval-cur');
+  if (od && od.state === 'drawn') { cur.className = 'big-msg warn'; cur.textContent = `${TL[od.task]} 抽取 #${od.n}：${od.model} · 开始加压 trial（之前可试运行）`; }
+  else if (od) { cur.className = 'big-msg warn'; cur.textContent = `${TL[od.task]} 抽取 #${od.n}：${od.model} · ${od.trial} 已结束：标记成功 / 失败 / 不算`; }
+  else if (last) { cur.className = 'big-msg ok'; cur.textContent = `上一个 ${TL[last.task]} #${last.n} ${last.model}：${MARK[last.mark]}（抽下一个之前可改）`; }
+  else { cur.className = 'big-msg'; cur.textContent = e.remaining[e.task] ? '按「下一个」抽取模型' : `${TL[e.task]} 所有模型已完成或终止`; }
+  const target = od || last;
+  for (const b of $('eval-marks').querySelectorAll('button')) {
+    b.disabled = !free || !target || (b.dataset.v !== 'void' && !target.trial);
+    b.classList.toggle('on', !od && !!last && last.mark === b.dataset.v);
+  }
+  const cell = (r, t) => {
+    const c = t === e.task ? ' cur' : '';
+    if (r.terminated) return `<td class="stop${c}">${r.success} / ${r.counted}</td><td class="stop${c}">终止</td>`;
+    return `<td class="${c}">${r.success} / ${r.counted}</td><td class="${c}">${r.remaining}${r.pending ? '（抽中）' : ''}</td>`;
+  };
+  const head = ['bp', 'cs'].map((t) => `<th class="${t === e.task ? 'cur' : ''}">${TL[t]} 成功 / 计数</th><th class="${t === e.task ? 'cur' : ''}">剩余</th>`).join('');
+  $('eval-tab').innerHTML = `<tr><th>模型</th>${head}</tr>` + e.tally.bp.map((r, i) => {
+    const open = od && od.model === r.model ? ' class="open"' : '';
+    return `<tr${open}><td>${esc(r.model)}</td>${cell(r, 'bp')}${cell(e.tally.cs[i], 'cs')}</tr>`;
+  }).join('');
+}
+
 /* ------------------------------------------------------------------ colour wrist (offset) */
 
 function showWrist(st, free) {
@@ -193,6 +236,12 @@ function checks(st) {
       : li('ok', `偏移：模型自带（${wr.offset_src === 'model' ? '本会话的采集数据' : '训练会话的偏移'}）`);
   } else if (p.lock_c_hand) h += li('bad', '锁定对侧手时，a 手腕来源须为腕部色块');
   else h += li('warn', 'a 手腕 = MediaPipe p0：戴手套时可能检不准');
+  if (st.eval && st.eval.on) {
+    const od = st.eval.open;
+    h += !od ? li(p.dry_run ? 'warn' : 'bad', '评估模式：加压前先按「下一个」抽取模型')
+      : od.state === 'drawn' ? li('ok', `评估模式：抽取 #${od.n} ${esc(od.model)}`)
+        : li(p.dry_run ? 'warn' : 'bad', '评估模式：先标记上一个 trial');
+  }
   if (p.dry_run) h += li('ok', '试运行：只预测，不加压');
   else {
     h += sta && sta.alive && !sta.standalone ? li('ok', `气压站已连接${sta.sim ? '（模拟）' : ''} · p_max ${p.p_max} kPa`)
@@ -249,7 +298,7 @@ function update(st) {
     });
   }
   const p = st.params, live = st.live, cam = st.camera, sta = st.station, m = st.model;
-  const mk = `${st.session}|${m ? m.name : ''}|${m ? Object.keys(m.offline_r2 || {}).length : 0}`;
+  const mk = `${st.session}|${m ? m.name : ''}|${m ? Object.keys(m.offline_r2 || {}).length : 0}|${st.eval && st.eval.on}`;
   if (mk !== modelsKey) { modelsKey = mk; refreshModels(); }
   const k2 = `${m ? m.name : ''}|${p.method}|${m ? Object.keys(m.offline_r2 || {}).length : 0}`;
   if (k2 !== methodKey) { methodKey = k2; fillMethods(); }
@@ -281,7 +330,8 @@ function update(st) {
   } else ban.hidden = true;
 
   $('kv-session').textContent = st.session || '未打开';
-  $('sess-select').disabled = $('btn-open').disabled = $('model').disabled = $('method').disabled = !free;
+  $('sess-select').disabled = $('btn-open').disabled = !free;
+  $('model').disabled = $('method').disabled = !free || (st.eval && st.eval.on);   // evaluation: drawn, not chosen
   $('kv-mv').textContent = sta && sta.mv !== null ? `${sta.mv} mV = ${(sta.mv * 0.06 - 100).toFixed(1)} kPa` : (sta ? '关' : '—');
   $('kv-meas').textContent = sta && sta.measured !== null && sta.measured_age !== null && sta.measured_age < 1 ? `${sta.measured.toFixed(1)} kPa` : '—';
 
@@ -289,6 +339,7 @@ function update(st) {
   Colours.show(st, free);
   showWrist(st, free);
   showModel(st);
+  showEval(st, free);
   videoOverlay(st, p.a_wrist === 'colour' ? '色块' : (p.a_hand === 'L' ? '左' : '右'));
   checks(st);
 

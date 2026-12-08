@@ -4,7 +4,9 @@ Run (from the repository root):  python -m glove_console.control [--port 8767] [
 
 Reads a session (its colours.json and camera settings) and a model: models/<task>_a<hand>.pkl of any session, or
 the p1–p10 bundles of <BG_OUT>/deploy (glove_console/deploy.py). Writes control trials into the open session (NNN_<task>_a<hand>_<method>[_dry]/) and
-pressure tests (NNN_test_<kind>/) when asked. Safety: glove_console/console.py. Ctrl+C turns the outlet off.
+pressure tests (NNN_test_<kind>/) when asked. Evaluation mode (O9): p2's cL bundles, the model of each pressurised
+trial drawn at random and marked by the experimenter (glove_console/eval_mode.py; eval_state.json in the session).
+Safety: glove_console/console.py. Ctrl+C turns the outlet off.
 """
 
 import time
@@ -48,6 +50,9 @@ def main():
         'camera_start': web.with_params(c, c.camera_start, ('camera', 'cam_w', 'cam_h', 'detectors')),  # tests
         'params': lambda b: c.set_params(b),
         'load_model': lambda b: c.load_model(b['kind'], b['source'], b['task'], b['a_hand']),
+        'eval': lambda b: c.eval_set(b.get('on'), b.get('task')),
+        'eval_next': lambda b: c.eval_next(),
+        'eval_mark': lambda b: c.eval_mark(b['mark']),
         'start': web.with_params(c, c.start, ('dry_run', 'notes', 'record', 'record_video')),
         'stop': lambda b: c.stop('按钮'),
         'mark': lambda b: c.mark(b.get('label', '')),

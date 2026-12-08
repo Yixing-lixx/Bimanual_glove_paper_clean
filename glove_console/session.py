@@ -6,6 +6,7 @@ glove_sessions/
   <YYYYMMDD>_<subject>/          a session
     session.json                 subject, created, camera (source, wh, detectors), notes
     colours.json                 the patch colours of this session: the collect page writes it, the control page reads it
+    eval_state.json              the control page's evaluation mode (glove_console/eval_mode.py, O9): the seed
     NNN_<task>_a<hand>_collect/  a collection trial (bare c hand and bare a hand, patches worn or not)
     NNN_<task>_a<hand>_<method>[_dry]/   a control trial
     NNN_test_<kind>/             a pressure test
@@ -122,6 +123,10 @@ def next_number(f):
 
 def colours_file(name):
     return folder(name) / 'colours.json'
+
+
+def eval_state_file(name):
+    return folder(name) / 'eval_state.json'
 
 
 def models_dir(name):

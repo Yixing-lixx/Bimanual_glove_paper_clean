@@ -1,6 +1,6 @@
-"""Checks of the online console (O1–O6, O7): its safety behaviour with a simulated station, left / right, online =
-offline (O3: every trial and unit), the session training flow (O4), the deployment bundles (O5) and the control
-page's timings (O6).
+"""Checks of the online console (O1–O6, O7, O9): its safety behaviour with a simulated station, left / right,
+online = offline (O3: every trial and unit), the session training flow (O4), the deployment bundles (O5), the
+control page's timings (O6) and its evaluation mode (O9).
 
     safety     the output stage and safety mechanisms of console.py (copied from the old console, CO1-1), run in real
                time against a simulated station (regulator.SimRegulator, first-order lag 0.12 s): pressure cap
@@ -61,6 +61,15 @@ page's timings (O6).
                (drift of the machine spread over the models). A video played as a camera has no camera exposure /
                transfer delay.
 
+    eval       the control page's evaluation mode (O9, CO9-2; glove_console/eval_mode.py) through the console with the
+               simulated station and a p2 video per task played as a camera (temporary GLOVE_SESSIONS): BP and BO
+               load p2_bp_cL / p2_cs_cL, model and method locked, a pressurised trial only on an open draw not yet
+               run and with its model, dry runs free and not counted, a trial cancelled in the countdown leaves the
+               draw open, marks success / failure / void, changing the last mark (void returns the slot), no task
+               switch with a draw open, one BO model failed 5 times -> terminated and never drawn again, a
+               pressurised trial with the mode off not counted, each trial's meta method = the drawn model. The
+               rules themselves over whole runs: tests/test_glove_eval_mode.py.
+
 --all runs every trial / unit (parts, hands: the 279 S2 trials; vision: the 286 S1 trials; policies, realtime: the
 38 units); --workers N runs them in N processes (one BLAS / OpenMP thread each). session and latency play videos
 in real time: run them on an otherwise idle machine.
@@ -80,6 +89,7 @@ Run:  python -m glove_console.check_online safety
       python -m glove_console.check_online training --workers 6 [--threads 2]
       python -m glove_console.check_online deploy --workers 6
       python -m glove_console.check_online latency [--camera 0 --seconds 15]
+      python -m glove_console.check_online eval
 """
 
 import argparse
@@ -94,7 +104,7 @@ from pathlib import Path
 import numpy as np
 
 if __name__ == '__main__' and 'GLOVE_SESSIONS' not in os.environ and len(sys.argv) > 1 and (
-        sys.argv[1] in ('safety', 'training', 'latency')
+        sys.argv[1] in ('safety', 'training', 'latency', 'eval')
         or (sys.argv[1] == 'session' and not [a for a in sys.argv[2:] if not a.startswith('-')])):
     os.environ['GLOVE_SESSIONS'] = tempfile.mkdtemp(prefix='glove_sessions_check_')
 
@@ -1348,11 +1358,213 @@ def check_deploy(units, workers=1):
     return rows
 
 
+# ---------------------------------------------------------------------------
+# eval (O9)
+# ---------------------------------------------------------------------------
+
+def check_eval(seconds=2.0):
+    """The evaluation mode (O9) through the control page's console: simulated station, the first S2 video of p2_bp_cL
+    / p2_cs_cL played as a camera, pressurised trials of `seconds`. One row per checked rule."""
+    import json
+    from bgclean import data as DA
+    from glove_console import eval_mode as EM
+    from glove_console import session as SS
+    from glove_console import web
+    from glove_console.console import Console
+    for t in EM.TASKS:
+        if not (C.DEPLOY / f'{EM.bundle_name(t)}.pkl').exists():
+            raise SystemExit(f'no deployment bundle {EM.bundle_name(t)} (python -m glove_console.deploy paper)')
+    videos = {t: str(_video(DA.trial_ids(DA.unit_row(EM.bundle_name(t)))[0])) for t in EM.TASKS}
+    sess = SS.new_name('EVAL')
+    SS.ensure(sess, 'EVAL')
+    k = Console('control')
+    k.session_open(sess)
+    _attach(k)
+    k.cam.emulate_camera = (1280, 720)
+    k.set_params({'countdown': 0.5, 'p_max': 30.0, 'p_min': 0.0, 'detectors': 2, 'cam_w': 1280, 'cam_h': 720,
+                  'record': True})
+    rows = []
+
+    def row(name, ok, detail=''):
+        rows.append({'check': name, 'pass': bool(ok), 'detail': str(detail)})
+        print(('ok  ' if ok else 'FAIL'), name, detail, flush=True)
+
+    def raises(fn, *a):
+        try:
+            fn(*a)
+        except RuntimeError as e:
+            return str(e)
+        return None
+
+    def tally(task, model):
+        return next(r for r in k.eval.tally(task) if r['model'] == model)
+
+    def cam(task):
+        """The task's video as the camera, from its start (the videos last a few seconds)."""
+        k.cam.stop()
+        k.set_params({'camera': videos[task]})
+        with k.lock:
+            k.last_bgr = None
+        k.camera_start()
+        _wait(lambda: k.cam.running and k.last_bgr is not None, 10)
+
+    def driven(trial):
+        """The trial drove the outlet (output rows with a command) and its model predicted frames."""
+        import pandas as pd
+        f = SS.folder(sess) / trial
+        if not (f / 'output.csv').exists() or not (f / 'frames.csv').exists():
+            return False, 'no output.csv / frames.csv'
+        o, fr = pd.read_csv(f / 'output.csv'), pd.read_csv(f / 'frames.csv')
+        n_cmd, n_pred = int(o.loc[o['mode'] == 'trial', 'p_cmd'].notna().sum()), int(fr['predicted'].sum())
+        return n_cmd > 0 and n_pred > 0, f'{n_cmd} output ticks with a command, {n_pred} frames predicted'
+
+    def run(task, dry=False, cancel=False):
+        """One trial on the task's video; returns the new trial folder's name (None if none was written)."""
+        k.set_params({'dry_run': dry})
+        cam(task)
+        before = {r['name'] for r in SS.trials(sess)}
+        if cancel:
+            k.set_params({'countdown': 3.0})
+            k.start()
+            time.sleep(0.3)
+            k.stop('check')
+            k.set_params({'countdown': 0.5})
+        else:
+            k.start()
+            _wait(lambda: k.mode == 'trial', 5, beat=k)
+            _wait(lambda: False, seconds, beat=k)
+            k.stop('check')
+        _wait(lambda: k.mode in ('idle', 'estop'), 10, beat=k)
+        _wait(lambda: {r['name'] for r in SS.trials(sess)} - before, 10)
+        new = sorted({r['name'] for r in SS.trials(sess)} - before)
+        return new[-1] if new else None
+
+    # --- BP
+    k.eval_set(on=True, task='bp')
+    st = SS.read_json(SS.eval_state_file(sess), {})
+    row('on: p2_bp_cL loaded, seed in eval_state.json', k.bundle_name == 'p2_bp_cL' and k.p['a_hand'] == 'R'
+        and isinstance(st.get('seed'), int) and st['seed'] == k.eval.seed, f"seed {st.get('seed')}")
+    other = next(m for m in C.LEARNED if m != k.p['method'])
+    e1, e2 = raises(k.set_params, {'method': other}), raises(k.load_model, 'paper', 'p3', 'bp', 'R')
+    row('model and method locked', e1 is not None and e2 is not None, f'{e1} | {e2}')
+    k.set_params({'dry_run': False})
+    cam('bp')
+    e = raises(k.start)
+    row('pressurised trial needs a draw', e is not None and '下一个' in e, e)
+    d0 = run('bp', dry=True)
+    row('dry run without a draw: free, not counted', d0 is not None and k.eval.draws == [], d0)
+    d1 = k.eval_next()
+    e = raises(k.eval_next)
+    row('draw: its model chosen; no second draw while open', k.p['method'] == d1['model'] and e is not None,
+        f"#{d1['n']} {d1['model']} | {e}")
+    e = raises(k.eval_mark, 'success')
+    row('a draw not run can only be voided', e is not None, e)
+    dd = run('bp', dry=True)
+    row('dry run with a draw open: not counted, draw still open', dd is not None and d1['state'] == 'drawn'
+        and json.loads(Path(SS.folder(sess) / dd / 'meta.json').read_text(encoding='utf-8'))['method'] == d1['model'],
+        dd)
+    dc = run('bp', cancel=True)
+    row('trial cancelled in the countdown: draw still open', d1['state'] == 'drawn' and k.mode == 'idle', dc)
+    t1 = run('bp')
+    m1 = SS.read_json(SS.folder(sess) / t1 / 'meta.json', {})
+    ok, why = driven(t1)
+    row('pressurised trial runs the drawn model; draw waits for the mark',
+        d1['state'] == 'ran' and d1['trial'] == t1 and m1.get('method') == d1['model'] and not m1.get('dry_run')
+        and ok, f'{t1}: {why}')
+    k.set_params({'dry_run': False})
+    cam('bp')
+    e = raises(k.start)
+    row('no pressurised trial before the mark', e is not None and '标记' in e, e)
+    k.eval_mark('success')
+    r = tally('bp', d1['model'])
+    row('mark success', (r['success'], r['counted'], r['remaining']) == (1, 1, 9), r)
+    k.eval_mark('failure')
+    r = tally('bp', d1['model'])
+    ok = (r['success'], r['failure'], r['counted'], r['remaining']) == (0, 1, 1, 9)
+    k.eval_mark('void')
+    r2 = tally('bp', d1['model'])
+    ok2 = (r2['counted'], r2['void'], r2['remaining']) == (0, 1, 10)
+    k.eval_mark('success')
+    r3 = tally('bp', d1['model'])
+    row('change the last mark: success -> failure -> void (slot back) -> success',
+        ok and ok2 and (r3['success'], r3['counted'], r3['remaining']) == (1, 1, 9), f'{r} | {r2} | {r3}')
+    d2 = k.eval_next()
+    t2 = run('bp')
+    k.eval_mark('failure')
+    d3 = k.eval_next()
+    k.eval_mark('void')
+    r = tally('bp', d3['model'])
+    row('failure counted; a draw voided before running returns its slot', d2['mark'] == 'failure'
+        and d2['trial'] == t2 and d3['trial'] is None and r['pending'] == 0
+        and r['remaining'] == 10 - r['counted'], f"#{d2['n']} {d2['model']} failure, #{d3['n']} {d3['model']} void")
+    # --- task switch
+    d4 = k.eval_next()
+    e = raises(k.eval_set, True, 'cs')
+    row('no task switch with a draw open', e is not None and k.eval_task == 'bp', e)
+    k.eval_mark('void')
+    k.eval_set(task='cs')
+    row('task BO: p2_cs_cL loaded', k.bundle_name == 'p2_cs_cL' and k.eval_task == 'cs', k.bundle_name)
+    # --- BO: one model failed 5 times -> terminated
+    target, fails, successes, n_draws = None, 0, 0, 0
+    while fails < EM.STOP_AFTER and n_draws < 400:
+        d = k.eval_next()
+        n_draws += 1
+        if target is None:
+            target = d['model']
+        if d['model'] == target:
+            run('cs')
+            k.eval_mark('failure')
+            fails += 1
+        elif successes < 2:
+            run('cs')
+            k.eval_mark('success')
+            successes += 1
+        else:
+            k.eval_mark('void')
+    r = tally('cs', target)
+    row('BO: 5 failures -> terminated (0 / 5)', r['terminated'] and r['remaining'] == 0
+        and (r['success'], r['counted']) == (0, EM.STOP_AFTER), f'{target}: {r}, {n_draws} draws')
+    k.eval_mark('success')
+    r = tally('cs', target)
+    k.eval_mark('failure')
+    row('BO: changing the 5th mark lifts / restores the termination', not r['terminated'] and r['remaining'] == 5
+        and tally('cs', target)['terminated'], r)
+    drawn = []
+    for _ in range(60):
+        drawn.append(k.eval_next()['model'])
+        k.eval_mark('void')
+    row('terminated model never drawn again', target not in drawn and len(set(drawn)) == len(C.LEARNED) - 1,
+        f'{len(drawn)} draws, {len(set(drawn))} models')
+    ran = [d for d in k.eval.draws if d['trial']]
+    bad = [d['trial'] for d in ran if SS.read_json(SS.folder(sess) / d['trial'] / 'meta.json', {}).get('method')
+           != d['model'] or not driven(d['trial'])[0]]
+    row('every trial run on a draw: its meta method = the drawn model, outlet driven, frames predicted', not bad,
+        f'{len(ran)} trials' + (f'; bad {bad}' if bad else ''))
+    tot = {t: sum(r['counted'] for r in k.eval.tally(t)) for t in EM.TASKS}
+    row('tally per task', tot == {'bp': 2, 'cs': EM.STOP_AFTER + successes}
+        and all(r['remaining'] + r['counted'] == EM.QUOTA for t in EM.TASKS for r in k.eval.tally(t)
+                if not r['terminated']), tot)
+    # --- mode off: free choice, not counted
+    n = len(k.eval.draws)
+    k.eval_set(on=False)
+    k.load_model('paper', 'p2', 'cs', 'R')
+    k.set_params({'method': 'Direct-GB'})
+    t = run('cs')
+    row('mode off: model free, pressurised trial not counted', t is not None and len(k.eval.draws) == n
+        and k.eval.open() is None, t)
+    k.eval_set(on=True, task='bp')
+    row('mode on again: same draws and tally', len(k.eval.draws) == n and k.bundle_name == 'p2_bp_cL', n)
+    snap = json.dumps(web.clean(k.snapshot()), ensure_ascii=False)
+    row('page state carries the evaluation', '"eval"' in snap and json.loads(snap)['eval']['seed'] == k.eval.seed)
+    k.shutdown()
+    return rows
+
+
 def main():
     import pandas as pd
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('check', choices=('safety', 'parts', 'policies', 'vision', 'hands', 'realtime', 'colour',
-                                      'session', 'training', 'latency', 'deploy'))
+                                      'session', 'training', 'latency', 'deploy', 'eval'))
     ap.add_argument('items', nargs='*', help='parts, vision, hands: trial ids; policies, realtime, colour: units; '
                                              'session: a session name (none: build a synthetic one)')
     ap.add_argument('--all', action='store_true', help='every trial / unit (vision: all 286 S1 trials)')
@@ -1387,6 +1599,9 @@ def main():
         rows = check_training(a.items or TRAINING_UNITS, max(a.workers, 2), a.threads)
     elif a.check == 'deploy':
         rows = check_deploy(all_units() if a.all or not a.items else a.items, a.workers)
+    elif a.check == 'eval':
+        print('sessions in', C.SESSIONS)
+        rows = check_eval()
     elif a.check == 'latency':
         print('sessions in', C.SESSIONS)
         rows = check_latency(a.trials, a.detectors or 2, camera=a.camera, seconds=a.seconds)

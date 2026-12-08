@@ -5,6 +5,13 @@ import sys
 # off (lab PC, 1280×720, 2026-11-21); read when the backend starts, so it is set before anything opens a camera.
 os.environ.setdefault('OPENCV_VIDEOIO_MSMF_ENABLE_HW_TRANSFORMS', '0')
 
+# One OpenMP thread in the console's processes (CO6-1), read when the OpenMP runtime loads (with scikit-learn), so
+# it is set first. Direct-GB (HistGradientBoosting) otherwise spreads its one-row prediction of every frame over all
+# cores; the idle threads then spin and take CPU from the MediaPipe detection threads (O6, lab PC, 2026-12-08: with
+# Direct-GB camera frame -> landmarks took 51 ms instead of 25 ms and camera frame -> y-hat 71 ms instead of 30 ms).
+# Predictions do not change. The training workers set their own limit (train_worker.THREADS).
+os.environ.setdefault('OMP_NUM_THREADS', '1')
+
 
 def _no_power_throttling():
     """Opt this process out of Windows power throttling (EcoQoS). Windows throttles a process whose window is not in

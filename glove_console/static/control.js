@@ -120,7 +120,7 @@ function fillMethods() {
   for (const [label, names] of GROUPS) {
     const g = document.createElement('optgroup');
     g.label = label;
-    for (const n of names) if (m.methods.includes(n)) g.appendChild(new Option(n + r2(n) + (n === m.best ? '  ·  推荐' : ''), n));
+    for (const n of names) if (m.methods.includes(n)) g.appendChild(new Option(n + r2(n) + (n === m.best ? '  ·  R² 最高' : ''), n));
     if (g.children.length) sel.appendChild(g);
   }
   sel.value = S.params.method;

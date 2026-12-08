@@ -656,10 +656,11 @@ class Console:
                 'paper': mm.get('kind') == 'paper'}
 
     def _default_method(self):
-        """Best leave-one-out R² among the seven models of the loaded model, else config.DEFAULT_METHOD. Only a
-        default: which model an evaluation trial uses is set by its protocol (O9) and chosen on the page."""
-        info = self.model_info()
-        return (info or {}).get('best') or C.DEFAULT_METHOD
+        """The model of the next trial after a model load: the one chosen on the page, if it is one of the seven,
+        else config.DEFAULT_METHOD. Never the best leave-one-out R² (O4; the old console's default): which model an
+        evaluation trial uses is set by its protocol (O9) and chosen on the page."""
+        m = self.p.get('method')
+        return m if m in C.LEARNED else C.DEFAULT_METHOD
 
     def trial_use(self, name, use):
         if self.role != 'collect' or not self.session:
@@ -967,7 +968,9 @@ class Console:
                                      'det_L': int(det[0]), 'det_R': int(det[1]), 'y_hat': y, 'u_model': u,
                                      'predicted': int(out is not None),
                                      'progress': prog, 'post': None if post is None else ' '.join(f'{v:.4f}' for v in post),
-                                     'compute_ms': round(ms, 2), 'latency_ms': round(lat, 1), **f['wrist']},
+                                     'compute_ms': round(ms, 2), 'latency_ms': round(lat, 1),
+                                     'detect_ms': None if f.get('ms') is None or not f.get('detected', True)
+                                     else round(f['ms'], 1), **f['wrist']},
                                     f['raw'], f['pol_raw'] if tr['colour'] else None, f['patch'])
 
     # ------------------------------------------------------------------ output stage

@@ -1,0 +1,8 @@
+source,model,detectors,wh,trials,frames,fps,lost_share,detect_ms_median,detect_ms_p95,compute_ms_median,compute_ms_p95,latency_ms_median,latency_ms_p95,latency_ms_max,output_dt_ms_median,output_dt_ms_p95,output_late_share,machine,date,cpu_load
+video as camera,Direct-Linear,2,1280x720,3,622,30.1,0.0,30.5,48.4,3.2,6.1,36.7,54.5,107.9,20.0,20.5,0.0,"Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",2026-12-08,0.3113
+video as camera,Staged-T-Linear,2,1280x720,3,622,30.1,0.0,26.4,42.1,4.0,6.7,32.5,48.6,76.5,20.0,20.5,0.0,"Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",2026-12-08,0.3164
+video as camera,Staged-rel-Linear,2,1280x720,3,622,30.1,0.0,24.5,43.5,3.7,6.8,29.8,51.4,88.7,20.0,20.5,0.0,"Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",2026-12-08,0.3454
+video as camera,Direct-GMR,2,1280x720,3,622,30.1,0.0,25.2,43.9,3.6,6.0,30.0,50.0,90.8,20.0,23.0,0.0,"Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",2026-12-08,0.287
+video as camera,Staged-T-GMR,2,1280x720,3,622,30.1,0.0,31.6,47.5,5.0,8.1,39.8,53.9,87.8,20.0,21.6,0.0,"Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",2026-12-08,0.3182
+video as camera,Staged-rel-GMR,2,1280x720,3,622,30.1,0.0,34.2,54.8,5.3,9.0,42.2,65.4,122.8,20.0,22.3,0.0,"Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",2026-12-08,0.3176
+video as camera,Direct-GB,2,1280x720,3,622,30.1,0.0,34.0,51.8,5.4,10.2,42.0,62.6,135.8,20.0,20.8,0.0,"Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",2026-12-08,0.312

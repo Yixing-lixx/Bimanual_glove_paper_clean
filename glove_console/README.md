@@ -40,7 +40,7 @@
 
 - 没有 Mirroring、Transformer、Staged-GB；在线 HMM 的转移概率下限 10⁻¹²（CT7-2）。Direct-LSTM 只在离线评估里，控制台不用。
 - 一个模型文件（bundle）= `bgclean.policy.fit_fold` 在一个单位的全部 trial 上拟合，k 按 S6 在全部 trial 上选；`deploy.fit_bundle(..., exclude=i)` 就是 S7 的第 i 折。格式标记 `'format': 'bgclean-1'`，旧控制台的模型不能载入（页面会提示重新训练）。
-- 控制页默认选留一 R² 最高的模型，没有留一结果时用 `Staged-T-Linear`（`config.DEFAULT_METHOD`）。这只是页面的默认值：评估实验里每个试次用哪个模型由方案决定（O9），在页面上选。
+- 不按 R² 自动选模型（O4）：评估实验里每个试次用哪个模型由方案决定（O9），在控制页上选；载入新模型时保留已选的模型，没选过时是 `Staged-T-Linear`（`config.DEFAULT_METHOD`）。训练页和控制页把留一 R² 最高的模型标为「R² 最高」，只是描述。
 
 ## 流程
 
@@ -127,7 +127,7 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 | `landmarks.npy` | (T, 2, 21, 3) 分配后的关键点，图像归一化坐标，镜像画面，槽位 0 = 左手 |
 | `patch.npy` | 设了颜色时：(T, 2) 每帧的色块位置（镜像画面像素，没检出为 NaN） |
 | `policy_input.npy` | 控制 trial、a 手腕来自色块时：策略实际得到的输入 |
-| `frames.csv` | 逐帧：`lost`、检出、ŷ、u、`predicted`、阶段后验、计算时间、延迟 |
+| `frames.csv` | 逐帧：`lost`、检出、ŷ、u、`predicted`、阶段后验、计算时间（`compute_ms`）、检测耗时（`detect_ms`）、延迟（`latency_ms`） |
 | `output.csv` | 50 Hz：u、目标与指令气压、mV、实测气压 |
 | `video.mp4` | 可选，原始摄像头画面 |
 
@@ -137,7 +137,25 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 - 检测用 S1 的代码：`bgclean.landmarks.make_detector`、`detect_frame`（VIDEO 模式）、`exclude_frame`、`Assigner`（逐帧版的 S1 分配，与批处理逐帧相同）。
 - 帧要等双手都出现过一次才处理（批处理会把首次检出往前填）；积压的帧只更新状态，只预测最新一帧（D29）。
 - 实验人员排除带见上面「左右手」。
-- `camera` 参数也可以是视频文件路径（回放测试）。视频文件不丢帧：检测跟不上时输入队列会积压（最多 15 帧），所以回放时的延迟不代表实时延迟；实时性能在 O6 用摄像头测。
+- `camera` 参数也可以是视频文件路径（回放测试）。视频文件不丢帧：检测跟不上时输入队列会积压（最多 15 帧），所以回放时的延迟不代表实时延迟。
+- 「录像当摄像头」（`vision.HandTracker.emulate_camera = (W, H)`，只给核对用）：视频缩放到 W×H，按实时播放，检测跟不上时像摄像头一样丢帧。O6 的延迟就是这样测的（`check_online latency`）；它没有摄像头曝光和传输的延迟。
+- `frames.csv` 的 `detect_ms`：从拿到摄像头帧到得出关键点（检测线程的排队 + MediaPipe）；`latency_ms`：从拿到摄像头帧到得出 ŷ。
+- 控制台的进程只用 1 个 OpenMP 线程（`glove_console/__init__.py`）。不限时 Direct-GB 每帧的单行预测会用满所有核，空转的线程抢走 MediaPipe 检测线程的 CPU（CO6-1；O6 测到用 Direct-GB 时检测 51 ms、拍到帧 → ŷ 71 ms，其他模型约 25 ms、30 ms；限线程后见下面「实时性能」）。预测值不变；训练进程自己设 2 个线程（`train_worker.THREADS`）。
+
+## 实时性能（O6，表 O2）
+
+实验电脑（XPS 15 9530，i7-13700H），控制页试运行，2 个检测线程，p2 bp 的录像当摄像头（1280×720，30 fps），每个模型 3 个 trial（`check_online latency`，结果在 `results/online/latency.csv`）：
+
+| 环节 | 中位数（7 个模型的范围） |
+|---|---|
+| 帧率、丢帧 | 30.1 fps，0 |
+| 拍到帧 → 关键点（MediaPipe 2 个线程，含排队） | 24.5–34.2 ms |
+| 策略每帧计算 | 3.2–5.4 ms |
+| 拍到帧 → ŷ | 29.8–42.2 ms（p95 48.6–65.4 ms） |
+| 输出线程周期 | 20 ms（p95 ≤ 23 ms） |
+
+- 检测时间在 trial 之间会在约 24 ms 和约 35 ms 两档间跳，与模型无关，所以各模型之间的差别主要是电脑状态。
+- 录像当摄像头没有摄像头曝光和传输的延迟，也没有色块追踪。用摄像头测：`check_online latency --camera 0 --seconds 15`，两只手要在画面里。
 
 ## 部署模型（p1–p10）
 
@@ -146,7 +164,10 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 ```
 .venv\Scripts\python -m glove_console.deploy                # 全部 38 个单位
 .venv\Scripts\python -m glove_console.deploy p2_bp_cL       # 一个单位
+.venv\Scripts\python -m glove_console.check_online deploy --workers 6   # 核对：S2 的试次、S6 的 k、y 范围、附带的 S7 R²、控制页能载入
 ```
+
+控制页的模型下拉里「论文 p1–p10」一组列出全部部署模型（参与者 · 任务 · a 手），选中即载入；a 腕用 MediaPipe 训练，色块偏移为 0。
 
 ## 核对
 
@@ -156,9 +177,20 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 .venv\Scripts\python -m glove_console.check_online policies p2_bp_cL --folds 0 3   # 在线策略 = S7 留一预测
 .venv\Scripts\python -m glove_console.check_online vision p5_bp_02         # 实时检测（1 线程 + S1 的排除带）= S1 关键点
 .venv\Scripts\python -m glove_console.check_online hands p2_bp_03          # 锁定对侧手、旧会话读取的左右
+.venv\Scripts\python -m glove_console.check_online realtime --all --workers 6   # 2 个检测线程对 R² 的影响（每个单位）
+.venv\Scripts\python -m glove_console.check_online colour --workers 6     # 色块代替 a 手 p0：一致性与误差的代价
+.venv\Scripts\python -m glove_console.check_online session                # 合成色块会话：训练输入的重建 = 控制时的策略输入
+.venv\Scripts\python -m glove_console.check_online training --workers 6   # 会话训练流程 = S2、S6、S7（p2）
+.venv\Scripts\python -m glove_console.check_online deploy --workers 6     # p1–p10 部署模型
+.venv\Scripts\python -m glove_console.check_online latency                # 控制页的耗时与延迟（录像当摄像头；--camera 0 用摄像头）
 ```
 
-输出在 `<BG_OUT>/online_check/<核对>.csv`。realtime、colour、session 三项在 O3 加。核对结果见 `docs/steps.md`「O1 记录」「O2 记录」。
+- `--all`：parts、hands 跑 279 个试次，vision 跑 286 个，policies、realtime 跑 38 个单位；`--workers N` 用 N 个进程，每个进程 1 个 BLAS / OpenMP 线程。
+- `session`、`latency` 实时播放视频，要在电脑空闲时单独运行。`latency` 另把每个模型的汇总写进 `results/online/latency.csv`（表 O2，入库；`--camera` 的结果与录像的分开存）。
+- `session`、`training`、`latency` 不给会话名时，在临时文件夹里建会话，不碰 `glove_sessions/`。
+- 不经过网页时不启动摄像头守护线程，所以核对不会打开摄像头；只有 `latency --camera N` 会。
+
+输出在 `<BG_OUT>/online_check/<核对>.csv`。核对结果见 `docs/steps.md`「O1 记录」到「O6 记录」。
 
 ## 代码
 
@@ -175,6 +207,7 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 | `online.py` | 逐帧策略：S3 的因果预处理、S5 的特征与状态、S6 的 HMM、`bgclean.policy` 的 7 个模型 | 重写 |
 | `deploy.py` | 训练（会话 trial）、p1–p10 部署模型、论文结果 | 重写 |
 | `config.py` | 路径、模型列表、稳压站常数、左右与单位名 | 重写 |
-| `check_online.py` | 核对：safety、parts、policies、vision、hands | 重写 |
+| `check_online.py` | 核对：safety、parts、policies、vision、hands、realtime、colour、session、training、deploy、latency | 重写 |
+| `__init__.py` | 进程设置：摄像头后端（MSMF 关硬件变换）、OpenMP 1 个线程、退出 Windows 节能节流 | 照抄，加 OpenMP（O6） |
 | `train_worker.py` | 训练工作进程 | 照抄 |
 | `static/` | `common.js`、`style.css` 和三个页面的 html / js | 照抄，模型列表改成 7 个 |

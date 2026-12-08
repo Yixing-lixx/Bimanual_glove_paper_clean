@@ -167,6 +167,9 @@ class HandTracker:
     handedness continuity restarting at 0, as when a training video was extracted from its first frame.
     detect_off() ends the run for frames captured after it (frames already with the detectors are finished)."""
 
+    emulate_camera = None       # (W, H): a video file played as a camera (O6): resized to W x H, paced in real time,
+                                # frames dropped when the detectors fall behind (DETECT_QUEUE), as from a camera
+
     def __init__(self, log=print, detect=True, band_x_min=None):
         self.log = log
         self.band_x_min = band_x_min                                  # run_file's band (original-image x), None = off
@@ -257,11 +260,16 @@ class HandTracker:
                 self.log(f'[camera] {e}')
             return
         fps_src = C.FPS if is_cam else (cap.get(cv2.CAP_PROP_FPS) or C.FPS)
+        emu = None if is_cam else self.emulate_camera
+        live = is_cam or emu is not None                              # frames dropped when the detectors are behind
+        if emu is not None:
+            first = cv2.resize(first, tuple(emu), interpolation=cv2.INTER_AREA)
+            backend = 'file as camera'
         self.source, self.detectors, self.dropped, self.backend = source, n, 0, backend
         self.wh = (first.shape[1], first.shape[0])
         self.log(f'[camera] {source}: {self.wh[0]}×{self.wh[1]}, {backend}, {n} detector(s)')
 
-        inq = [queue.Queue(maxsize=DETECT_QUEUE if is_cam else 15) for _ in range(n)]
+        inq = [queue.Queue(maxsize=DETECT_QUEUE if live else 15) for _ in range(n)]
         done, cond = {}, threading.Condition()                        # idx -> (time, image, (k, result, band), flag, run)
         with self.det_lock:
             if self.always:                                           # one run from frame 0: k = idx, as before
@@ -349,6 +357,8 @@ class HandTracker:
                     if is_cam:
                         self._fail(f'摄像头 {source} 断开或停止出画面（第 {idx} 帧之后）')
                     break
+                if emu is not None:
+                    bgr = cv2.resize(bgr, tuple(emu), interpolation=cv2.INTER_AREA)
             t = time.perf_counter()
             with self.det_lock:
                 on = self.det_t0 is not None and t >= self.det_t0
@@ -359,7 +369,7 @@ class HandTracker:
                 with cond:
                     done[idx] = (t, bgr, None, 'off', run)
                     cond.notify_all()
-            elif is_cam:
+            elif live:
                 try:
                     inq[k % n].put_nowait((idx, t, bgr, k, run, band))
                 except queue.Full:                                    # detectors behind: frame lost

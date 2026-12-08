@@ -18,7 +18,8 @@
                     no landmarks), detection of both hands, prediction ŷ, command u (empty with
                     predicted = 0: held back before both hands were seen, or skipped because a newer frame was
                     already waiting; the command stayed at the last prediction), stage posterior,
-                    compute time and latency (camera frame -> prediction); detection of the policy's c and a input;
+                    compute time and latency (camera frame -> prediction), detect_ms (camera frame -> landmarks:
+                    the detection threads' queue and MediaPipe; O6); detection of the policy's c and a input;
                     when colours are set, the patch, the wrist estimate (patch + offset) and MediaPipe's a-hand p0
                     (px of the mirrored frame, empty where missing)
     output.csv      per output tick (50 Hz): mode, u, pressure target and command (kPa), mV sent, measured kPa
@@ -36,7 +37,7 @@ from glove_console import config as C
 from glove_console import session as SS
 
 FRAME_COLS = ['frame', 't', 'lost', 'det_L', 'det_R', 'y_hat', 'u_model', 'predicted', 'progress', 'post', 'compute_ms', 'latency_ms',
-              'det_c', 'det_a', 'patch_x', 'patch_y', 'n_colours', 'colour_ms', 'wrist_x', 'wrist_y', 'a_mp_x', 'a_mp_y']
+              'detect_ms', 'det_c', 'det_a', 'patch_x', 'patch_y', 'n_colours', 'colour_ms', 'wrist_x', 'wrist_y', 'a_mp_x', 'a_mp_y']
 OUTPUT_COLS = ['t', 'mode', 'u', 'p_target', 'p_cmd', 'mv', 'p_meas']
 
 

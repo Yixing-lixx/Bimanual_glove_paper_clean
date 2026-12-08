@@ -165,14 +165,14 @@ function renderResult() {
     v.textContent = S && S.state && S.state.busy ? '模型已可用；留一评估进行中…' : '模型已保存，但没有做留一评估（没有 R²）';
   } else if (rep.reliable) {
     v.className = 'big-msg ok';
-    v.textContent = `推荐方法 ${rep.best}：留一 R² ${fmt(rep.best_r2, 3)}（≥ ${rep.threshold}）· 控制页会默认用它`;
+    v.textContent = `留一 R² 最高：${rep.best}（${fmt(rep.best_r2, 3)}，≥ ${rep.threshold}）。评估时用哪个模型按实验方案在控制页选，不按 R² 自动选`;
   } else {
     v.className = 'big-msg bad';
     v.textContent = `模型不可靠：最好的留一 R² 只有 ${fmt(rep.best_r2, 3)}（< ${rep.threshold}）。建议补采、检查 trial（看上面的 y 曲线），或换 a 手腕输入。`;
   }
   const names = Object.keys(r2).sort((a, b) => r2[b] - r2[a]);
   $('r2tab').innerHTML = names.length ? '<tr><th>方法</th><th>留一 R²</th><th></th><th>RMSE</th></tr>' + names.map((n) =>
-    `<tr class="${n === rep.best ? 'best' : ''} ${LEARNED.includes(n) ? '' : 'ref'}"><td>${n}${n === rep.best ? ' · 推荐' : ''}</td>`
+    `<tr class="${n === rep.best ? 'best' : ''} ${LEARNED.includes(n) ? '' : 'ref'}"><td>${n}${n === rep.best ? ' · R² 最高' : ''}</td>`
     + `<td class="bar"><div style="width:${Math.max(0, Math.min(1, r2[n])) * 100}%"></div></td><td>${fmt(r2[n], 3)}</td><td>${fmt(rmse[n], 3)}</td></tr>`).join('') : '';
   const wh = rep.wh || [1, 1];
   const offs = rep.wrist_offsets ? Object.entries(rep.wrist_offsets).map(([s, o]) => `${s}: (${fmt(o[0] * wh[0], 0)}, ${fmt(o[1] * wh[1], 0)}) px`).join('；') : '';
@@ -197,7 +197,7 @@ function fillLoo(loo, best) {
   ts.innerHTML = ''; ms.innerHTML = '';
   if (!loo || !loo.trials.length) { drawLoo(); return; }
   loo.trials.forEach((t, i) => ts.add(new Option(t.tid, String(i))));
-  for (const m of loo.methods) ms.add(new Option(m + (m === best ? '（推荐）' : ''), m));
+  for (const m of loo.methods) ms.add(new Option(m + (m === best ? '（R² 最高）' : ''), m));
   ts.value = [...ts.options].some((o) => o.value === curT) ? curT : '0';
   ms.value = [...ms.options].some((o) => o.value === curM) ? curM : (best || loo.methods[0]);
   drawLoo();

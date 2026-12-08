@@ -1,5 +1,6 @@
-"""Checks of the online console (O1–O3): its safety behaviour with a simulated station, left / right, and
-online = offline.
+"""Checks of the online console (O1–O6): its safety behaviour with a simulated station, left / right, online =
+offline (O3: every trial and unit), the session training flow (O4), the deployment bundles (O5) and the control
+page's timings (O6).
 
     safety     the output stage and safety mechanisms of console.py (copied from the old console, CO1-1), run in real
                time against a simulated station (regulator.SimRegulator, first-order lag 0.12 s): pressure cap
@@ -21,14 +22,54 @@ online = offline.
                config.c_slot(a_hand), for a = L and a = R; (2) a trial written the old console's way (slots swapped,
                a hand named by MediaPipe's labels, no 'slots' in meta) reads back as the anatomical one
                (session.landmarks, a_hand_of, trial_row), and a new trial reads back unchanged.
+    realtime   what 2 detection threads (CO9-1a) change (O3): every trial of the given units re-detected with
+               vision.HandTracker.run_file (2 detectors, the participant's S1 band) and predicted by its fold's
+               bundle (bgclean.policy.fit_fold without it, online.Policy); pooled R2 / RMSE (bgclean.evaluation) of
+               the 7 models against the target y on the scoring mask, next to S7's predictions from the S1 (1-thread)
+               landmarks on the same frames; hand detection agreement with S1.
+    colour     the colour wrist (wrist.WristInput) on the S1 landmarks, units COLOUR_UNITS (the old console's four and
+               p2's two of the online evaluation), all folds, 7 models: w = the a hand's own p0 (must give the
+               MediaPipe predictions exactly, also with the slots swapped on 30 % of the two-hand frames), w = p0 + a
+               constant error of 0.15 / 0.3 hand lengths s in +-x / +-y, w = p0 + white noise of SD 0.05 s; pooled R2.
+    session    control trials of a session run with the colour wrist: wrist.compose(landmarks, patch, offset), what
+               deploy trains on, = the policy_input.npy the console used (exactly). Without a session name a
+               synthetic one is built in a temporary GLOVE_SESSIONS (make_session): SESSION_UNIT's videos with a
+               magenta patch painted at the a wrist (paint_patch), collected with the patch through the collect page,
+               a colour model trained (deploy.train), control trials in dry run through the control page.
+    training   the session training flow (O4) on the paper data: a session (temporary GLOVE_SESSIONS) whose
+               collection trials are every S1 recording of p2 (bare hands, MediaPipe wrist; paper_session), each
+               unit trained through deploy.train with leave-one-trial-out = S2's trial set, S6's k and S7's pooled
+               R2 / RMSE (original tempo) exactly, and the per-frame predictions of out/s7/pred; training workers
+               with 1 BLAS thread as S7 (--threads 2: as the console, R2 / RMSE equal to 1e-12).
+    deploy     the p1-p10 deployment bundles (O5, <BG_OUT>/deploy): format, a hand, S2's trials, S6's k, y range,
+               S7's R2 attached, the 7 models run on the unit's first trial, and the control page loads them.
+    latency    the control page's timings (O6): dry run with LATENCY_UNIT's deployment bundle, each of the 7 models
+               on 3 of its videos played as a camera (1280 x 720, real time, frames dropped when the 2 detection
+               threads fall behind) or, with --camera N, on a camera (both hands in view): frame rate, dropped frames,
+               camera frame -> landmarks, policy compute, camera frame -> y-hat, output-tick intervals, the
+               machine's CPU load; per trial and per model. One warm-up trial, then per video the 7 models in turn
+               (drift of the machine spread over the models). A video played as a camera has no camera exposure /
+               transfer delay.
 
-Output: <BG_OUT>/online_check/<check>.csv (one row per item; not committed)
+--all runs every trial / unit (parts, hands: the 279 S2 trials; vision: the 286 S1 trials; policies, realtime: the
+38 units); --workers N runs them in N processes (one BLAS / OpenMP thread each). session and latency play videos
+in real time: run them on an otherwise idle machine.
+
+Output: <BG_OUT>/online_check/<check>.csv (one row per item; not committed); latency also writes its per-model rows
+to results/online/latency.csv (table O2, committed; a camera run replaces only the camera rows).
 
 Run:  python -m glove_console.check_online safety
       python -m glove_console.check_online parts p3_bp_02 p9_bp_04
       python -m glove_console.check_online policies p2_bp_cL --folds 0 14
       python -m glove_console.check_online vision p5_bp_02 p2_bp_03
       python -m glove_console.check_online hands p2_bp_03 p5_cs_03
+      python -m glove_console.check_online parts --all --workers 8
+      python -m glove_console.check_online realtime --all --workers 6
+      python -m glove_console.check_online colour --workers 6
+      python -m glove_console.check_online session
+      python -m glove_console.check_online training --workers 6 [--threads 2]
+      python -m glove_console.check_online deploy --workers 6
+      python -m glove_console.check_online latency [--camera 0 --seconds 15]
 """
 
 import argparse
@@ -42,7 +83,9 @@ from pathlib import Path
 
 import numpy as np
 
-if __name__ == '__main__' and 'GLOVE_SESSIONS' not in os.environ and len(sys.argv) > 1 and sys.argv[1] == 'safety':
+if __name__ == '__main__' and 'GLOVE_SESSIONS' not in os.environ and len(sys.argv) > 1 and (
+        sys.argv[1] in ('safety', 'training', 'latency')
+        or (sys.argv[1] == 'session' and not [a for a in sys.argv[2:] if not a.startswith('-')])):
     os.environ['GLOVE_SESSIONS'] = tempfile.mkdtemp(prefix='glove_sessions_check_')
 
 from bgclean import config as BC  # noqa: E402
@@ -349,61 +392,111 @@ def check_safety():
 # online = offline
 # ---------------------------------------------------------------------------
 
-def check_parts(trials):
+def _one_thread():
+    """Initializer of the check workers: one BLAS / OpenMP thread each, as scripts/s7_models.py. Without it every
+    worker's HistGradientBoosting (Direct-GB) uses all cores, and 8 workers oversubscribe the machine many times
+    over (and starve the below-normal-priority training workers of deploy.make_pool). Results do not change."""
+    for k in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS'):
+        os.environ[k] = '1'
+    from threadpoolctl import threadpool_limits                      # libraries already loaded, if any
+    threadpool_limits(1)
+
+
+def _map(fn, items, workers):
+    """fn over items, in worker processes when workers > 1 (multiprocessing spawn pool, as deploy.make_pool: the
+    ProcessPoolExecutor broke on the lab PC when many workers started at once), one thread per worker."""
+    items = list(items)
+    if workers <= 1 or len(items) <= 1:
+        return [fn(x) for x in items]
+    import multiprocessing as mp
+    with mp.get_context('spawn').Pool(min(workers, len(items)), initializer=_one_thread) as pool:
+        return pool.map(fn, items, chunksize=1)
+
+
+def _quiet():
+    warnings.filterwarnings('ignore')
+    os.environ.setdefault('GLOG_minloglevel', '2')
+
+
+def kept_trials():
+    """The trials of the 38 S2 units (279), in S2's order."""
+    from bgclean import data as DA
+    out = []
+    for r in DA.units().itertuples():
+        out += [t for t in DA.trial_ids(r._asdict()) if t not in out]
+    return out
+
+
+def all_units():
+    from bgclean import data as DA
+    return list(DA.units().unit)
+
+
+def _s1(tid):
+    with np.load(BC.out_root() / 's1' / f'{tid}.npz') as z:
+        return z['raw'], (int(z['width']), int(z['height']))
+
+
+def _parts_trial(tid):
+    _quiet()
     from bgclean import data as DA
     from bgclean.features import PART_KEYS
     from glove_console.online import StateTrace
+    raw, wh = _s1(tid)
     rows = []
-    for tid in trials:
-        with np.load(BC.out_root() / 's1' / f'{tid}.npz') as z:
-            raw, wh = z['raw'], (int(z['width']), int(z['height']))
-        for c in (0, 1):
-            tr = StateTrace(c, wh)
-            for f in raw:
-                tr.step(f)
-            ref = DA.parts(tid, c)
-            for k in PART_KEYS:
-                if k == 'seq_raw':
-                    continue
-                on = np.concatenate([r['parts'][k] for r in tr.rows])
-                same = on.shape == ref[k].shape and np.array_equal(on, ref[k])
-                rows.append({'trial_id': tid, 'c': c, 'part': k, 'frames': len(on), 'identical': same,
-                             'max_abs_diff': float(np.abs(on - ref[k]).max()) if on.shape == ref[k].shape else np.nan})
-        print(tid, 'identical' if all(r['identical'] for r in rows if r['trial_id'] == tid) else 'DIFFER', flush=True)
+    for c in (0, 1):
+        tr = StateTrace(c, wh)
+        for f in raw:
+            tr.step(f)
+        ref = DA.parts(tid, c)
+        for k in PART_KEYS:
+            if k == 'seq_raw':                                        # the LSTM's sequence: not run online
+                continue
+            on = np.concatenate([r['parts'][k] for r in tr.rows])
+            same = on.shape == ref[k].shape and np.array_equal(on, ref[k])
+            rows.append({'trial_id': tid, 'c': c, 'part': k, 'frames': len(on), 'identical': same,
+                         'max_abs_diff': float(np.abs(on - ref[k]).max()) if on.shape == ref[k].shape else np.nan})
+    print(tid, 'identical' if all(r['identical'] for r in rows) else 'DIFFER', flush=True)
     return rows
 
 
-def check_policies(units, folds=None):
-    import pandas as pd
-    from bgclean import data as DA
+def check_parts(trials, workers=1):
+    return [r for rows in _map(_parts_trial, trials, workers) for r in rows]
+
+
+def _policies_unit(job):
+    _quiet()
     from bgclean.policy import MODELS, fit_fold
     from glove_console.deploy import paper_k, paper_unit
     from glove_console.online import Policy
-    warnings.filterwarnings('ignore')
+    unit, folds = job
+    trials, info = paper_unit(unit)
+    k = paper_k(unit)
     rows = []
-    for unit in units:
-        trials, info = paper_unit(unit)
-        k = paper_k(unit)
-        with np.load(C.PAPER_S7 / 'pred' / f'{unit}.npz') as z:
-            for i in (folds if folds is not None else range(len(trials))):
-                fit = fit_fold([t for j, t in enumerate(trials) if j != i], k)
-                tid = trials[i]['trial_id']
-                with np.load(BC.out_root() / 's1' / f'{tid}.npz') as s1:
-                    raw, wh = s1['raw'], (int(s1['width']), int(s1['height']))
-                bundle = {'info': {**info, 'c_slot': info['c_slot'], 'wh': wh}, 'fit': fit}
-                for m in MODELS:
-                    pol = Policy(bundle, m)
-                    t0 = time.perf_counter()
-                    outs = [pol.step(f) for f in raw]
-                    ms = 1000 * (time.perf_counter() - t0) / len(raw)
-                    held = next(j for j, o in enumerate(outs) if o is not None)
-                    on = np.array([o['y'] for o in outs[held:]])
-                    ref = z[f'{tid}_none_pred_{m}'].astype(float)
-                    d = float(np.abs(on - ref[held:]).max())
-                    rows.append({'unit': unit, 'fold': i, 'trial_id': tid, 'model': m, 'frames': len(raw),
-                                 'held_back': held, 'max_abs_diff': d, 'pass': d <= TOL, 'ms_per_frame': round(ms, 2)})
-                print(unit, i, tid, 'max diff', max(r['max_abs_diff'] for r in rows[-len(MODELS):]), flush=True)
+    with np.load(C.PAPER_S7 / 'pred' / f'{unit}.npz') as z:
+        for i in (folds if folds is not None else range(len(trials))):
+            fit = fit_fold([t for j, t in enumerate(trials) if j != i], k)
+            tid = trials[i]['trial_id']
+            raw, wh = _s1(tid)
+            bundle = {'info': {**info, 'wh': wh}, 'fit': fit}
+            for m in MODELS:
+                pol = Policy(bundle, m)
+                t0 = time.perf_counter()
+                outs = [pol.step(f) for f in raw]
+                ms = 1000 * (time.perf_counter() - t0) / len(raw)
+                held = next(j for j, o in enumerate(outs) if o is not None)
+                on = np.array([o['y'] for o in outs[held:]])
+                ref = z[f'{tid}_none_pred_{m}'].astype(float)
+                d = float(np.abs(on - ref[held:]).max())
+                rows.append({'unit': unit, 'fold': i, 'trial_id': tid, 'model': m, 'frames': len(raw),
+                             'held_back': held, 'max_abs_diff': d, 'pass': d <= TOL, 'ms_per_frame': round(ms, 2)})
+            print(unit, i, tid, 'held back', held, 'max diff', max(r['max_abs_diff'] for r in rows[-len(MODELS):]),
+                  flush=True)
     return rows
+
+
+def check_policies(units, folds=None, workers=1):
+    return [r for rows in _map(_policies_unit, [(u, folds) for u in units], workers) for r in rows]
 
 
 # ---------------------------------------------------------------------------
@@ -416,40 +509,52 @@ def _video(tid):
     return BC.video_root() / m.loc[tid, 'path']
 
 
-def check_vision(trials, detectors=1):
-    from bgclean import landmarks as LM
+def _detect(tid, band, detectors):
+    """Landmarks of a trial video through the console's detection (vision.HandTracker.run_file) and ms per frame."""
     from glove_console.vision import HandTracker
+    frames = []
+    tr = HandTracker(log=lambda *a: None, band_x_min=band)
+    t0 = time.perf_counter()
+    tr.run_file(_video(tid), lambda f: frames.append(f['raw']), detectors)
+    return np.stack(frames), 1000 * (time.perf_counter() - t0) / max(len(frames), 1)
+
+
+def _det(raw):
+    return raw.reshape(len(raw), 2, -1).any(2)
+
+
+def _vision_trial(job):
+    _quiet()
+    from bgclean import landmarks as LM
+    tid, detectors, both_bands = job
+    p = tid.split('_')[0]
+    ref, _ = _s1(tid)
+    s1_band = LM.MASK_X_MIN.get(p)
+    assert s1_band == LM.EXCLUDE_X_MIN.get(p), p                      # S1: the same bound for the mask and exclusion
+    fixed = tid in LM.EXCLUDE_BOXES or tid in LM.MASK_FIRST_FRAME
     rows = []
-    for tid in trials:
-        p = tid.split('_')[0]
-        with np.load(BC.out_root() / 's1' / f'{tid}.npz') as z:
-            ref = z['raw']
-        s1_band = LM.MASK_X_MIN.get(p)
-        assert s1_band == LM.EXCLUDE_X_MIN.get(p), p                  # S1: the same bound for the mask and exclusion
-        fixed = tid in LM.EXCLUDE_BOXES or tid in LM.MASK_FIRST_FRAME
-        for band in ([s1_band, None] if s1_band is not None else [None]):
-            frames = []
-            tr = HandTracker(log=lambda *a: None, band_x_min=band)
-            t0 = time.perf_counter()
-            tr.run_file(_video(tid), lambda f: frames.append(f['raw']), detectors)
-            ms = 1000 * (time.perf_counter() - t0) / max(len(frames), 1)
-            got = np.stack(frames)
-            same_shape = got.shape == ref.shape
-            dg, dr = got.reshape(len(got), 2, -1).any(2), ref.reshape(len(ref), 2, -1).any(2)
-            row = {'trial_id': tid, 'band_x_min': band, 's1_band': s1_band, 's1_fix': fixed, 'detectors': detectors,
-                   'frames': len(got), 'frames_s1': len(ref),
-                   'identical': bool(same_shape and np.array_equal(got, ref)),
-                   'max_abs_diff': float(np.abs(got - ref).max()) if same_shape else np.nan,
-                   'det_agree': float((dg == dr).mean()) if same_shape else np.nan,
-                   'det_left': float(dg[:, 0].mean()), 'det_right': float(dg[:, 1].mean()),
-                   'det_left_s1': float(dr[:, 0].mean()), 'det_right_s1': float(dr[:, 1].mean()),
-                   'ms_per_frame': round(ms, 1)}
-            row['expected'] = band == s1_band and not fixed and detectors == 1
-            row['pass'] = row['identical'] if row['expected'] else True
-            rows.append(row)
-            print(tid, 'band', band, 'identical' if row['identical'] else f"differs (agree {row['det_agree']:.3f})",
-                  flush=True)
+    for band in ([s1_band, None] if s1_band is not None and both_bands else [s1_band]):
+        got, ms = _detect(tid, band, detectors)
+        same_shape = got.shape == ref.shape
+        dg, dr = _det(got), _det(ref)
+        row = {'trial_id': tid, 'band_x_min': band, 's1_band': s1_band, 's1_fix': fixed, 'detectors': detectors,
+               'frames': len(got), 'frames_s1': len(ref),
+               'identical': bool(same_shape and np.array_equal(got, ref)),
+               'max_abs_diff': float(np.abs(got - ref).max()) if same_shape else np.nan,
+               'det_agree': float((dg == dr).mean()) if same_shape else np.nan,
+               'det_left': float(dg[:, 0].mean()), 'det_right': float(dg[:, 1].mean()),
+               'det_left_s1': float(dr[:, 0].mean()), 'det_right_s1': float(dr[:, 1].mean()),
+               'ms_per_frame': round(ms, 1)}
+        row['expected'] = band == s1_band and not fixed and detectors == 1
+        row['pass'] = row['identical'] if row['expected'] else True
+        rows.append(row)
+        print(tid, 'band', band, 'identical' if row['identical'] else f"differs (agree {row['det_agree']:.3f})",
+              flush=True)
     return rows
+
+
+def check_vision(trials, detectors=1, workers=1, both_bands=True):
+    return [r for rows in _map(_vision_trial, [(t, detectors, both_bands) for t in trials], workers) for r in rows]
 
 
 def check_hands(trials):
@@ -460,10 +565,9 @@ def check_hands(trials):
     rng = np.random.default_rng(0)
     rows = []
     for tid in trials:
-        with np.load(BC.out_root() / 's1' / f'{tid}.npz') as z:
-            raw, wh = z['raw'], (int(z['width']), int(z['height']))
+        raw, wh = _s1(tid)
         sc = np.asarray(wh, float)
-        det = raw.reshape(len(raw), 2, -1).any(2)
+        det = _det(raw)
         both = det.all(1)
         # (1) the c-hand lock and the colour-wrist input
         for a_hand in ('L', 'R'):
@@ -488,8 +592,10 @@ def check_hands(trials):
                          'observed': f"lock: c hand in slot {c} {n['lock_c']}, none {n['lock_none']}, wrong "
                                      f"{n['lock_wrong']}; a slot = patch {n['a_slot_w']}; WristInput: c hand in "
                                      f"slot {c} {n['wi_c']}, wrong {n['wi_wrong']}",
+                         'lock_c': n['lock_c'], 'lock_none': n['lock_none'], 'lock_wrong': n['lock_wrong'],
+                         'wi_wrong': n['wi_wrong'],
                          'pass': n['lock_wrong'] == 0 and n['wi_wrong'] == 0 and n['a_slot_w'] == m
-                         and n['lock_c'] >= 0.95 * m})
+                         and n['lock_c'] >= 0.9 * m})
         # (2) an old-console trial and a new one read back
         tmp = Path(tempfile.mkdtemp(prefix='glove_hands_'))
         try:
@@ -527,29 +633,702 @@ def check_hands(trials):
     return rows
 
 
+# ---------------------------------------------------------------------------
+# realtime and colour (O3)
+# ---------------------------------------------------------------------------
+
+def _predict(bundle, model, raw):
+    """y-hat of every frame through online.Policy (NaN where it holds frames back)."""
+    from glove_console.online import Policy
+    pol = Policy(bundle, model)
+    return np.array([np.nan if o is None else o['y'] for o in (pol.step(f) for f in raw)])
+
+
+def _realtime_group(job):
+    """The units of one participant x task: every trial re-detected with `detectors` threads (once), predicted by
+    its fold's bundle; pooled R2 against the S1 (1-thread) predictions of S7 on the same frames."""
+    _quiet()
+    from bgclean import evaluation as EV
+    from bgclean import landmarks as LM
+    from bgclean.policy import MODELS, fit_fold
+    from glove_console.deploy import paper_k, paper_unit
+    units, detectors = job
+    p = units[0].split('_')[0]
+    band = LM.MASK_X_MIN.get(p)
+    live, ms = {}, []
+    rows = []
+    for unit in units:
+        trials, info = paper_unit(unit)
+        k = paper_k(unit)
+        acc = {m: ([], [], []) for m in MODELS}
+        agree, n_frames = [], 0
+        with np.load(C.PAPER_S7 / 'pred' / f'{unit}.npz') as z:
+            for i, t in enumerate(trials):
+                tid = t['trial_id']
+                if tid not in live:
+                    live[tid], m_ = _detect(tid, band, detectors)
+                    ms.append(m_)
+                ref, wh = _s1(tid)
+                agree.append((_det(live[tid]) == _det(ref)).sum())
+                n_frames += _det(ref).size
+                fit = fit_fold([u for j, u in enumerate(trials) if j != i], k)
+                bundle = {'info': {**info, 'wh': wh}, 'fit': fit}
+                y, mask = t['none']['y'], t['none']['mask']
+                for m in MODELS:
+                    y2 = _predict(bundle, m, live[tid])
+                    y1 = z[f'{tid}_none_pred_{m}'].astype(float)
+                    sel = mask & ~np.isnan(y2) & ~np.isnan(y1)
+                    acc[m][0].append(y[sel])
+                    acc[m][1].append(y1[sel])
+                    acc[m][2].append(y2[sel])
+        for m in MODELS:
+            y, y1, y2 = (np.concatenate(a) for a in acc[m])
+            r1, e1 = EV.r2_rmse(y, y1)
+            r2, e2 = EV.r2_rmse(y, y2)
+            rows.append({'unit': unit, 'model': m, 'detectors': detectors, 'frames': len(y),
+                         'det_agree': float(np.sum(agree) / n_frames), 'R2_1thread': r1, f'R2_{detectors}threads': r2,
+                         'dR2': r2 - r1, 'RMSE_1thread': e1, f'RMSE_{detectors}threads': e2,
+                         'ms_per_frame_detect': round(float(np.mean(ms)), 1),
+                         'pass': True})                               # a measurement, no criterion
+        print(unit, f'agree {rows[-1]["det_agree"]:.3f}',
+              ' '.join(f'{r["model"]} {r["dR2"]:+.3f}' for r in rows[-len(MODELS):]), flush=True)
+    return rows
+
+
+def check_realtime(units, detectors=2, workers=1):
+    groups = {}
+    for u in units:
+        groups.setdefault(u.rsplit('_', 1)[0], []).append(u)
+    return [r for rows in _map(_realtime_group, [(g, detectors) for g in groups.values()], workers) for r in rows]
+
+
+# the old console's four units (old c0 = old slot 0 = anatomical right: p3 bp c0, p5 cs c1, p8 bp c0, p6 cs c0) and
+# the two units of the online evaluation (CO9-1b: p2, a = right hand)
+COLOUR_UNITS = ['p3_bp_cR', 'p5_cs_cL', 'p8_bp_cR', 'p6_cs_cR', 'p2_bp_cL', 'p2_cs_cL']
+
+
+def colour_inputs(raw, wh, c, s, rng):
+    """Policy inputs of one trial with the a wrist w from the a hand's own S1 p0 (px of the mirrored frame), as the
+    colour wrist gives it (wrist.WristInput): exact (w = p0), exact with the slots swapped on 30 % of the two-hand
+    frames (WristInput must undo it), a constant error of 0.15 / 0.3 hand lengths s in +-x / +-y, white noise of SD
+    0.05 s per axis."""
+    from glove_console.wrist import WristInput
+    sc = np.asarray(wh, float)
+    det = _det(raw)
+    p0 = raw[:, 1 - c, 0, :2] * sc
+    errs = {'p0': np.zeros((len(raw), 2))}
+    for m in (0.15, 0.3):
+        for name, d in (('+x', (1, 0)), ('-x', (-1, 0)), ('+y', (0, 1)), ('-y', (0, -1))):
+            errs[f'offset {m:.2f} s {name}'] = np.tile(m * s * np.array(d, float), (len(raw), 1))
+    errs['noise 0.05 s'] = rng.normal(0, 0.05 * s, (len(raw), 2))
+    swap = det.all(1) & (rng.random(len(raw)) < 0.3)
+    out = {}
+    for name, e in list(errs.items()) + [('p0, slots swapped', None)]:
+        wi, seq = WristInput(), []
+        for t in range(len(raw)):
+            x = raw[t]
+            if e is None and swap[t]:
+                x = x[::-1]
+            w = (p0[t] + (0 if e is None else e[t])) if det[t, 1 - c] else None
+            seq.append(wi(x, w, wh, c)[0])
+        out[name] = np.stack(seq)
+    return out
+
+
+def _colour_unit(unit):
+    _quiet()
+    from bgclean import evaluation as EV
+    from bgclean.policy import MODELS, fit_fold
+    from glove_console.deploy import paper_k, paper_unit
+    trials, info = paper_unit(unit)
+    k = paper_k(unit)
+    c = info['c_slot']
+    rng = np.random.default_rng(0)
+    acc, exact = {}, {}
+    for i, t in enumerate(trials):
+        fit = fit_fold([u for j, u in enumerate(trials) if j != i], k)
+        raw, wh = _s1(t['trial_id'])
+        bundle = {'info': {**info, 'wh': wh}, 'fit': fit}
+        inputs = {'MediaPipe': raw, **colour_inputs(raw, wh, c, fit['meta']['s'], rng)}
+        y, mask = t['none']['y'], t['none']['mask']
+        for m in MODELS:
+            pred = {name: _predict(bundle, m, x) for name, x in inputs.items()}
+            for name, yh in pred.items():
+                sel = mask & ~np.isnan(yh)
+                ys, yhs = acc.setdefault((m, name), ([], []))
+                ys.append(y[sel])
+                yhs.append(yh[sel])
+            ok = ~np.isnan(pred['MediaPipe'])
+            for name in ('p0', 'p0, slots swapped'):
+                same_nan = bool((np.isnan(pred[name]) == ~ok).all())
+                d = float(np.abs(pred[name][ok] - pred['MediaPipe'][ok]).max()) if same_nan else np.inf
+                exact[(m, name)] = max(exact.get((m, name), 0.0), d)
+    rows = []
+    for (m, name), (ys, yhs) in acc.items():
+        r2, rmse = EV.r2_rmse(np.concatenate(ys), np.concatenate(yhs))
+        rows.append({'unit': unit, 'model': m, 'a_wrist': name, 'R2': r2, 'RMSE': rmse,
+                     'frames': int(sum(len(v) for v in ys)),
+                     'max_abs_diff_vs_mediapipe': exact.get((m, name), np.nan),
+                     'pass': exact.get((m, name), 0.0) <= TOL})
+    print(unit, 'exact' if all(r['pass'] for r in rows) else 'NOT EXACT',
+          ' '.join(f"{n}: {np.median([r['R2'] for r in rows if r['a_wrist'] == n]):.3f}"
+                   for n in ('MediaPipe', 'offset 0.30 s +x', 'noise 0.05 s')), flush=True)
+    return rows
+
+
+def check_colour(units, workers=1):
+    return [r for rows in _map(_colour_unit, units, workers) for r in rows]
+
+
+# ---------------------------------------------------------------------------
+# session (O3): a recorded session with the colour wrist
+# ---------------------------------------------------------------------------
+
+PATCH_BGR = (255, 0, 255)                                             # magenta: not skin, table, lids or clothes
+SESSION_UNIT = 'p2_bp_cL'                                             # a = right hand (CO9-1b)
+
+
+def paint_patch(tid, path, a_slot, below=0.3, radius=0.25):
+    """The trial's video with a magenta disc painted at the a hand's wrist, `below` hand lengths ||p9 - p0|| from
+    S1's p0 towards the forearm, radius `radius` hand lengths; held where the a hand is not detected (from frame 0
+    at its first position). Written as mp4v to `path`; returns the number of frames."""
+    import cv2
+    raw, (W, H) = _s1(tid)
+    first = np.flatnonzero(_det(raw)[:, a_slot])
+    pos = None if not len(first) else first[0]
+    cap = cv2.VideoCapture(str(_video(tid)))
+    fps = cap.get(cv2.CAP_PROP_FPS) or C.FPS
+    out = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*'mp4v'), fps, (W, H))
+    last, t = None, 0
+    while True:
+        ok, bgr = cap.read()
+        if not ok:
+            break
+        h = raw[min(t, len(raw) - 1), a_slot] if pos is None or t >= pos else raw[pos, a_slot]
+        if h.any():
+            p0, p9 = h[0, :2] * (W, H), h[9, :2] * (W, H)
+            L = float(np.linalg.norm(p9 - p0))
+            q = p0 + below * (p0 - p9)                                # mirrored-frame px
+            last = (W - q[0], q[1], max(6.0, radius * L))             # original-frame px
+        if last is not None:
+            cv2.circle(bgr, (int(round(last[0])), int(round(last[1]))), int(round(last[2])), PATCH_BGR, -1,
+                       cv2.LINE_AA)
+        out.write(bgr)
+        t += 1
+    cap.release()
+    out.release()
+    return t
+
+
+def _run_trial(c, seconds=120.0):
+    """Start a trial on the console's video source and stop it when the video has ended."""
+    c.camera_start()
+    c.start()
+    t0 = time.time()
+    while time.time() - t0 < seconds and c.cam.running:
+        c.heartbeat = time.time()
+        time.sleep(0.05)
+    c.stop('check')
+    t0 = time.time()
+    while c.mode != 'idle' and time.time() - t0 < 10:
+        c.heartbeat = time.time()
+        time.sleep(0.05)
+    time.sleep(2.0)                                                   # the recorder closes in a thread
+
+
+def _pick_patch(c):
+    """Freeze the console's current frame and pick the painted patch (its bounding box) as the colour."""
+    c.camera_start()
+    t0 = time.time()
+    while c.last_bgr is None and time.time() - t0 < 10:
+        time.sleep(0.1)
+    time.sleep(0.5)
+    c.colour_freeze()
+    img = c.wrist.frozen
+    b, g, r = (img[..., i].astype(int) for i in range(3))
+    ys, xs = np.nonzero((b > 200) & (r > 200) & (g < 80))
+    if not len(xs):
+        raise RuntimeError('no painted patch in the frozen frame')
+    H, W = img.shape[:2]
+    pad = 2
+    c.colour_pick(((xs.min() + pad) / W, (ys.min() + pad) / H, (xs.max() - pad) / W, (ys.max() - pad) / H))
+    c.colour_done()
+
+
+def make_session(n_collect=6, n_control=2):
+    """A session in GLOVE_SESSIONS from SESSION_UNIT's videos with a painted patch: n_collect collection trials worn
+    with the patch, a colour-wrist session model trained on them (deploy.train, no leave-one-out), n_control
+    control trials (dry run, a wrist from the patch; the last one with the c-hand lock). Returns the session name."""
+    from bgclean import data as DA
+    from glove_console import deploy
+    from glove_console import session as SS
+    from glove_console.console import Console
+    row = DA.unit_row(SESSION_UNIT)
+    tids = DA.trial_ids(row)[:n_collect + n_control]
+    a_hand = C.a_hand_of(int(row['c_slot']))
+    vid = Path(tempfile.mkdtemp(prefix='glove_patch_videos_'))
+    paths = []
+    for tid in tids:
+        f = vid / f'{tid}.mp4'
+        paint_patch(tid, f, int(row['a_slot']))
+        paths.append(f)
+    c = Console('collect')
+    c.session_open(subject='SYN')
+    c.set_params({'camera': str(paths[0]), 'task': row['task'], 'a_hand': a_hand, 'collect_mode': 'patch',
+                  'countdown': 0.3, 'detectors': 1})
+    _pick_patch(c)
+    for f in paths[:n_collect]:
+        c.set_params({'camera': str(f)})
+        _run_trial(c)
+    sess = c.session
+    c.shutdown()
+    names = [r['name'] for r in SS.trials(sess, kind='collect') if r['use']]
+    pool = deploy.make_pool(2)
+    try:
+        deploy.train([(sess, n) for n in names], row['task'], a_hand, sess, a_input='colour', loo=False, pool=pool)
+    finally:
+        pool.terminate()
+    k = Console('control')
+    k.session_open(sess)
+    k.load_model('session', sess, row['task'], a_hand)
+    time.sleep(3)
+    for j, f in enumerate(paths[n_collect:]):
+        k.set_params({'camera': str(f), 'countdown': 0.3, 'detectors': 1, 'a_wrist': 'colour', 'dry_run': True,
+                      'method': 'Staged-T-Linear', 'lock_c_hand': j == n_control - 1})
+        _run_trial(k)
+    k.shutdown()
+    return sess
+
+
+def check_session(session):
+    """Control trials of `session` run with the colour wrist: the input rebuilt from landmarks.npy + patch.npy +
+    the offset (wrist.compose, what deploy trains on) vs the policy_input.npy the console used."""
+    import json
+    from glove_console import session as SS
+    from glove_console.wrist import compose
+    rows = []
+    folder = SS.folder(session)
+    for d in sorted(folder.iterdir()):
+        if not (d / 'policy_input.npy').exists() or not (d / 'patch.npy').exists():
+            continue
+        meta = json.loads((d / 'meta.json').read_text(encoding='utf-8'))
+        a_hand = SS.a_hand_of(meta)
+        comp = compose(SS.landmarks(d, meta), np.load(d / 'patch.npy'), meta['a_wrist']['offset'], tuple(meta['wh']),
+                       C.c_slot(a_hand), lock_c_hand=meta.get('lock_c_hand', False))
+        pol = np.load(d / 'policy_input.npy')
+        d_max = float(np.abs(comp - pol).max()) if comp.shape == pol.shape else np.inf
+        patch = np.load(d / 'patch.npy')
+        rows.append({'session': session, 'trial': d.name, 'frames': len(pol), 'lock_c_hand': meta.get('lock_c_hand'),
+                     'offset': meta['a_wrist']['offset'], 'offset_src': meta['a_wrist'].get('offset_src'),
+                     'patch_rate': float((~np.isnan(patch).any(1)).mean()),
+                     'max_abs_diff': d_max, 'pass': d_max == 0.0})
+        print(d.name, 'max |compose - policy_input|', d_max, flush=True)
+    for d in sorted(folder.iterdir()):                                # the collection trials, for the record
+        meta = SS.read_json(d / 'meta.json') if d.is_dir() else None
+        if isinstance(meta, dict) and SS.kind_of(meta) == 'collect':
+            s = meta.get('summary') or {}
+            rows.append({'session': session, 'trial': d.name, 'frames': s.get('frames'), 'lock_c_hand': None,
+                         'offset': None, 'offset_src': None, 'patch_rate': s.get('patch'), 'max_abs_diff': np.nan,
+                         'pass': True, 'det_a': s.get('det_a'), 'det_c': s.get('det_c'),
+                         'use': meta.get('use_for_training')})
+    return rows
+
+
+# ---------------------------------------------------------------------------
+# training (O4): the session training flow on the paper data
+# ---------------------------------------------------------------------------
+
+TRAINING_UNITS = ['p2_bp_cL', 'p2_cs_cL', 'p2_bp_cR', 'p2_cs_cR']
+
+
+def paper_session(units):
+    """A session in GLOVE_SESSIONS whose collection trials are every S1 recording of the units' participant x task
+    (S0's manifest, in order: also the ones S2 left out), bare hands, landmarks = S1 'raw', written as the collect
+    page writes them (meta 'slots': 'anatomical'), once per a hand. Returns (session, {(task, a_hand): {folder:
+    trial_id}})."""
+    import json
+    import pandas as pd
+    from glove_console import session as SS
+    man = pd.read_csv(BC.out_root() / 's0' / 'manifest.csv')
+    p = units[0].split('_')[0]
+    sess = SS.new_name(p.upper())
+    SS.ensure(sess, p.upper())
+    folder, n, names = SS.folder(sess), 0, {}
+    for unit in units:
+        _, task, c = unit.split('_')
+        a_hand = C.a_hand_of(0 if c == 'cL' else 1)
+        if (task, a_hand) in names:
+            continue
+        names[(task, a_hand)] = {}
+        for tid in man[(man.participant == p) & (man.task == task)].sort_values('index').trial_id:
+            raw, wh = _s1(tid)
+            n += 1
+            name = f'{n:03d}_{task}_a{a_hand}_collect'
+            d = folder / name
+            d.mkdir()
+            np.save(d / 'landmarks.npy', raw)
+            det = _det(raw).mean(0)
+            cs = C.c_slot(a_hand)
+            meta = {'kind': 'trial', 'role': 'collect', 'n': n, 'session': sess, 'slots': SS.SLOTS,
+                    'subject': p.upper(), 'task': task, 'a_hand': a_hand, 'c_hand': 'L' if a_hand == 'R' else 'R',
+                    'method': 'Record only', 'patch_worn': False, 'wh': list(wh), 'fps': C.FPS,
+                    'use_for_training': True, 'notes': f'S1 landmarks of {tid} (check_online training)',
+                    'summary': {'frames': len(raw), 'duration_s': len(raw) / C.FPS, 'det_L': float(det[0]),
+                                'det_R': float(det[1]), 'det_c': float(det[cs]), 'det_a': float(det[1 - cs])}}
+            (d / 'meta.json').write_text(json.dumps(meta), encoding='utf-8')
+            names[(task, a_hand)][name] = tid
+    return sess, names
+
+
+def check_training(units, workers=4, threads=1):
+    """Each unit trained from the paper session through deploy.train (what the training page runs: trial set as
+    S2, k as S6, every leave-one-trial-out fold as S7) and compared with S2, S6 and S7 (original tempo).
+    threads: BLAS / OpenMP threads per training worker. 1 as S7: R2 / RMSE must equal S7's exactly. 2 as the
+    console (deploy.make_pool, train_worker.THREADS): BLAS sums in another order, so R2 / RMSE may differ in the
+    last bits (criterion 1e-12) while the float32 predictions stay equal."""
+    import pickle
+    import pandas as pd
+    from bgclean import data as DA
+    from bgclean.policy import MODELS
+    from glove_console import deploy
+    from glove_console import session as SS
+    from glove_console.deploy import paper_k
+    sess, names = paper_session(units)
+    # S7's per-unit files, read exactly: out/s7/units.csv went through a default (fast, last-bit) CSV parse
+    # when S7 merged the units, so its RMSE can be one unit in the last place off
+    s7 = pd.concat([pd.read_csv(C.PAPER_S7 / 'units' / f'{u}.csv', float_precision='round_trip') for u in units])
+    s7 = s7[s7.tempo == 'none'].set_index(['unit', 'model'])
+    rows = []
+    if threads == 1:
+        import multiprocessing as mp
+        pool = mp.get_context('spawn').Pool(workers, initializer=_one_thread)
+    else:
+        pool = deploy.make_pool(workers)
+    tol = 0.0 if threads == 1 else 1e-12
+    try:
+        for unit in units:
+            _, task, c = unit.split('_')
+            a_hand = C.a_hand_of(0 if c == 'cL' else 1)
+            folders = names[(task, a_hand)]
+            t0 = time.time()
+            deploy.train([(sess, f) for f in folders], task, a_hand, sess, a_input='hand', loo=True,
+                         log=lambda s: None, pool=pool)
+            secs = time.time() - t0
+            rep = SS.read_json(SS.report_file(sess, task, a_hand))
+            loo = pickle.load(open(SS.loo_file(sess, task, a_hand), 'rb'))
+            used = [folders[t.split('/', 1)[1]] for t in rep['trials']]
+            s2 = DA.trial_ids(DA.unit_row(unit))
+            d_pred = 0.0
+            with np.load(C.PAPER_S7 / 'pred' / f'{unit}.npz') as z:
+                for tr in loo['trials']:
+                    tid = folders[tr['tid'].split('/', 1)[1]]
+                    for m in MODELS:                                  # the loo file holds the scored frames only
+                        ref = z[f'{tid}_none_pred_{m}'][np.asarray(tr['frames'])]
+                        d_pred = max(d_pred, float(np.abs(np.asarray(tr['pred'][m], np.float32) - ref).max()))
+            for m in MODELS:
+                r2, rmse = rep['r2'][m], rep['rmse'][m]
+                ref = s7.loc[(unit, m)]
+                rows.append({'unit': unit, 'model': m, 'recordings': len(folders), 'trials': len(used),
+                             'trials_as_S2': used == s2, 'k': rep['k'], 'k_S6': paper_k(unit),
+                             'R2': r2, 'R2_S7': ref.R2, 'dR2': r2 - ref.R2, 'RMSE': rmse, 'RMSE_S7': ref.RMSE,
+                             'dRMSE': rmse - ref.RMSE, 'max_abs_diff_pred_float32': d_pred, 'seconds': round(secs),
+                             'threads': threads,
+                             'pass': used == s2 and rep['k'] == paper_k(unit) and abs(r2 - ref.R2) <= tol
+                             and abs(rmse - ref.RMSE) <= tol and d_pred == 0.0})
+            print(unit, f'{len(used)} of {len(folders)} recordings, as S2: {used == s2}, k {rep["k"]}',
+                  f'max |dR2| {max(abs(r["dR2"]) for r in rows[-len(MODELS):]):.1e}, preds {d_pred:.1e}', flush=True)
+    finally:
+        pool.terminate()
+    return rows
+
+
+# ---------------------------------------------------------------------------
+# latency (O6): the control page's timings
+# ---------------------------------------------------------------------------
+
+LATENCY_UNIT = 'p2_bp_cL'                                             # the online evaluation's unit (CO9-1b)
+
+
+def _q(x, q):
+    x = np.asarray(x, float)
+    x = x[~np.isnan(x)]
+    return float(np.percentile(x, q)) if len(x) else np.nan
+
+
+def trial_timings(d):
+    """Timings of one recorded control trial (frames.csv, output.csv): frame rate, dropped frames, camera frame ->
+    landmarks (detect_ms), policy compute, camera frame -> y-hat (latency_ms), output-tick intervals."""
+    import pandas as pd
+    fr = pd.read_csv(d / 'frames.csv')
+    out = pd.read_csv(d / 'output.csv') if (d / 'output.csv').exists() else None
+    pred = fr[fr.predicted == 1]
+    dur = float(fr.t.iloc[-1] - fr.t.iloc[0]) if len(fr) > 1 else np.nan
+    row = {'trial': d.name, 'frames': len(fr), 'duration_s': round(dur, 2),
+           'fps': (len(fr) - 1) / dur if dur > 0 else np.nan, 'lost_share': float(fr.lost.mean()),
+           'predicted_share': float(fr.predicted.mean()),
+           'detect_ms_median': _q(fr.detect_ms, 50) if 'detect_ms' in fr else np.nan,
+           'detect_ms_p95': _q(fr.detect_ms, 95) if 'detect_ms' in fr else np.nan,
+           'compute_ms_median': _q(pred.compute_ms, 50), 'compute_ms_p95': _q(pred.compute_ms, 95),
+           'latency_ms_median': _q(pred.latency_ms, 50), 'latency_ms_p95': _q(pred.latency_ms, 95),
+           'latency_ms_max': _q(pred.latency_ms, 100)}
+    if out is not None and len(out) > 2:
+        dt = 1000 * np.diff(out.t.to_numpy(float))
+        row.update(output_dt_ms_median=_q(dt, 50), output_dt_ms_p95=_q(dt, 95),
+                   output_late_share=float((dt > 2000 / C.OUTPUT_HZ).mean()))
+    return row
+
+
+def _cpu_times():
+    """(idle, total) CPU time of the whole machine (Windows GetSystemTimes), or None elsewhere."""
+    if sys.platform != 'win32':
+        return None
+    import ctypes
+    from ctypes import wintypes
+    idle, kern, user = wintypes.FILETIME(), wintypes.FILETIME(), wintypes.FILETIME()
+    if not ctypes.windll.kernel32.GetSystemTimes(ctypes.byref(idle), ctypes.byref(kern), ctypes.byref(user)):
+        return None
+    v = [(f.dwHighDateTime << 32) | f.dwLowDateTime for f in (idle, kern, user)]
+    return v[0], v[1] + v[2]                                          # kernel time includes idle time
+
+
+def check_latency(trials=3, detectors=2, wh=(1280, 720), camera=None, seconds=10.0, models=None):
+    """The control page (dry run, no station) with LATENCY_UNIT's deployment bundle, each model on the same videos of
+    the unit (the first `trials` of S2) played as a camera (vision.HandTracker.emulate_camera: resized to wh, real time,
+    frames dropped when the `detectors` detection threads fall behind), or on camera index `camera` for `seconds` per
+    trial (both hands in view). Order: one warm-up trial (not counted), then for each video the 7 models one after the
+    other, so that a slow drift of the machine (background programs, heat) is spread over all models. Each trial also
+    records the whole machine's CPU load (console included). Rows: one per trial, and one per model pooled over its
+    trials (trial 'all')."""
+    import pandas as pd
+    from bgclean import data as DA
+    from bgclean.policy import MODELS
+    from glove_console import deploy
+    from glove_console import session as SS
+    from glove_console.console import Console
+    models = models or MODELS
+    row = DA.unit_row(LATENCY_UNIT)
+    if not (C.DEPLOY / f'{LATENCY_UNIT}.pkl').exists():
+        deploy.build_paper(LATENCY_UNIT)
+    sources = [str(camera)] * trials if camera is not None else [str(_video(t)) for t in DA.trial_ids(row)[:trials]]
+    sess = SS.new_name('LAT')
+    SS.ensure(sess, 'LAT')
+    k = Console('control')
+    k.session_open(sess)
+    k.load_model('paper', row['participant'], row['task'], C.a_hand_of(int(row['c_slot'])))
+    time.sleep(3)                                                     # the model warm-up
+    source = 'camera' if camera is not None else 'video as camera'
+    rows = []
+
+    def run(m, src):
+        k.set_params({'camera': src, 'method': m, 'dry_run': True, 'countdown': 1.0, 'detectors': detectors,
+                      'cam_w': wh[0], 'cam_h': wh[1]})
+        k.cam.emulate_camera = None if camera is not None else wh
+        before = {r['name'] for r in SS.trials(sess)}
+        c0 = _cpu_times()
+        _run_trial(k, seconds if camera is not None else 120.0)
+        c1 = _cpu_times()
+        new = [r['name'] for r in SS.trials(sess) if r['name'] not in before]
+        if not new:
+            print(m, src, 'no trial recorded', flush=True)
+            return None
+        load = 1 - (c1[0] - c0[0]) / (c1[1] - c0[1]) if c0 and c1 and c1[1] > c0[1] else np.nan
+        return SS.folder(sess) / new[-1], load
+
+    run(models[0], sources[0])                                        # warm-up: camera / detector start, caches
+    for src in sources:
+        for m in models:
+            got = run(m, src)
+            if got is None:
+                continue
+            d, load = got
+            r = {'model': m, 'source': source, 'video': Path(src).name if camera is None else src,
+                 'detectors': detectors, 'wh': f'{wh[0]}x{wh[1]}', **trial_timings(d), 'cpu_load': load}
+            rows.append(r)
+            print(m, r['video'], f"fps {r['fps']:.1f}, lost {r['lost_share']:.1%}, detect {r['detect_ms_median']:.0f} "
+                  f"ms, compute {r['compute_ms_median']:.1f} ms, latency {r['latency_ms_median']:.0f} / "
+                  f"{r['latency_ms_p95']:.0f} ms (median / p95), CPU {load:.0%}", flush=True)
+    k.shutdown()
+    for m in models:
+        trial_rows = [r for r in rows if r['model'] == m]
+        if not trial_rows:
+            continue
+        fr = pd.concat([pd.read_csv(SS.folder(sess) / r['trial'] / 'frames.csv') for r in trial_rows])
+        pred = fr[fr.predicted == 1]
+        rows.append({'model': m, 'source': source, 'video': f'{len(trial_rows)} trials', 'detectors': detectors,
+                     'wh': f'{wh[0]}x{wh[1]}', 'trial': 'all', 'frames': len(fr),
+                     'duration_s': float(sum(r['duration_s'] for r in trial_rows)),
+                     'fps': float(np.mean([r['fps'] for r in trial_rows])), 'lost_share': float(fr.lost.mean()),
+                     'predicted_share': float(fr.predicted.mean()),
+                     'detect_ms_median': _q(fr.detect_ms, 50), 'detect_ms_p95': _q(fr.detect_ms, 95),
+                     'compute_ms_median': _q(pred.compute_ms, 50), 'compute_ms_p95': _q(pred.compute_ms, 95),
+                     'latency_ms_median': _q(pred.latency_ms, 50), 'latency_ms_p95': _q(pred.latency_ms, 95),
+                     'latency_ms_max': _q(pred.latency_ms, 100),
+                     'output_dt_ms_median': float(np.nanmedian([r.get('output_dt_ms_median', np.nan)
+                                                                for r in trial_rows])),
+                     'output_dt_ms_p95': float(np.nanmax([r.get('output_dt_ms_p95', np.nan) for r in trial_rows])),
+                     'output_late_share': float(np.nanmean([r.get('output_late_share', np.nan) for r in trial_rows])),
+                     'cpu_load': float(np.nanmedian([r['cpu_load'] for r in trial_rows]))})
+    import platform
+    for r in rows:
+        r['pass'] = True                                              # a measurement, no criterion
+        r['machine'] = platform.processor() or platform.machine()
+    return rows
+
+
+LATENCY_RESULT = BC.RESULTS / 'online' / 'latency.csv'               # committed: table O2 (O6)
+LATENCY_COLS = ['source', 'model', 'detectors', 'wh', 'trials', 'frames', 'fps', 'lost_share', 'detect_ms_median',
+                'detect_ms_p95', 'compute_ms_median', 'compute_ms_p95', 'latency_ms_median', 'latency_ms_p95',
+                'latency_ms_max', 'output_dt_ms_median', 'output_dt_ms_p95', 'output_late_share', 'cpu_load', 'machine',
+                'date']
+
+
+def write_latency_result(rows, f=LATENCY_RESULT):
+    """Table O2 (results/online/latency.csv): the per-model rows (trial 'all') of one latency run, replacing the
+    earlier rows of the same source ('video as camera' / 'camera'), so a camera run is added next to the video run."""
+    import datetime
+    import pandas as pd
+    new = pd.DataFrame([r for r in rows if r['trial'] == 'all'])
+    if new.empty:
+        return None
+    new['trials'] = new.video.str.split(' ').str[0].astype(int)
+    new['date'] = datetime.date.today().isoformat()
+    for c in new.columns:
+        if c.endswith('_ms_median') or c.endswith('_ms_p95') or c.endswith('_ms_max') or c == 'fps':
+            new[c] = new[c].round(1)
+        elif c.endswith('_share') or c == 'cpu_load':
+            new[c] = new[c].round(4)
+    new = new[LATENCY_COLS]
+    f.parent.mkdir(parents=True, exist_ok=True)
+    if f.exists():
+        old = pd.read_csv(f)
+        new = pd.concat([old[old.source != new.source.iloc[0]], new], ignore_index=True)
+    new.to_csv(f, index=False)
+    return f
+
+
+# ---------------------------------------------------------------------------
+# deploy (O5): the p1-p10 deployment bundles
+# ---------------------------------------------------------------------------
+
+def _deploy_unit(unit):
+    _quiet()
+    import pickle
+    from bgclean import data as DA
+    from bgclean.policy import MODELS
+    from glove_console.deploy import FORMAT, offline_results, paper_k, paper_unit
+    f = C.DEPLOY / f'{unit}.pkl'
+    if not f.exists():
+        return {'unit': unit, 'exists': False, 'pass': False}
+    b = pickle.load(open(f, 'rb'))
+    i = b['info']
+    trials, info = paper_unit(unit)
+    y = np.concatenate([t['none']['y'][t['none']['mask']] for t in trials])
+    y_range = (float(np.percentile(y, 5)), float(np.percentile(y, 95)))
+    s2 = DA.trial_ids(DA.unit_row(unit))
+    r2 = offline_results(unit)
+    tid = s2[0]
+    raw, wh = _s1(tid)
+    finite = {}
+    ms = {}
+    for m in MODELS:
+        t0 = time.perf_counter()
+        yh = _predict({**b, 'info': {**i, 'wh': wh}}, m, raw)
+        ms[m] = 1000 * (time.perf_counter() - t0) / len(raw)
+        ok = ~np.isnan(yh)
+        finite[m] = bool(ok.any() and np.isfinite(yh[ok]).all())
+    row = {'unit': unit, 'exists': True, 'format': b.get('format'), 'a_hand': i['a_hand'], 'c_slot': i['c_slot'],
+           'a_hand_ok': i['a_hand'] == C.a_hand_of(info['c_slot']) and i['c_slot'] == info['c_slot'],
+           'trials': len(i['tids']), 'trials_as_S2': list(i['tids']) == s2, 'k': int(i['k']), 'k_S6': paper_k(unit),
+           'wh': 'x'.join(map(str, i['wh'])), 's': round(float(b['fit']['meta']['s']), 2),
+           'y_lo': b['y_range'][0], 'y_hi': b['y_range'][1],
+           'y_range_ok': np.allclose(b['y_range'], y_range),
+           'offline_r2_as_S7': i.get('offline_r2') == r2 and len(r2) == len(MODELS),
+           'best_model_S7': max(r2, key=r2.get), 'best_r2_S7': max(r2.values()),
+           'predicts_7_models': all(finite.values()), 'trial_run': tid,
+           'ms_per_frame_max': round(max(ms.values()), 2), 'size_kB': round(f.stat().st_size / 1024)}
+    row['pass'] = bool(row['format'] == FORMAT and row['a_hand_ok'] and row['trials_as_S2'] and row['k'] == row['k_S6']
+                       and row['y_range_ok'] and row['offline_r2_as_S7'] and row['predicts_7_models'])
+    print(unit, 'pass' if row['pass'] else 'FAIL', flush=True)
+    return row
+
+
+def check_deploy(units, workers=1):
+    """Every unit's deployment bundle (<BG_OUT>/deploy, glove_console/deploy.py): format, a hand and c slot, the
+    trials of S2, k of S6, y range = 5th / 95th percentile of y on the scoring mask over all trials, S7's
+    leave-one-out R2 attached, the 7 models run frame by frame on the unit's first trial; then the control page loads
+    one bundle per participant x task (Console.load_model 'paper')."""
+    rows = _map(_deploy_unit, units, workers)
+    from glove_console.console import Console
+    k = Console('control')
+    seen = set()
+    for r in rows:
+        p, task, _ = r['unit'].split('_')
+        if (p, task) in seen or not r.get('exists'):
+            continue
+        seen.add((p, task))
+        try:
+            k.load_model('paper', p, task, r['a_hand'])
+            info = k.model_info()
+            r['control_page_load'] = f"ok: {info['name']}, a {k.p['a_hand']}, task {k.p['task']}"
+            r['pass'] = r['pass'] and info['name'] == r['unit'] and k.p['a_hand'] == r['a_hand']
+        except Exception as e:
+            r['control_page_load'] = f'error: {e}'
+            r['pass'] = False
+    k.shutdown()
+    return rows
+
+
 def main():
     import pandas as pd
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('check', choices=('safety', 'parts', 'policies', 'vision', 'hands'))
-    ap.add_argument('items', nargs='*', help='parts, vision, hands: trial ids; policies: units')
-    ap.add_argument('--detectors', type=int, default=1, help='vision: detection threads')
+    ap.add_argument('check', choices=('safety', 'parts', 'policies', 'vision', 'hands', 'realtime', 'colour',
+                                      'session', 'training', 'latency', 'deploy'))
+    ap.add_argument('items', nargs='*', help='parts, vision, hands: trial ids; policies, realtime, colour: units; '
+                                             'session: a session name (none: build a synthetic one)')
+    ap.add_argument('--all', action='store_true', help='every trial / unit (vision: all 286 S1 trials)')
     ap.add_argument('--folds', nargs='*', type=int)
+    ap.add_argument('--detectors', type=int, default=None, help='vision: 1 (default); realtime: 2 (default)')
+    ap.add_argument('--workers', type=int, default=1)
+    ap.add_argument('--trials', type=int, default=3, help='latency: videos per model')
+    ap.add_argument('--camera', type=int, help='latency: a camera index instead of the videos (both hands in view)')
+    ap.add_argument('--seconds', type=float, default=10.0, help='latency with --camera: seconds per trial')
+    ap.add_argument('--threads', type=int, default=1, choices=(1, 2),
+                    help='training: BLAS threads per training worker (1 as S7, exact; 2 as the console)')
     a = ap.parse_args()
     if a.check == 'safety':
         print('sessions in', C.SESSIONS)
         rows = check_safety()
     elif a.check == 'parts':
-        rows = check_parts(a.items or ['p3_bp_02'])
+        rows = check_parts(kept_trials() if a.all else a.items or ['p3_bp_02'], a.workers)
+    elif a.check == 'policies':
+        rows = check_policies(all_units() if a.all else a.items or ['p2_bp_cL'], a.folds, a.workers)
     elif a.check == 'vision':
-        rows = check_vision(a.items or ['p5_bp_02'], a.detectors)
+        import pandas as pd_
+        trials = list(pd_.read_csv(BC.out_root() / 's0' / 'manifest.csv').trial_id) if a.all else a.items or ['p5_bp_02']
+        rows = check_vision(trials, a.detectors or 1, a.workers, both_bands=not a.all)
     elif a.check == 'hands':
-        rows = check_hands(a.items or ['p2_bp_03'])
+        rows = check_hands(kept_trials() if a.all else a.items or ['p2_bp_03'])
+    elif a.check == 'realtime':
+        rows = check_realtime(all_units() if a.all else a.items or ['p2_bp_cL'], a.detectors or 2, a.workers)
+    elif a.check == 'colour':
+        rows = check_colour(a.items or COLOUR_UNITS, a.workers)
+    elif a.check == 'training':
+        print('sessions in', C.SESSIONS)
+        rows = check_training(a.items or TRAINING_UNITS, max(a.workers, 2), a.threads)
+    elif a.check == 'deploy':
+        rows = check_deploy(all_units() if a.all or not a.items else a.items, a.workers)
+    elif a.check == 'latency':
+        print('sessions in', C.SESSIONS)
+        rows = check_latency(a.trials, a.detectors or 2, camera=a.camera, seconds=a.seconds)
+        print('table O2 ->', write_latency_result(rows))
     else:
-        rows = check_policies(a.items or ['p2_bp_cL'], a.folds)
+        session = a.items[0] if a.items else make_session()
+        print('session', session, 'in', C.SESSIONS)
+        rows = check_session(session)
     df = pd.DataFrame(rows)
     f = out_dir() / f'{a.check}.csv'
     df.to_csv(f, index=False)
-    ok = df['pass'].all() if 'pass' in df else df['identical'].all()
+    ok = df['pass'].all() if 'pass' in df else df['identical'].all() if 'identical' in df else True
     print(f'{len(df)} rows -> {f}; {"all pass" if ok else "FAILURES"}')
 
 

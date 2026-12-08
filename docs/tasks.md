@@ -30,12 +30,6 @@
 - 产出：并入 `out/s7/units.csv` 与 `pred/`；`out/s7/lstm_runs.csv`（每次运行的验证损失、n*）。
 - 核对：参数量 104 449；预训练和验证集不含测试参与者。
 
-### T11 目标候选（C16·TGT）
-- 方法：方法详述 5.4。参照：旧 `analysis/target_candidates.py`、`analysis/target_ceiling.py`。
-- 每个单位：DBA 对齐后的一致性 C、粗糙度、噪声上限 R²_max、Direct-GB R²（留一试次、原始节奏，用 T9 的框架，PCA1 候选在训练试次上重新拟合）。
-- 产出：`results/table2_target_candidates.csv`、图 A 的数据。
-- 按 C16 判断：拇指–四指距离是否一致性中位数最高。结论写进 steps.md，不重跑任何模型。
-
 ### T12 分段比较 rel 与 T（C08·EVAL、C17·EVAL）
 - 方法：方法详述 5.3 中与 rel、T 有关的部分。参照：旧 `analysis/paper_segmentation.py`。
 - 每个单位用全部试次拟合 rel 分段（k_rel）和同 k 的 T；AMI(rel, T)（逐试次，单位内平均）；η²（每个试次计分帧，rel 与同段数 T）；在线追踪率（从 `out/s7/pred/` 读 Staged-rel 与 Staged-T 门控的 argmax γ，与该试次离线标签比较，全部帧，原始节奏）。
@@ -58,6 +52,13 @@
 - 论文：按新结果更新 `docs/paper/methods_experiments.tex` 的数字和表；删去 Mirroring 段落和「三个参考基线」；按 C10 改名；数据段的写法按 context.md 里用户最后定的措辞。
 
 ## 已完成
+
+### T11 目标候选（C16·TGT）（2026-12-08 完成）
+- 方法：方法详述 5.4。参照：旧 `analysis/target_candidates.py`、`analysis/target_ceiling.py`。
+- 每个单位：DBA 对齐后的一致性 C、粗糙度、噪声上限 R²_max、Direct-GB R²（留一试次、原始节奏，用 T9 的框架，PCA1 候选在训练试次上重新拟合）。
+- 产出：`results/table2_target_candidates.csv`、图 A 的数据。
+- 按 C16 判断：拇指–四指距离是否一致性中位数最高。结论写进 steps.md，不重跑任何模型。
+- **结果**：一致性中位数 PCA1 0.751、y 0.746、四指屈曲 0.674；按 C16 论文删去候选比较、图 A 只画 y（判定边缘：均值、逐单位配对 26/38、单位内最高 20 对 6 都是 y 领先，见 context.md 未决问题）。y 的 Direct-GB R² 0.691 与 S7 逐单位相同；R²_max 0.997–0.999（`results/table2_target_candidates.csv`）。
 
 ### T9 S7：6 个主模型和 Direct-GB（C04·MODEL、C05·MODEL）（2026-12-08 完成）
 - 方法：方法详述 4.5–4.6 与论文 tex 的 Direct and Phase-Conditioned Prediction Models。参照：旧 `analysis/paper_models.py`、`requests/R02/r02_analysisB.py`。

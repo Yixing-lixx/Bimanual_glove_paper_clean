@@ -25,6 +25,16 @@
 - 能逐试次算、与折无关的量算一次缓存起来；按单位、按折的量在运行时算。每只手（L、R）都存，单位只是选哪只当 c。
 - 与旧版对照时记住：CT4-1a/CT4-1b、CT2-1b、CT3-1、CT9-3 都会让数字和旧版不同，对照只看量级和趋势。
 
+## 离线追加
+
+### T11.a 目标候选去掉关节角 PCA1、指标去掉 Direct-GB R²（CT11-2·TGT、CT11-1d·TGT）
+- `bgclean/targets.py`：`CANDS` 去掉 `PCA1`，删 `fit_pca1`、`with_pca1` 和 docstring 里的 PCA1、R2。
+- `scripts/s9_targets.py`：不拟合 PCA1、不跑 Direct-GB（删「predictability」整段和与 S7 Direct-GB 的逐单位核对）；一致性（DBA 对齐不变）、粗糙度、噪声上限照算，5 个候选。`units.csv` 和 `p/tables/table2_target_candidates.csv` 去掉 `R2`、`R2_mean`、`units_highest_R2`、`units_y_higher_R2`、`R2_share_of_ceiling`、`pc1_var`；`units_highest_consistency` 在 5 个候选里重新数。
+- `bgclean/hand.py`、`scripts/s3_preprocess.py`：不再存 `ang_off`、`ang_raw`（只给 PCA1 用）；四指屈曲、总弯曲照旧从关节角算。**不重跑 S3**（已有缓存多出的字段不读即可）。
+- `p/style.py`、`p/tables.py`、`p/figures.py`：候选顺序 y、four-finger flex.、total bend、thumb–index、openness；表 2 只列一致性（中位、均值、最高的单位数、y 更高的单位数）、粗糙度、R²_max；图 A 的 (c)–(e) 三栏（一致性、粗糙度、R²_max）。`p/README.md` 的图 A、表 2 说明同步改。
+- 核对：5 个候选的一致性、粗糙度、R²_max 每个单位与现有 `out/s9/targets/units.csv` 相同（PCA1 和 GB 不参与它们）；y 的一致性中位数仍最高。tex 的目标段已按 CT11-1d 改好（chat，2026-12-08），只核对数字和表 2 一致。
+- 记录：steps.md「T11.a 记录」；方法详述 6.3 的表 2 数字和第 8 节状态更新；本条移到「已完成」。
+
 ## 在线评估（O 系列，2026-12-08 写入；在 T3.b、T13.a、T7.a、T14.a 之后做）
 
 总目标：在线控制台搬进本仓库、与离线流程用同一套代码（CO1-1），在 p2 身上做在线评估（CO9-1a），产出表 O1–O3、图 O1–O3（作图和制表在 `p/`，CT14-2），并更新论文 tex 的手套与在线两节。

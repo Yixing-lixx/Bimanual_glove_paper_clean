@@ -1378,7 +1378,7 @@ def check_eval(seconds=2.0):
     from glove_console.console import Console
     for t in EM.TASKS:
         if not (C.DEPLOY / f'{EM.bundle_name(t)}.pkl').exists():
-            raise SystemExit(f'no deployment bundle {EM.bundle_name(t)} (python -m glove_console.deploy paper)')
+            raise SystemExit(f'no deployment bundle {EM.bundle_name(t)} (python -m glove_console.deploy {EM.bundle_name(t)})')
     videos = {t: str(_video(DA.trial_ids(DA.unit_row(EM.bundle_name(t)))[0])) for t in EM.TASKS}
     sess = SS.new_name('EVAL')
     SS.ensure(sess, 'EVAL')

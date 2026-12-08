@@ -35,5 +35,6 @@
 - `out/s3/<trial_id>.npz`：S3、S4（T5），每个保留试次两只手的像素坐标、检测指示、因果关键点 `P`、离线关键点 `P_off`、目标 `y`、候选 `cand` / `cand_raw`、关节角 `ang_off` / `ang_raw`（格式见 `scripts/s3_preprocess.py` 顶部）。
 - `out/s5/<trial_id>.npz`：S5（T6），每个保留试次、c = 左（`c0_*`）和右（`c1_*`）各一份与 s 无关的特征部分；`unit_check.csv`：每单位全部试次拟合一次的保留列数、解释方差、镜像核对。
 - `out/s6/k.csv`：S6（T7），每个单位的 k_rel 与 K = 2–6 的留出 NLL；`examples.png`：离线标签与在线后验示例。
+- `out/s7/units.csv`、`folds.csv`、`pred/<unit>.npz`：S7（T9），单位 × 模型 × 节奏的 R²、RMSE，每折设定，逐帧预测与门控后验。
 - `out/s8/<unit>.npz`、`warps.csv`：S8（T8），每个单位每个试次 4 种节奏的特征部分、y、评分掩码和 σ。
 - `out/s1/summary.csv`：每个试次的检出率与各类帧数（含 `n_excluded` 被 C13 排除的检测数、`n_jump` 跳变帧、`n_edge_detections` 原始画面最右 7% 内的原始检测数）；`out/s1/run.log`：第一次完整运行的日志；`c13_*.jpg`：T3 的截图页。

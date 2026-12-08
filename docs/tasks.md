@@ -24,13 +24,6 @@
 - 能逐试次算、与折无关的量算一次缓存起来；按单位、按折的量在运行时算。每只手（L、R）都存，单位只是选哪只当 c。
 - 与旧版对照时记住：C01/C14、C12、C13、C05 都会让数字和旧版不同，对照只看量级和趋势。
 
-### T9 S7：6 个主模型和 Direct-GB（C04·MODEL、C05·MODEL）
-- 方法：方法详述 4.5–4.6 与论文 tex 的 Direct and Phase-Conditioned Prediction Models。参照：旧 `analysis/paper_models.py`、`requests/R02/r02_analysisB.py`。
-- 模型：Direct / Staged-T / Staged-rel × Linear / GMR，加 Direct-GB。Staged-Linear 输入 [x, S, x⊗γ]；Staged-GMR 复用本折 Direct-GMR 的 GMM，按训练帧责任度估计 w_{k|j}（κ = 10），运行时 w_k(t) = Σ_j γ_t(j) w_{k|j}。
-- 每折拟合一次，预测 4 种节奏。
-- 产出：`out/s7/units.csv`（单位 × 模型 × 节奏的 R²、RMSE）、`out/s7/folds.csv`（每折 s、k、保留列数、α、GMR 的 K）、`out/s7/pred/`（每个测试试次、每种节奏的逐帧 y、ŷ、掩码、γ，以及原始节奏下该试次的离线标签）。
-- 核对：w_{k|j} 全取 w_k 时 Staged-GMR 与 Direct-GMR 预测逐位相同；GMR 的 K 是否每折都是 6；与旧版 6.3 的量级对照。
-
 ### T10 Direct-LSTM（C06·MODEL）
 - 方法：论文 tex 的 Direct-LSTM 段；协议同方法详述 4.6 的 Transformer（预训练 8 人、验证 1 人、早停、n* ∈ {0, 25, 50, 100, 200}、3 个种子平均）。参照：旧 `analysis/paper_transformer.py`。
 - 结构：线性 68 → 64，3 层单向 LSTM（隐藏 64，层间 dropout 0.1，零初始状态），LayerNorm，线性输出。
@@ -65,6 +58,14 @@
 - 论文：按新结果更新 `docs/paper/methods_experiments.tex` 的数字和表；删去 Mirroring 段落和「三个参考基线」；按 C10 改名；数据段的写法按 context.md 里用户最后定的措辞。
 
 ## 已完成
+
+### T9 S7：6 个主模型和 Direct-GB（C04·MODEL、C05·MODEL）（2026-12-08 完成）
+- 方法：方法详述 4.5–4.6 与论文 tex 的 Direct and Phase-Conditioned Prediction Models。参照：旧 `analysis/paper_models.py`、`requests/R02/r02_analysisB.py`。
+- 模型：Direct / Staged-T / Staged-rel × Linear / GMR，加 Direct-GB。Staged-Linear 输入 [x, S, x⊗γ]；Staged-GMR 复用本折 Direct-GMR 的 GMM，按训练帧责任度估计 w_{k|j}（κ = 10），运行时 w_k(t) = Σ_j γ_t(j) w_{k|j}。
+- 每折拟合一次，预测 4 种节奏。
+- 产出：`out/s7/units.csv`（单位 × 模型 × 节奏的 R²、RMSE）、`out/s7/folds.csv`（每折 s、k、保留列数、α、GMR 的 K）、`out/s7/pred/`（每个测试试次、每种节奏的逐帧 y、ŷ、掩码、γ，以及原始节奏下该试次的离线标签）。
+- 核对：w_{k|j} 全取 w_k 时 Staged-GMR 与 Direct-GMR 预测逐位相同；GMR 的 K 是否每折都是 6；与旧版 6.3 的量级对照。
+- **结果**：558 折全部 GMR K = 6、EM 收敛；Staged-GMR 退化核对最大差 1.1e-15。原始节奏 R² 中位数 Direct-Linear 0.633、Staged-T-Linear 0.676、Staged-rel-Linear 0.645、Direct-GMR 0.603、Staged-T-GMR 0.610、Staged-rel-GMR 0.626、Direct-GB 0.691（`out/s7/units.csv`）；都比旧版高 0.01–0.07，差别集中在受 C12–C14 影响的参与者（steps.md「S7 记录」）。
 
 ### T8 S8：评估协议与节奏扰动（2026-12-08 完成）
 - 方法：方法详述 5.1、5.2、5.6。参照：旧 `analysis/paper_data.py` 的扰动、`Multifeature/time_warp_test.py`。

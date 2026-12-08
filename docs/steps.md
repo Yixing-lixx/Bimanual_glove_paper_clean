@@ -11,7 +11,7 @@
 | S4 | 离线滤波，回归目标 y，以及 6 个目标候选的定义 | 2.6、3.6 | C16·TGT | 已核对（2026-12-08，T5） |
 | S5 | 𝐟_rel（24 维）→ 去冗余 + 稳健标准化 + PCA 8 → 𝐳_rel；𝐳_post、𝐱_wr；72 维状态；LSTM 的 68 维序列 q(t) | 3.2–3.5 | C03·PHASE、C09·FEAT、C10·NAME | 已核对（2026-12-08，T6） |
 | S6 | 阶段：k_rel 选择（Kneedle），[𝐳_rel, φ] 上的有序分段（rel）与等时切分（T），在线左右 HMM 前向滤波（输入 𝐳_rel） | 4.2–4.4 | C03·PHASE、C10·NAME | 已核对（2026-12-08，T7） |
-| S7 | 策略：{Direct, Staged-T, Staged-rel} × {Linear, GMR}（Staged-GMR 用新的权重调制）；基线 Direct-GB、Direct-LSTM | 4.5–4.6 | C02·MODEL、C04·MODEL、C05·MODEL、C06·MODEL、C10·NAME | 已确认（T9、T10） |
+| S7 | 策略：{Direct, Staged-T, Staged-rel} × {Linear, GMR}（Staged-GMR 用新的权重调制）；基线 Direct-GB、Direct-LSTM | 4.5–4.6 | C02·MODEL、C04·MODEL、C05·MODEL、C06·MODEL、C10·NAME | T9 已核对（2026-12-08）；T10 已确认 |
 | S8 | 评估协议：留一试次、评分掩码、R² / RMSE、节奏扰动（全局 ×1.5、局部 ×2.5、暂停 0.7 s） | 5.1、5.2、5.6 | | 已核对（2026-12-08，T8） |
 | S9 | 结果：目标候选表（一致性、Direct-GB R²、粗糙度、R²_max）；分段比较（只比 rel 与 T，AMI、η²、在线追踪率）；阶段条件比较；节奏稳健性 | 5.3–5.6 | C03·PHASE、C08·EVAL、C16·TGT、C17·EVAL | 已确认（T11、T12） |
 | S10 | 统计检验：参与者内平均 → 10 人 Wilcoxon，Holm（每种节奏 4 个对比） | 5.7 | C07·STAT、C17·EVAL | 已确认（T13） |
@@ -166,3 +166,36 @@
 | 扰动后缺失 | 两个源帧都检出才算检出 | 测试：一帧未检出时相邻插值帧都记为未检出、坐标置 0 后重做因果预处理 | 同旧 `warp_trial` |
 | 计分帧占比 | — | 原始 92.0%、全局 91.2%、局部 91.6%、暂停 91.8%（共 72 971 / 108 483 / 99 591 / 83 513 帧） | — |
 | 抽样与旧版 | 种子改了，记录 | 用旧种子串在同一批试次上重抽，局部起点相同的只有 14 / 558 | 旧种子 "p|task|旧槽位" |
+
+## S7 记录（2026-12-08，T9）
+
+- 代码：`bgclean/models.py`（`Linear`、`ridge_alpha`、`interact`、`GMR`、`phase_weights`、`frame_weights`、`gb`），`scripts/s7_models.py`。照抄旧 `analysis/paper_models.py`、`analysis/regressor_grid.GMR`、`Multifeature/regression._fit_joint_gmm / gmr_predict`、`analysis/phase_regressors.ridge_alpha`、`requests/R02/r02_analysisB.regressor` 的功能；Staged-GMR 按 C05（与旧仓库后来的 D34 / R13 相同：r_nk 是联合 GMM 下训练帧的责任度，含目标）。
+- 每个单位 k = k_rel（`out/s6/k.csv`）；每折只用训练试次拟合 s、去冗余、z_rel、z_post、x_wr、rel 分段和 T、两个在线门控（在训练试次上样本内运行得到 S_t），再拟合 7 个模型；留出试次读 S8 缓存的 4 种节奏，在被辅助手检出的帧上计分，全部留出试次合并成一个 R²、RMSE。
+- 出处：`out/s7/units.csv`（单位 × 模型 × 节奏）、`out/s7/folds.csv`（每折设定与核对）、`out/s7/pred/<unit>.npz`（逐帧 y、掩码、7 个模型的 ŷ、γ_T、γ_rel，原始节奏另存离线 rel / T 标签）、`out/s7/params.json`。8 个进程并行，21 分钟。
+- 旧版对照的来源：旧 `final/units.csv`（Linear、GB，与 a7bbdc8 相同）和旧 `r13/units.csv`（C05 方式的 Staged-GMR）；旧 c=L 方向 = 新 cR，旧 f2 = 新 rel。对照脚本在会话 scratchpad（`compare/t9_vs_old.py`），只读旧文件。
+
+| 检查点 | 期望 | 结果 | 旧版对照 |
+|---|---|---|---|
+| 折数 | 每个单位每个试次一折 | 558 折、38 个单位 | 旧 570 折（试次集合不同，C14） |
+| GMR 分量数 | 每折 K = 6 | 558 / 558 折 K = 6；EM 全部收敛（最多 90 轮） | 旧 r13：570 / 570 折 K = 6 |
+| Staged-GMR 退化为 Direct-GMR | w_{k\|j} 全取 w_k 时预测逐位相同 | 每折在留出试次上核对，最大差 1.1 × 10⁻¹⁵（浮点舍入级） | — |
+| 保留的 f_rel 列 | — | 每折 16–20 列（17 列最多，231 折） | 旧 F2 每折 16–19 列 |
+| 岭参数 α | — | Direct-Linear：100 / 1000 为 271 / 253 折；Staged-T、Staged-rel：1000 为 390 / 374 折，10⁴ 各 152 折 | 旧 Direct：1000 为 312 折、100 为 194 折；Staged：1000 为 362 / 359 折 |
+| R² 中位数 | 量级与旧版相当 | 见下表；各模型比旧版高 0.01–0.07 | 单位间相关 0.66–0.92（Direct-Linear 最低 0.66–0.73） |
+| 原始节奏 Staged 高于 Direct 的单位数（R²） | — | Staged-T-Linear 25、Staged-rel-Linear 24、Staged-T-GMR 26、Staged-rel-GMR 22（RMSE 更低的单位数相同） | 旧 24、27、26、29 |
+| Direct-GB 高于 Direct-Linear 的单位数 | — | 36 / 38 | 旧 24 / 38 |
+
+R² 与 RMSE 中位数（38 个单位；出处 `out/s7/units.csv`，旧版为旧 `final/units.csv`、`r13/units.csv`）：
+
+| 模型 | R² 原始 | 全局 ×1.5 | 局部 ×2.5 | 暂停 0.7 s | RMSE 原始 | 全局 | 局部 | 暂停 | 旧 R² 原始 / 全局 / 局部 / 暂停 |
+|---|---|---|---|---|---|---|---|---|---|
+| Direct-Linear | 0.633 | 0.594 | 0.512 | 0.555 | 0.226 | 0.257 | 0.281 | 0.267 | 0.581 / 0.550 / 0.495 / 0.493 |
+| Staged-T-Linear | 0.676 | 0.642 | 0.572 | 0.613 | 0.218 | 0.232 | 0.263 | 0.240 | 0.636 / 0.594 / 0.550 / 0.560 |
+| Staged-rel-Linear | 0.645 | 0.628 | 0.577 | 0.563 | 0.222 | 0.239 | 0.255 | 0.248 | 0.616 / 0.592 / 0.533 / 0.558 |
+| Direct-GMR | 0.603 | 0.583 | 0.574 | 0.529 | 0.225 | 0.242 | 0.251 | 0.249 | 0.576 / 0.553 / 0.502 / 0.510 |
+| Staged-T-GMR | 0.610 | 0.584 | 0.572 | 0.553 | 0.225 | 0.236 | 0.249 | 0.247 | 0.585 / 0.570 / 0.509 / 0.504 |
+| Staged-rel-GMR | 0.626 | 0.587 | 0.575 | 0.528 | 0.224 | 0.239 | 0.250 | 0.248 | 0.580 / 0.559 / 0.510 / 0.504 |
+| Direct-GB | 0.691 | 0.631 | 0.578 | 0.618 | 0.206 | 0.231 | 0.245 | 0.241 | 0.651 / 0.596 / 0.522 / 0.574 |
+
+- **与旧版不同的来源**：差别集中在受 C12–C14 影响的参与者。原始节奏下新减旧的单位 R² 中位数（Direct-Linear / Direct-GMR / Direct-GB）：p5 +0.19 / +0.04 / +0.37（实验人员的手 C13，旧版 p5 左右手分错最多），p10 +0.10 / +0.13 / +0.13（C13，cs 试次集合 C14），p9 +0.11 / +0.11 / +0.04（C13），p2 +0.07 / +0.03 / +0.05（bp 去掉 4 个试次，C14）；不受 C13 影响、试次集合也没变的 p4 为 −0.01 / −0.01 / −0.01，p7 为 +0.03 / −0.01 / +0.04。p3、p8 的 GMR 低了 0.08（p8_bp_cR −0.34、p3_bp_cL −0.27）。每个单位的计分帧数都与旧版不同（C12 后被辅助手检出更多，p2 因试次减少为旧版的 0.87）。
+- 结论的方向与旧版一致：Linear 上 Staged-T 最好；GMR 上三者接近；Direct-GB 是最强的单帧模型。不同之处：Staged-rel-GMR 高于 Direct-GMR 的单位从 29 降到 22。

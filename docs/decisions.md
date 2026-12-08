@@ -48,9 +48,10 @@
 | C21 | STAT | 只用 R² 做检验，RMSE 只描述 | 有效（T16） |
 | C22 | PHASE | 在线 HMM 保留旧做法：回退概率 10⁻¹²，论文如实写出 | 有效（T16） |
 | C23 | REPO | 在线控制台搬进本仓库，策略核心用 bgclean | 有效（O1） |
-| C24 | ONL | 在线评估：p2、5 个条件、2 检测线程、只做描述 | 有效（O9） |
+| C24 | ONL | 在线评估：p2、5 个条件、2 检测线程、只做描述 | 条件数已改 → C25 |
+| C25 | ONL | 在线条件 7 个（Staged-T、Staged-rel 都做），每个 10 次，p2 右手戴手套 | 有效（O9） |
 
-按部分查：KP = C11（废弃）、C12、C13、C18；DATA = C01、C14、C19；TGT = C16、C20；FEAT = C09；PHASE = C03、C22；MODEL = C02、C04、C05、C06；EVAL = C08、C17；STAT = C07、C21；NAME = C10、C15；REPO = C00、C23；ONL = C24。
+按部分查：KP = C11（废弃）、C12、C13、C18；DATA = C01、C14、C19；TGT = C16、C20；FEAT = C09；PHASE = C03、C22；MODEL = C02、C04、C05、C06；EVAL = C08、C17；STAT = C07、C21；NAME = C10、C15；REPO = C00、C23；ONL = C24、C25。
 
 ---
 
@@ -186,3 +187,8 @@
 - 决定：参与者为 p2（健康人）；条件为 {Direct, Staged} × {Linear, GMR} 加 Direct-GB，共 5 个，不设不加压的对照条件；Staged 用哪种阶段（T / rel）待定；MediaPipe 用 2 个检测线程（论文写明，与离线单线程提取的差别由 O3 的 realtime 核对报告）；不做 EMG；闭合时机误差先不做；在线结果只做描述，不做检验。
 - 原因：用户决定。
 - 日期 / 依据：2026-12-08；用户决定。
+
+### C25 · ONL · 在线条件 7 个，每个条件 10 次，p2 右手戴手套
+- 决定：Staged 的 T 和 rel 都做，条件为 Direct-Linear、Staged-T-Linear、Staged-rel-Linear、Direct-GMR、Staged-T-GMR、Staged-rel-GMR、Direct-GB 共 7 个（取代 C24 里「5 个条件、Staged 待定」）；每个条件每个任务 10 个加压试次（bp、cs 共 140 个）；p2 的被辅助手 a 始终是右手（右手戴手套，c = 左手，对应单位 p2_*_cL）。
+- 原因：用户决定。
+- 日期 / 依据：2026-12-08；用户决定。工作量：另加每个条件 2 个试运行（28 个），可能要分几次会话完成，O9 里排顺序。

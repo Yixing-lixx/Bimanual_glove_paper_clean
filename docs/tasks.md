@@ -36,6 +36,7 @@
   - 除 Direct-LSTM 外，不含 p5 的 34 个单位在 T9 的结果应当与之前逐位相同（Direct-LSTM 的预训练包含 p5，会变）；k_rel、T11、T12 中不含 p5 的单位同样应不变。
   - 列出 p5 的 4 个单位前后的 R²（各模型、各节奏）和 38 个单位中位数的变化。
 - 论文：tex 手部跟踪段加一句遮挡说明（例如 "For one participant, the image region occupied by the experimenter was masked before hand tracking."），数字按新结果更新。
+- 论文（C20·TGT）：恢复 T14 删去的目标候选一节和表 2（tex 注释里留着），按重跑后的 T11 结果更新数字；写法按 C20：表里如实列出各候选的一致性中位数，正文用均值一致性、逐单位比较、Direct-GB R²、粗糙度说明为什么用 y，不写「y 的一致性中位数最高」（除非重跑后确实最高）。图 A 恢复 6 个候选 4 个指标的分布面板。
 - 完成后：steps.md 加「T15 记录」；context.md 更新；本页 T15 移到「已完成」。
 
 ## 已完成

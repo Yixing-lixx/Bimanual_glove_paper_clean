@@ -24,12 +24,6 @@
 - 能逐试次算、与折无关的量算一次缓存起来；按单位、按折的量在运行时算。每只手（L、R）都存，单位只是选哪只当 c。
 - 与旧版对照时记住：C01/C14、C12、C13、C05 都会让数字和旧版不同，对照只看量级和趋势。
 
-### T10 Direct-LSTM（C06·MODEL）
-- 方法：论文 tex 的 Direct-LSTM 段；协议同方法详述 4.6 的 Transformer（预训练 8 人、验证 1 人、早停、n* ∈ {0, 25, 50, 100, 200}、3 个种子平均）。参照：旧 `analysis/paper_transformer.py`。
-- 结构：线性 68 → 64，3 层单向 LSTM（隐藏 64，层间 dropout 0.1，零初始状态），LayerNorm，线性输出。
-- 产出：并入 `out/s7/units.csv` 与 `pred/`；`out/s7/lstm_runs.csv`（每次运行的验证损失、n*）。
-- 核对：参数量 104 449；预训练和验证集不含测试参与者。
-
 ### T14 图表与论文更新
 - 表：`results/` 下表 1–5（csv，另出一份 LaTeX 表格）。表 4 = 8 个模型 × 4 种节奏的 R²、RMSE 中位数，加上原始节奏下相对同学习器 Direct 的胜出单位数。附表：每折设定汇总。
 - 图（`results/figures/`，pdf + png，绘图前读 dataviz 规范）：
@@ -42,6 +36,13 @@
 - 论文：按新结果更新 `docs/paper/methods_experiments.tex` 的数字和表；删去 Mirroring 段落和「三个参考基线」；按 C10 改名；数据段的写法按 context.md 里用户最后定的措辞。
 
 ## 已完成
+
+### T10 Direct-LSTM（C06·MODEL）（2026-12-08 完成）
+- 方法：论文 tex 的 Direct-LSTM 段；协议同方法详述 4.6 的 Transformer（预训练 8 人、验证 1 人、早停、n* ∈ {0, 25, 50, 100, 200}、3 个种子平均）。参照：旧 `analysis/paper_transformer.py`。
+- 结构：线性 68 → 64，3 层单向 LSTM（隐藏 64，层间 dropout 0.1，零初始状态），LayerNorm，线性输出。
+- 产出：并入 `out/s7/units.csv` 与 `pred/`；`out/s7/lstm_runs.csv`（每次运行的验证损失、n*）。
+- 核对：参数量 104 449；预训练和验证集不含测试参与者。
+- **结果**：30 次运行全部通过核对（参数量 104 449，预训练 / 验证不含测试人，因果差 < 5 × 10⁻⁷）；n* 25 / 50 / 100 为 15 / 9 / 6 次；R² 中位数原始 0.688、全局 0.615、局部 0.584、暂停 0.584（旧 0.670 / 0.620 / 0.556 / 0.595）；原始节奏高于 Direct-GB 19 / 38 个单位（旧 21）。因果检查放在 CPU 副本上（GPU cuDNN 整段与单步差约 10⁻⁴）。出处 `out/s7/lstm_runs.csv`、`out/s7/units.csv`，见 steps.md「S7 记录 · Direct-LSTM」。
 
 ### T13 统计（C07·STAT、C17·EVAL）（2026-12-08 完成）
 - 阶段对比：每种节奏 4 个对比（Linear、GMR 各自的 Staged-T、Staged-rel 对 Direct），单位差值在参与者内平均 → 10 人双侧 Wilcoxon → Holm（每种节奏一族）；报告差值中位数、改善的参与者数和单位数、rank-biserial。Direct-GB、Direct-LSTM 只描述。

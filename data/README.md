@@ -38,5 +38,6 @@
 - `out/s9/segmentation/units.csv`、`labels/<unit>.npz`：S9 分段比较（T12），每个单位的 AMI、η²、在线追踪率，逐试次 rel / T 标签。
 - `out/s9/targets/units.csv`、`aligned/<unit>.npz`：S9 目标候选（T11），单位 × 候选的一致性、粗糙度、噪声上限、Direct-GB R²，DBA 对齐后的候选轨迹。
 - `out/s7/units.csv`、`folds.csv`、`pred/<unit>.npz`：S7（T9），单位 × 模型 × 节奏的 R²、RMSE，每折设定，逐帧预测与门控后验。
+- `out/s7/lstm/<q>_s<r>.npz / .json`、`lstm_runs.csv`、`lstm_units.csv`、`lstm_steps.csv`、`lstm_params.json`：Direct-LSTM（T10），每次运行的预测与日志、汇总；结果已并入 `units.csv` 和 `pred/`。
 - `out/s8/<unit>.npz`、`warps.csv`：S8（T8），每个单位每个试次 4 种节奏的特征部分、y、评分掩码和 σ。
 - `out/s1/summary.csv`：每个试次的检出率与各类帧数（含 `n_excluded` 被 C13 排除的检测数、`n_jump` 跳变帧、`n_edge_detections` 原始画面最右 7% 内的原始检测数）；`out/s1/run.log`：第一次完整运行的日志；`c13_*.jpg`：T3 的截图页。

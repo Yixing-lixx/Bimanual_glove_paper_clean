@@ -10,7 +10,7 @@ const GROUPS = [['Direct', ['Direct-Linear', 'Direct-GMR', 'Direct-GB', 'Direct-
   ['Staged-rel（两手关系分段，门控 z_rel）', ['Staged-rel-Linear', 'Staged-rel-GMR']]];
 
 let S = null, inited = false, models = [], sessions = [], modelsKey = null, methodKey = null, lastName = null;
-let autoSession = false, results = {}, resultsSession = null;
+let autoSession = false, results = {}, resultsSession = null, listedSession = null;
 const buf = { t: [], y: [], pc: [], pm: [] };
 
 /* ------------------------------------------------------------------ params */
@@ -74,15 +74,25 @@ async function refreshSessions() {
   sessions = (await getJSON('sessions')) || [];
   const sel = $('sess-select'), cur = (S && S.session) || sel.value;
   sel.innerHTML = '';
-  if (!sessions.length) sel.add(new Option('— 还没有会话（先在采集页录） —', ''));
-  for (const s of sessions) sel.add(new Option(`${s.name} · ${s.n_collect} 采集 · ${s.models.length} 模型`, s.name));
+  if (!sessions.length) sel.add(new Option('— 还没有会话（点「新建 / 打开今天的会话」） —', ''));
+  for (const s of sessions) sel.add(new Option(`${s.name} · ${s.n_collect} 采集 · ${s.n_control} 控制 · ${s.models.length} 模型`, s.name));
   if (cur && sessions.some((s) => s.name === cur)) sel.value = cur;
 }
 
 async function openSession(name) {
   if (!name) return;
   const j = await api('session_open', { name });
+  if (j.ok) await afterOpen(name);
+}
+
+async function openToday() {                                          // <date>_<subject>, created when missing (O12)
+  const j = await api('session_today', { subject: $('sess-subject').value.trim() || 'p2' });
   if (!j.ok) return;
+  await refreshSessions();
+  await afterOpen(j.result.name);
+}
+
+async function afterOpen(name) {
   await refreshModels();
   const s = sessions.find((x) => x.name === name);
   const own = s ? s.models.slice().sort((a, b) => String(b.fitted).localeCompare(String(a.fitted))) : [];
@@ -166,14 +176,14 @@ const MARK = { success: '成功', failure: '失败', void: '不算' };
 function showEval(st, free) {
   const e = st.eval, on = !!e.on, TL = e.labels || { bp: 'BP', cs: 'BO' };
   $('eval_on').checked = on;
-  $('eval_on').disabled = !free || !st.session;
+  $('eval_on').disabled = !free;                                       // no session: today's <date>_p2 (O12)
   $('eval-body').hidden = !on;
   if (!on || !e.tally) return;
   setSeg('eval_task', e.task);
   const od = e.open, last = e.last;
   for (const b of $('eval_task').querySelectorAll('button')) b.disabled = !free || (!!od && od.task !== b.dataset.v);
   $('btn-eval-next').disabled = !free || !!od || !e.remaining[e.task];
-  $('eval-seed').textContent = `种子 ${e.seed} · 已抽 ${e.n_draws} 次`;
+  $('eval-seed').textContent = `会话 ${st.session}${st.session && st.session.slice(0, 8) !== st.today ? '（不是今天的）' : ''} · 种子 ${e.seed} · 已抽 ${e.n_draws} 次`;
   const cur = $('eval-cur');
   if (od && od.state === 'drawn') { cur.className = 'big-msg warn'; cur.textContent = `${TL[od.task]} 抽取 #${od.n}：${od.model} · 开始加压 trial（之前可试运行）`; }
   else if (od) { cur.className = 'big-msg warn'; cur.textContent = `${TL[od.task]} 抽取 #${od.n}：${od.model} · ${od.trial} 已结束：标记成功 / 失败 / 不算`; }
@@ -207,7 +217,7 @@ function showWrist(st, free) {
   const src = { model: '模型的（本会话的采集数据）', model_other: `模型的（训练会话 ${Object.keys((m && m.offsets) || {}).join('、')}）`,
     zero: '0（模型用 MediaPipe 腕点训练）' }[wr.offset_src] || wr.offset_src;
   $('kv-offset').textContent = (wr.offset_px ? `(${fmt(wr.offset_px[0], 0)}, ${fmt(wr.offset_px[1], 0)}) px` : `(${fmt(wr.offset[0], 3)}, ${fmt(wr.offset[1], 3)})`) + ` · ${src}`;
-  $('kv-colours').textContent = !wr.colours.length ? '无' : wr.colours_from === 'session' ? `${wr.colours.length} 色（本会话采集时的）` : wr.colours_from === 'picked' ? `${wr.colours.length} 色（刚取的）` : `${wr.colours.length} 色（上次的，不是本会话的）`;
+  $('kv-colours').textContent = !wr.colours.length ? '无' : wr.colours_from === 'session' ? `${wr.colours.length} 色（本会话的）` : wr.colours_from === 'picked' ? `${wr.colours.length} 色（刚取的）` : `${wr.colours.length} 色（上次的，不是本会话的）`;
   const note = $('offset-note'), zero = m && st.params.a_wrist === 'colour' && wr.offset_src === 'zero';
   note.hidden = !zero;                                               // D32: shown, never blocking
   if (zero) note.textContent = '这个模型用 MediaPipe 腕点训练，没有色块偏移：色块位置直接当腕点用，会有一个固定偏差。用带色块采集训练的模型更准。';
@@ -289,13 +299,18 @@ function update(st) {
     inited = true;
     initForm(st.params);
     refreshSessions().then(() => {
-      if (!st.session && sessions.length && !autoSession) {             // newest session with a model, else newest
+      const today = sessions.filter((x) => x.date === st.today);       // today's only (CO12-2): newest with a model,
+      if (!st.session && today.length && !autoSession) {                // else newest
         autoSession = true;
-        const s = sessions.find((x) => x.models.length) || sessions[0];
+        const s = today.find((x) => x.models.length) || today[0];
         $('sess-select').value = s.name;
         openSession(s.name);
       }
     });
+  }
+  if (st.session && st.session !== listedSession) {                    // opened by the evaluation mode (O12)
+    listedSession = st.session;
+    if (!sessions.some((x) => x.name === st.session)) refreshSessions();
   }
   const p = st.params, live = st.live, cam = st.camera, sta = st.station, m = st.model;
   const mk = `${st.session}|${m ? m.name : ''}|${m ? Object.keys(m.offline_r2 || {}).length : 0}|${st.eval && st.eval.on}`;
@@ -330,7 +345,7 @@ function update(st) {
   } else ban.hidden = true;
 
   $('kv-session').textContent = st.session || '未打开';
-  $('sess-select').disabled = $('btn-open').disabled = !free;
+  $('sess-select').disabled = $('btn-open').disabled = $('btn-today').disabled = $('sess-subject').disabled = !free;
   $('model').disabled = $('method').disabled = !free || (st.eval && st.eval.on);   // evaluation: drawn, not chosen
   $('kv-mv').textContent = sta && sta.mv !== null ? `${sta.mv} mV = ${(sta.mv * 0.06 - 100).toFixed(1)} kPa` : (sta ? '关' : '—');
   $('kv-meas').textContent = sta && sta.measured !== null && sta.measured_age !== null && sta.measured_age < 1 ? `${sta.measured.toFixed(1)} kPa` : '—';
@@ -456,6 +471,7 @@ Camera.bind();
 Colours.bind();
 bindVideo();
 $('btn-open').onclick = () => openSession($('sess-select').value);
+$('btn-today').onclick = openToday;
 $('btn-ports').onclick = refreshPorts;
 $('btn-connect').onclick = () => api('connect', { port: $('port').value });
 $('btn-disconnect').onclick = () => api('disconnect');

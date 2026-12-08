@@ -13,6 +13,7 @@
 - 启动后浏览器自动打开页面（`--no-browser` 不打开，`--port` 改端口）。页面只监听本机。Ctrl+C 退出；控制页退出时会关闭出气口。
 - 采集和控制共用一个摄像头：页面在浏览器里开着就占用摄像头，关掉它的浏览器标签约 10 s 后释放，另一个页面会自动接过去。训练页不用摄像头，可以和它们同时开。
 - 三个页面之间只通过会话文件夹传数据（`glove_sessions/<日期>_<受试者>/`，不入库），互不调用。
+- 用 `.venv` 的 Python 启动（`.venv\Scripts\python`，包见 `requirements.txt`）。稳压站的串口要 pyserial：没装时页面提示「缺少 pyserial：.venv\Scripts\pip install pyserial」（O12）；系统自带的 `python` 没装这些包。
 - `python -m glove_console` 只打印这三个命令。Windows 终端是 cp1252 时，要先设 `PYTHONIOENCODING=utf-8`，否则打印中文会报错。
 - 需要 `data/hand_landmarker.task`（与 S1 相同，sha256 以 `fbc2a30080c3` 开头）。
 
@@ -92,7 +93,8 @@
 
 a 手戴手套，c 手裸手。
 
-- 打开页面时自动：打开最新的有模型的会话（载入它的色块颜色）、载入会话最新的模型、开启摄像头、勾上「试运行（不加压）」。
+- 打开页面时自动：打开**今天的**会话（今天有几个时先选有模型的、再选最新的；没有今天的会话就不打开，CO12-2），载入它的色块颜色和最新的模型；开启摄像头；勾上「试运行（不加压）」。
+- **会话（O12，CO12-1）**：下拉选任何会话「打开」；或填受试者（默认 p2）点「新建 / 打开今天的会话」，会话名 `<日期>_<受试者>`，已有就打开。评估不做采集，所以不用先开采集页。在控制页取的色块颜色也存进本会话的 `colours.json`；会话没有颜色时「载入」用上次的颜色（`colours_last.json`）。
 - 模型可以选任何会话的模型，或 p1–p10 的部署模型（`<BG_OUT>/deploy/<单位>.pkl`）。
 - **锁定对侧手**：a 手腕来源选「腕部色块」并勾选「锁定对侧手」时，排除靠近 a 腕色块的检测，只在剩下一个合格候选时把它当作 c 手（a 手是右手时 c 手是左手，反之亦然，按解剖学）。没有色块、或合格候选为零个或多个时，这一帧算追踪丢失。默认关，试次中不可更改。
 - **偏移**：本会话色块训练的模型用它自带的偏移；别的会话的模型用各训练会话偏移的中位数；MediaPipe 腕点训练的模型（p1–p10、裸手采集）偏移为 0。控制页没有偏移标定（D32）。
@@ -104,7 +106,7 @@ a 手戴手套，c 手裸手。
 
 在线评估用（方法详述 7.2）。左栏「评估模式」卡片：
 
-- 勾选「评估模式」后选任务 BP / BO：载入 p2 的 cL 部署模型（`p2_bp_cL` / `p2_cs_cL`，a = 右手；色块偏移 0，CO9-1d）。模型和方法下拉锁定（后台也拒绝改）。
+- 勾选「评估模式」后选任务 BP / BO：还没打开会话时先自动新建 / 打开今天的 `<日期>_p2`（日志里有一句，O12）；载入 p2 的 cL 部署模型（`p2_bp_cL` / `p2_cs_cL`，a = 右手；色块偏移 0，CO9-1d）。模型和方法下拉锁定（后台也拒绝改）。
 - **下一个**：在该任务所有剩余名额上均匀随机抽一个模型（每个模型每任务 10 个计数名额，抽中不放回），设为当前方法。第 n 次抽取的随机数只由会话的种子和 n 定（`numpy.random.default_rng([种子, 任务, n])`）；种子在第一次打开评估模式时生成，存在会话的 `eval_state.json`。
 - 抽到后：可以先试运行（不计数），然后做一个加压 trial。trial 结束后标 **成功 / 失败 / 不算**，标了才能抽下一个，也才能再开始加压 trial。「不算」退回名额；还没运行过加压 trial 的抽取（包括倒计时里取消的）只能标「不算」。
 - 一次只开一个抽取（两个任务合起来）：没标记时不能再抽，也不能换任务。
@@ -135,7 +137,7 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
   colours_last.json                 上次的色块颜色
   20261208_S01/
     session.json                    受试者、创建时间、摄像头
-    colours.json                    本会话的色块颜色：采集页写，控制页读
+    colours.json                    本会话的色块颜色：采集页写；控制页读，在控制页取色时也写（O12）
     eval_state.json                 评估模式（O9、O10）：种子、全部抽取、开关和任务、剩余名额、终止的模型
     eval_log.csv                    评估模式的加压 trial，每个一行：抽取序号、任务、模型、标记、trial
     001_bp_aR_collect/              采集 trial
@@ -207,15 +209,16 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 .venv\Scripts\python -m glove_console.check_online deploy --workers 6     # p1–p10 部署模型
 .venv\Scripts\python -m glove_console.check_online latency                # 控制页的耗时与延迟（录像当摄像头；--camera 0 用摄像头）
 .venv\Scripts\python -m glove_console.check_online eval                   # 评估模式（O9、O10）：模拟稳压站 + 录像当摄像头走 BP、BO，记录与恢复
+.venv\Scripts\python -m glove_console.check_online today                  # O12：空的会话文件夹里只开控制页做评估（今天的 p2 会话、取色、重启恢复）
 .venv\Scripts\python -m unittest tests.test_glove_eval_mode              # 评估模式的规则（整场实验：名额、终止、改标记、可复现）
 ```
 
 - `--all`：parts、hands 跑 279 个试次，vision 跑 286 个，policies、realtime 跑 38 个单位；`--workers N` 用 N 个进程，每个进程 1 个 BLAS / OpenMP 线程。
 - `session`、`latency` 实时播放视频，要在电脑空闲时单独运行。`latency` 另把每个模型的汇总写进 `results/online/latency.csv`（表 O2，入库；`--camera` 的结果与录像的分开存）。
-- `session`、`training`、`latency` 不给会话名时，`safety`、`eval` 总是，在临时文件夹里建会话，不碰 `glove_sessions/`。
+- `session`、`training`、`latency` 不给会话名时，`safety`、`eval`、`today` 总是，在临时文件夹里建会话，不碰 `glove_sessions/`。
 - 不经过网页时不启动摄像头守护线程，所以核对不会打开摄像头；只有 `latency --camera N` 会。
 
-输出在 `<BG_OUT>/online_check/<核对>.csv`。核对结果见 `docs/steps.md`「O1 记录」到「O10 记录」。
+输出在 `<BG_OUT>/online_check/<核对>.csv`。核对结果见 `docs/steps.md`「O1 记录」到「O12 记录」。
 
 ## 代码
 

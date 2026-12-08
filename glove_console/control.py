@@ -2,7 +2,8 @@
 
 Run (from the repository root):  python -m glove_console.control [--port 8767] [--no-browser]
 
-Reads a session (its colours.json and camera settings) and a model: models/<task>_a<hand>.pkl of any session, or
+Reads a session (its colours.json and camera settings; today's <date>_<subject> is created here when missing, O12)
+and a model: models/<task>_a<hand>.pkl of any session, or
 the p1–p10 bundles of <BG_OUT>/deploy (glove_console/deploy.py). Writes control trials into the open session (NNN_<task>_a<hand>_<method>[_dry]/) and
 pressure tests (NNN_test_<kind>/) when asked. Evaluation mode (O9): p2's cL bundles, the model of each pressurised
 trial drawn at random and marked by the experimenter (glove_console/eval_mode.py; eval_state.json in the session).
@@ -34,7 +35,11 @@ def main():
 
     def ports(q):
         from glove_console.regulator import list_ports
-        return list_ports()
+        try:
+            return list_ports()
+        except RuntimeError as e:                                     # pyserial missing: the install command (O12)
+            c.log(f'[station] {e}')
+            raise
 
     actions = {
         'heartbeat': heartbeat,
@@ -45,6 +50,7 @@ def main():
         'ping': station(lambda reg, b: reg.ping()),
         'adc': station(adc),
         'session_open': lambda b: c.session_open(b.get('name')),
+        'session_today': lambda b: c.session_today(b.get('subject')),
         'camera_select': lambda b: c.camera_select(b['camera']),
         'camera_probe': lambda b: c.camera_probe(),
         'camera_start': web.with_params(c, c.camera_start, ('camera', 'cam_w', 'cam_h', 'detectors')),  # tests

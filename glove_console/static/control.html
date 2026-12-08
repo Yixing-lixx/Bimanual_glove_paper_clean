@@ -29,8 +29,9 @@
     <section class="card">
       <h2>会话</h2>
       <div class="row"><select id="sess-select"></select><button id="btn-open">打开</button></div>
+      <div class="row"><input id="sess-subject" value="p2" placeholder="受试者" aria-label="受试者" size="6"><button id="btn-today">新建 / 打开今天的会话</button></div>
       <dl class="kv"><dt>当前会话</dt><dd id="kv-session">未打开</dd><dt>色块颜色</dt><dd id="kv-colours">—</dd></dl>
-      <p class="hint">控制 trial 记录到这个会话。打开时载入它的色块颜色。</p>
+      <p class="hint">控制 trial 记录到这个会话。打开时载入它的色块颜色；在这里取的颜色也存进这个会话。今天的会话名为 <code>&lt;日期&gt;_&lt;受试者&gt;</code>，已有就打开。页面启动时只自动打开今天的会话；打开评估模式时如果没有会话，自动用今天的 <code>&lt;日期&gt;_p2</code>。</p>
     </section>
 
     <section class="card" id="eval-card">

@@ -36,6 +36,7 @@
 | O9 | 控制页评估模式（p2 cL 模型、随机抽、人工标记、实时统计） | CO9-2·ONL、CO9-3·ONL | 已核对（2026-12-08；模拟稳压站 + 录像当摄像头 23 / 23，规则单元测试 5 / 5） |
 | O10 | 评估记录（可恢复） | CO9-2·ONL、CO10-1·ONL | 已核对（2026-12-08；记录与关页面再开 31 / 31，杀掉页面进程后恢复） |
 | O11 | 运行手册 `docs/运行手册.md`（实验当天照着做的步骤） | — | 完成（2026-12-08；页面上的名字已与代码逐个核对） |
+| O12 | 控制页直接建会话做评估（不用采集页）；补 pyserial | CO12-1·ONL、CO12-2·ONL | 已核对（2026-12-08；空会话文件夹里只开控制页 9 / 9，评估 31 / 31、安全 18 / 18 不变） |
 | PO1–PO4 | 延迟表、手套表征分析、在线结果分析与图表、论文在线部分 | CPO2-1·ONL | 之后再做 |
 
 ## 每一步确认时要定下的内容
@@ -1304,3 +1305,27 @@ RMSE：
   2. 控制页启动时自动打开最新的**有模型的**会话，评估会话没有会话模型，所以要在「会话」里手动选今天的会话再「打开」。
 - 顺带改正：`check_online eval` 缺部署模型时提示的命令写错了（`deploy paper` → `deploy p2_bp_cL` 等）。
 - 失败模式（CO9-1d 的次要结果）在控制台里没有专门的栏，手册写了现有的两个办法：trial 中用「事件名」+「标记」写进 `meta.json`，或记在实验记录本上。
+
+## O12 记录 · 控制页直接做评估；补 pyserial（CO12-1、CO12-2，2026-12-08）
+
+- **pyserial**：`requirements.txt` 上游提交（e2a0646）里 `--index-url …/cu121` 从 torch 的注释行滑到了 `pyserial==3.5` 那一行（pip 会从 PyTorch 的源找 pyserial），改回：torch 的注释带 `--index-url`，pyserial 单独一行。本机 `.venv` 里 pyserial 3.5 已经装着（`pip show pyserial`）；报 `No module named 'serial'` 的是系统自带的 Python 3.10（`python`，没装任何包）。所以手册和 README 写明一律用 `.venv\Scripts\python` 启动。`regulator.py` 导入 pyserial 失败时（串口列表、连接）抛「缺少 pyserial：.venv\Scripts\pip install pyserial」，页面弹出提示，串口列表失败时日志也写一句。
+- **今天的会话**：`Console.session_today(subject)`（路由 `session_today`）：会话名 `session.new_name(subject)` = `<日期>_<受试者>`（默认 p2），没有就 `SS.ensure` 建，然后照常 `session_open`（载入颜色、恢复评估）。控制页「会话」卡片加受试者输入（默认 p2）和「新建 / 打开今天的会话」按钮。
+- **评估模式没有会话时**：`eval_set(on=True)` 先 `session_today('p2')`，日志「没有打开的会话：用今天的 <日期>_p2」，再照常载入 `p2_<任务>_cL`；会话里已有 `eval_state.json` 的话按 O10 恢复。关评估模式不需要会话（什么都不建）。评估卡片上写评估记在哪个会话，不是今天的会话时标「不是今天的」。
+- **颜色**：控制页「完成取色」也存进当前会话的 `colours.json`（原来只有采集页存）；会话没有颜色时「载入」照旧先找会话的、再用上次的（`colours_last.json`）。
+- **页面启动时自动打开哪个会话（CO12-2）**：只在今天的会话里选（有模型的优先，否则最新的）；没有就不打开。原规则（所有会话里最新的有模型的、否则最新的）第二天会打开前一天的 p2 会话，评估就写进前一天。
+- 核对 `python -m glove_console.check_online today`（临时空的 `GLOVE_SESSIONS`，模拟稳压站，p2_bp_cL 的第一个 S2 录像当摄像头）：9 / 9（`<BG_OUT>/online_check/o12_today.csv`）：
+
+| 检查 | 结果 |
+|---|---|
+| pyserial 缺失（`sys.modules['serial'] = None`）：串口列表和连接都提示安装命令 | 通过 |
+| 会话文件夹开始时为空；评估模式关时不建会话 | 通过 |
+| 没有会话时打开评估模式：建并打开 `20261208_p2`，`session.json` 受试者 p2，载入 p2_bp_cL，`eval_state.json` 有种子、`on` | 通过 |
+| 再点「新建 / 打开今天的会话」（p2）：同一个会话，没有新文件夹 | 通过 |
+| 控制页取色后存进会话的 `colours.json`（和 `colours_last.json`） | 通过 |
+| 抽取、试运行、加压 trial（`001_…_dry`、`002_…`，meta 方法 = 抽到的模型，有 `eval`）、标成功 | 通过 |
+| 页面关了再开（进程还在）：会话和评估不变 | 通过 |
+| 进程重启，另有一个排在前面的前一天会话 `20261207_p2`：按页面规则打开今天的会话，评估（种子、抽取、统计、任务）、评估模式和颜色都恢复 | 通过 |
+
+- 回归：`check_online eval` 31 / 31（`o12_eval.csv`），`check_online safety` 18 / 18（`o12_safety.csv`），`tests/test_glove_eval_mode.py` 6 / 6，与 O10 相同。
+- HTTP 冒烟（无摄像头的页面后台，空会话文件夹）：`sessions` 空 → `eval` on → 当前会话 `20261208_p2`、模型 p2_bp_cL；`session_today` p3（新建）→ p2（打开，评估自动恢复为开）；`ports` 正常。`control.js` 用 esprima 做了语法检查，没有在浏览器里跑过。
+- 与旧版对照：旧控制台的控制页也只能打开已有的会话、启动时打开最新的有模型的会话；这两点按 CO12-1、CO12-2 改了。气压、安全、评估规则不变（安全 18 / 18、评估 31 / 31 与 O10 相同）。

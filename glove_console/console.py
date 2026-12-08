@@ -14,6 +14,9 @@ offset of each session it was trained on (median p0 − patch of its trials). In
 used ('model'); in any other session the median of the model's session offsets ('model_other': the marker is worn
 the same way). A model trained on MediaPipe's p0 (p1–p10, bare-hand sessions) gets offset 0 ('zero': the patch is
 taken as the wrist; flagged, not blocked).
+Sessions of the control page (O12, CO12-1): any session folder, or today's <date>_<subject> (default p2), created
+when missing; switching the evaluation mode on with no session open opens today's <date>_p2. Colours picked here
+are saved into the open session too (a session without colours: 'load' takes the last colour set, as before).
 
 Left / right are anatomical (CT2-1b): the camera's landmarks are in S1's slots (slot 0 = left hand,
 vision.HandTracker), a_hand 'L' / 'R' is the participant's left / right hand, and the c hand is slot
@@ -244,6 +247,20 @@ class Console:
         self.log(f'[session] {name}')
         if self.role == 'control' and (changed or self.eval is None):
             self._eval_restore(name)
+
+    def session_today(self, subject=None):
+        """control: open today's session <date>_<subject> (default the evaluation's subject p2), created when missing
+        (O12, CO12-1): the evaluation collects nothing, so it needs no collect page."""
+        if self.role != 'control':
+            raise RuntimeError('采集页用「新会话（今天）」')
+        self._idle_guard()
+        subject = SS.clean_subject((subject or '').strip() or EM.SOURCE)
+        name = SS.new_name(subject)
+        new = not SS.folder(name).is_dir()
+        SS.ensure(name, subject)
+        self.log(f"[session] {'新建' if new else '打开'}今天的会话 {name}")
+        self.session_open(name)
+        return {'name': name, 'new': new}
 
     # ------------------------------------------------------------------ station
 
@@ -478,7 +495,7 @@ class Console:
         if self.wrist.colours:
             self.wrist.save(C.COLOURS)
             where = [C.COLOURS.name]
-            if self.session and self.role == 'collect':
+            if self.session:                                          # control too (O12): sessions made here
                 self.wrist.save(SS.colours_file(self.session))
                 where.insert(0, f'{self.session}/colours.json')
             self.colours_from = 'picked'
@@ -776,7 +793,12 @@ class Console:
             raise RuntimeError('只有控制页有评估模式')
         self._idle_guard()
         if not self.session:
-            raise RuntimeError('先打开会话')
+            if not (self.eval_on if on is None else on):
+                with self.lock:
+                    self.eval_task = task if task in EM.TASKS else self.eval_task
+                return
+            self.log(f'[eval] 没有打开的会话：用今天的 {SS.new_name(EM.SOURCE)}')   # O12: no collect page needed
+            self.session_today(EM.SOURCE)                             # its eval_state.json restored (O10)
         with self.lock:
             on = self.eval_on if on is None else bool(on)
             task = task or self.eval_task
@@ -1283,6 +1305,7 @@ class Console:
                 'role': self.role, 'mode': self.mode, 'estop_reason': self.estop_reason, 'params': dict(self.p),
                 'min_trials': C.MIN_TRIALS,
                 'hard_max': C.HARD_MAX_KPA, 'outlet': C.OUTLET, 'session': self.session,
+                'today': time.strftime('%Y%m%d'), 'eval_subject': EM.SOURCE,
                 'station': None if reg is None else {
                     'port': reg.port, 'sim': reg.sim, 'alive': reg.alive, 'standalone': reg.standalone,
                     'measured': reg.measured, 'measured_age': now - reg.measured_t if reg.measured_t else None,

@@ -18,16 +18,28 @@ from glove_console import config as C
 ADC_RE = re.compile(r'C(\d+)=-?\d+\((-?[\d.]+)V\)')
 
 
+NO_PYSERIAL = r'缺少 pyserial：.venv\Scripts\pip install pyserial'    # shown on the page (O12)
+
+
+def _serial():
+    """The pyserial package; a missing one raises with the install command (requirements.txt, O12)."""
+    try:
+        import serial
+        import serial.tools.list_ports
+    except ImportError as e:
+        raise RuntimeError(NO_PYSERIAL) from e
+    return serial
+
+
 def list_ports():
-    import serial.tools.list_ports
-    return [{'device': p.device, 'description': p.description} for p in serial.tools.list_ports.comports()]
+    return [{'device': p.device, 'description': p.description} for p in _serial().tools.list_ports.comports()]
 
 
 class Regulator:
     sim = False
 
     def __init__(self, port, outlet=C.OUTLET, log=print):
-        import serial
+        serial = _serial()
         self.port, self.outlet, self.log = port, outlet, log
         self.ser = serial.Serial(port, C.BAUD, timeout=0.05, write_timeout=0.2)
         self.lock = threading.Lock()

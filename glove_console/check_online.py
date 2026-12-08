@@ -1,4 +1,4 @@
-"""Checks of the online console (O1–O6, O7, O9): its safety behaviour with a simulated station, left / right,
+"""Checks of the online console (O1–O6, O7, O9, O12): its safety behaviour with a simulated station, left / right,
 online = offline (O3: every trial and unit), the session training flow (O4), the deployment bundles (O5), the
 control page's timings (O6) and its evaluation mode (O9).
 
@@ -74,6 +74,13 @@ control page's timings (O6) and its evaluation mode (O9).
                model, open draw, tally and remaining slots unchanged, the mark reaches the trial's meta.json, and
                the next draw is the one the evaluation would have drawn without the restart; another session has
                no evaluation, and opening this one again restores it.
+    today      the evaluation straight from the control page (O12, CO12-1), from an empty temporary GLOVE_SESSIONS:
+               pyserial missing -> the install command; the mode switched off with no session creates nothing,
+               switched on it creates and opens today's <date>_p2 and loads p2_bp_cL; 'new / open today's session'
+               again opens the same one; colours picked here are saved into it; a draw, a dry run and a pressurised
+               trial (simulated station, p2_bp_cL's first video as the camera) and a mark; the console restarted with
+               an older session listed first: the page's rule (control.js, mirrored here) opens today's session and
+               the evaluation, its mode and the colours come back.
 
 --all runs every trial / unit (parts, hands: the 279 S2 trials; vision: the 286 S1 trials; policies, realtime: the
 38 units); --workers N runs them in N processes (one BLAS / OpenMP thread each). session and latency play videos
@@ -95,6 +102,7 @@ Run:  python -m glove_console.check_online safety
       python -m glove_console.check_online deploy --workers 6
       python -m glove_console.check_online latency [--camera 0 --seconds 15]
       python -m glove_console.check_online eval
+      python -m glove_console.check_online today
 """
 
 import argparse
@@ -109,7 +117,7 @@ from pathlib import Path
 import numpy as np
 
 if __name__ == '__main__' and 'GLOVE_SESSIONS' not in os.environ and len(sys.argv) > 1 and (
-        sys.argv[1] in ('safety', 'training', 'latency', 'eval')
+        sys.argv[1] in ('safety', 'training', 'latency', 'eval', 'today')
         or (sys.argv[1] == 'session' and not [a for a in sys.argv[2:] if not a.startswith('-')])):
     os.environ['GLOVE_SESSIONS'] = tempfile.mkdtemp(prefix='glove_sessions_check_')
 
@@ -1627,11 +1635,130 @@ def check_eval(seconds=2.0):
     return rows
 
 
+def check_today(seconds=2.0):
+    """The evaluation straight from the control page (O12, CO12-1) in an empty GLOVE_SESSIONS: simulated station,
+    p2_bp_cL's first S2 video as the camera. One row per checked rule."""
+    from bgclean import data as DA
+    from glove_console import eval_mode as EM
+    from glove_console import regulator as RG
+    from glove_console import session as SS
+    from glove_console.console import Console
+    if not (C.DEPLOY / f"{EM.bundle_name('bp')}.pkl").exists():
+        raise SystemExit(f"no deployment bundle {EM.bundle_name('bp')} (python -m glove_console.deploy p2_bp_cL p2_cs_cL)")
+    video = str(_video(DA.trial_ids(DA.unit_row(EM.bundle_name('bp')))[0]))
+    rows = []
+
+    def row(name, ok, detail=''):
+        rows.append({'check': name, 'pass': bool(ok), 'detail': str(detail)})
+        print(('ok  ' if ok else 'FAIL'), name, detail, flush=True)
+
+    def folders():
+        return sorted(f.name for f in C.SESSIONS.iterdir() if f.is_dir()) if C.SESSIONS.exists() else []
+
+    def console():
+        k = Console('control')
+        _attach(k)
+        k.cam.emulate_camera = (1280, 720)
+        k.set_params({'countdown': 0.5, 'p_max': 30.0, 'p_min': 0.0, 'detectors': 2, 'cam_w': 1280, 'cam_h': 720,
+                      'camera': video})
+        return k
+
+    def run(k, dry):
+        k.set_params({'dry_run': dry})
+        k.cam.stop()
+        with k.lock:
+            k.last_bgr = None
+        k.camera_start()
+        _wait(lambda: k.cam.running and k.last_bgr is not None, 10)
+        before = {r['name'] for r in SS.trials(k.session)}
+        k.start()
+        _wait(lambda: k.mode == 'trial', 5, beat=k)
+        _wait(lambda: False, seconds, beat=k)
+        k.stop('check')
+        _wait(lambda: k.mode in ('idle', 'estop'), 10, beat=k)
+        _wait(lambda: {r['name'] for r in SS.trials(k.session)} - before, 10)
+        new = sorted({r['name'] for r in SS.trials(k.session)} - before)
+        return new[-1] if new else None
+
+    # pyserial missing: the page's message
+    saved = sys.modules.get('serial', False)
+    sys.modules['serial'] = None                                      # import serial raises ImportError
+    msgs = []
+    for fn in (RG.list_ports, lambda: RG.Regulator('COM_CHECK')):
+        try:
+            fn()
+            msgs.append('no error')
+        except RuntimeError as e:
+            msgs.append(str(e))
+    if saved is False:
+        del sys.modules['serial']
+    else:
+        sys.modules['serial'] = saved
+    row('pyserial missing: ports and connect say how to install it', all(m == RG.NO_PYSERIAL for m in msgs), msgs[0])
+
+    today = SS.new_name(EM.SOURCE)
+    row('sessions folder empty at the start', folders() == [], folders())
+    k = console()
+    k.eval_set(on=False)
+    row('evaluation mode off with no session: nothing created', folders() == [] and k.session is None, folders())
+    k.eval_set(on=True, task='bp')
+    _wait(lambda: (SS.read_json(SS.eval_state_file(today), {}) or {}).get('on'), 3)   # written in a thread
+    st = SS.read_json(SS.eval_state_file(today), {})
+    row(f"evaluation mode on with no session: today's {today} created and opened, p2_bp_cL loaded",
+        folders() == [today] and k.session == today and (SS.folder(today) / 'session.json').exists()
+        and SS.info(today).get('subject') == EM.SOURCE and k.bundle_name == 'p2_bp_cL' and k.eval_on
+        and st.get('seed') == k.eval.seed and st.get('on'), f'{folders()}; seed {st.get("seed")}')
+    r = k.session_today('p2')
+    row("'new / open today's session' with p2 again: the same session, nothing new", r == {'name': today, 'new': False}
+        and folders() == [today] and k.eval_on and k.session == today, r)
+    # colours picked here go into the session
+    k.cam.stop()
+    k.camera_start()
+    _wait(lambda: k.cam.running and k.last_bgr is not None, 10)
+    k.colour_freeze()
+    k.colour_pick((0.45, 0.45, 0.55, 0.55))
+    k.colour_done()
+    row('colours picked on the control page saved into the session (and as the last colour set)',
+        SS.colours_file(today).exists() and C.COLOURS.exists(), SS.rel(SS.colours_file(today)))
+    # draw, dry run, pressurised trial, mark
+    d = k.eval_next()
+    dry = run(k, True)
+    t = run(k, False)
+    meta = SS.read_json(SS.folder(today) / t / 'meta.json', {}) if t else {}
+    k.eval_mark('success')
+    ok = (dry is not None and dry.endswith('_dry') and t is not None and meta.get('method') == d['model']
+          and not meta.get('dry_run') and (meta.get('eval') or {}).get('model') == d['model'])
+    row('draw, dry run and pressurised trial in the new session; mark success', ok and d['mark'] == 'success',
+        f"#{d['n']} {d['model']}: {dry}, {t}")
+    before = (k.eval.seed, len(k.eval.draws), k.eval_task, {tk: k.eval.tally(tk) for tk in EM.TASKS})
+    # the page closed and opened again (console running): unchanged
+    row('page reopened, console running: session and evaluation unchanged',
+        k.snapshot()['session'] == today and k.snapshot()['eval']['on'], today)
+    k.shutdown()
+    time.sleep(1.0)
+    # an older session; the console restarted: the page opens today's session only (CO12-2)
+    old = time.strftime('%Y%m%d', time.localtime(time.time() - 86400)) + '_p2'
+    SS.ensure(old, 'p2')
+    SS.write_json(SS.folder(old) / 'session.json', {'name': old, 'subject': 'p2', 'created': time.strftime(
+        '%Y-%m-%d %H:%M:%S', time.localtime(time.time() + 60))})          # listed first (created later)
+    k = console()
+    sessions = SS.list_sessions()
+    picks = [s for s in sessions if s['date'] == k.snapshot()['today']]   # control.js: today's only
+    pick = (next((s for s in picks if s['models']), None) or picks[0])['name'] if picks else None
+    k.session_open(pick)
+    after = (k.eval.seed, len(k.eval.draws), k.eval_task, {tk: k.eval.tally(tk) for tk in EM.TASKS}) if k.eval else None
+    row("console restarted: the page's rule opens today's session (not the newer-listed older one); evaluation, mode "
+        'and colours restored', sessions[0]['name'] == old and pick == today and k.eval_on and after == before
+        and k.bundle_name == 'p2_bp_cL' and k.colours_from == 'session', f'listed first {sessions[0]["name"]}; opened {pick}')
+    k.shutdown()
+    return rows
+
+
 def main():
     import pandas as pd
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('check', choices=('safety', 'parts', 'policies', 'vision', 'hands', 'realtime', 'colour',
-                                      'session', 'training', 'latency', 'deploy', 'eval'))
+                                      'session', 'training', 'latency', 'deploy', 'eval', 'today'))
     ap.add_argument('items', nargs='*', help='parts, vision, hands: trial ids; policies, realtime, colour: units; '
                                              'session: a session name (none: build a synthetic one)')
     ap.add_argument('--all', action='store_true', help='every trial / unit (vision: all 286 S1 trials)')
@@ -1669,6 +1796,9 @@ def main():
     elif a.check == 'eval':
         print('sessions in', C.SESSIONS)
         rows = check_eval()
+    elif a.check == 'today':
+        print('sessions in', C.SESSIONS)
+        rows = check_today()
     elif a.check == 'latency':
         print('sessions in', C.SESSIONS)
         rows = check_latency(a.trials, a.detectors or 2, camera=a.camera, seconds=a.seconds)

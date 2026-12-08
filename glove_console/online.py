@@ -1,12 +1,13 @@
-"""Frame-by-frame version of the offline pipeline: causal keypoints, feature parts, state, phase posteriors and the
-seven policies (decision CO1-1).
+"""Frame-by-frame version of the offline pipeline: causal keypoints, feature parts, state, phase posteriors, the
+seven policies of bgclean.policy (decision CO1-1) and Direct-LSTM (O1.a, decision CO9-1c).
 
 Every run-time quantity of frame t in bgclean (preprocess.causal_preprocess, features.trial_parts, the history of
 features.StateTransform, phases.OnlineHMM.proba) depends only on frames 0..t, so it is updated here one frame at a
 time and equals the batch value at the same frame. Stateless steps call the bgclean functions on a one-frame array;
 the recursive ones (fill, trailing Hampel, EMA, Savitzky-Golay derivative, slow EMA, running z-score, causal phase,
 cross-correlation, lag history, forward filter) keep their state here, with the same arithmetic in the same order.
-glove_console/check_online.py compares the two (parts: bit for bit; policies: <= 1e-6, O3).
+Direct-LSTM steps its (h, c) state once per frame (bgclean.sequence.Stream), from zero at the trial start.
+glove_console/check_online.py compares the two (parts: bit for bit; policies: <= 1e-6, O3; Direct-LSTM: O1.a).
 
 The one look-ahead of the causal path is the leading fill (preprocess.causal_fill): frames before a hand is first
 detected take that first detection. Frames are therefore held back until both hands have been detected once and
@@ -19,6 +20,8 @@ from bgclean import features as F
 from bgclean import hand as H
 from bgclean import preprocess as PP
 from bgclean.policy import MODELS, phase_of, predict_state
+
+LSTM = 'Direct-LSTM'
 
 EPS = F.EPS
 
@@ -152,11 +155,12 @@ class Keypoints:
 
 
 class Parts:
-    """features.trial_parts one frame at a time, without the LSTM sequence (no online LSTM)."""
+    """features.trial_parts one frame at a time. width: the image width in pixels, for the LSTM sequence seq_raw of a
+    unit whose c hand is the left hand (mirrored, features.mirror_x); None leaves seq_raw out."""
 
-    def __init__(self, c):
-        self.c = c
-        self.d = {k: DDT() for k in ('vc', 'va', 'd', 'dd', 'r', 'near')}
+    def __init__(self, c, width=None):
+        self.c, self.width = c, width
+        self.d = {k: DDT() for k in ('vc', 'va', 'd', 'dd', 'r', 'near', 'sc', 'sa')}
         self.ema_c, self.ema_a = EMATau(1.0), EMATau(1.0)
         self.ph_c, self.ph_a = Phase(), Phase()
         self.xc = XCorr()
@@ -193,7 +197,17 @@ class Parts:
         rel_free = np.column_stack([(n_c * H.unit(to_c)).sum(1), (H.unit(Pc[:, 8] - Pc[:, 5]) * H.unit(to_5)).sum(1),
                                     np.sin(dphi), np.cos(dphi), [peak], [lag]])
         return {'post': post, 'rel_raw': rel_raw, 'rel_free': rel_free, 'dot': (v_c * v_a).sum(1), 'nc': nc, 'na': na,
-                'a_wrist': w[:, :2].copy(), 'hand_len': H.hand_length(Pc), 'seq_raw': np.zeros((1, 0))}
+                'a_wrist': w[:, :2].copy(), 'hand_len': H.hand_length(Pc), 'seq_raw': self.seq(P)}
+
+    def seq(self, P):
+        """features.sequence_raw of the newest frame (on the mirrored keypoints when c is the left hand)."""
+        if self.width is None:
+            return np.zeros((1, 0))
+        M = F.mirror_x(P, self.width) if self.c == 0 else P
+        Mc, w = M[:, self.c], M[:, 1 - self.c, 0]
+        rel = Mc[:, 1:] - Mc[:, :1]
+        return np.hstack([np.einsum('tij,tkj->tki', H.hand_frame(Mc), rel).reshape(1, -1), Mc[:, 0, :2], w[:, :2],
+                          H.plane(self.d['sc'](Mc[:, 0]))[:, :2], H.plane(self.d['sa'](w))[:, :2]])
 
 
 class History:
@@ -220,7 +234,8 @@ class Gate:
 
 
 class Policy:
-    """One trial of a deployment bundle (glove_console/deploy.py) and one of the seven models.
+    """One trial of a deployment bundle (glove_console/deploy.py) and one of its models: the seven of
+    bgclean.policy.MODELS, or Direct-LSTM if the bundle has it (bundle['lstm'], bgclean.sequence.fit_unit).
 
     step(raw) takes one frame of landmarks in the S1 layout ((2, 21, 3), image-normalised, mirrored frame, slot 0 =
     left hand, zeros = not detected) and returns {'y': prediction of y at that frame, 'post': phase posterior or
@@ -229,16 +244,23 @@ class Policy:
     read (features.trial_parts: every a-hand feature is built from w = Pa[:, 0] in the image plane); this is what lets
     the console give it the colour-patch wrist instead (glove_console/wrist.py)."""
 
-    def __init__(self, bundle, method, wh=None):
-        if method not in MODELS:
+    def __init__(self, bundle, method, wh=None, lstm_models=None):
+        if method not in MODELS and method != LSTM:
             raise ValueError(f'unknown method {method}')
+        if method == LSTM and not bundle.get('lstm'):
+            raise ValueError(f'this model has no {LSTM}')
         self.b, self.method = bundle, method
         self.fit = bundle['fit']
         self.c = int(bundle['info']['c_slot'])
         self.wh = tuple(wh or bundle['info']['wh'])
-        self.kp, self.parts, self.hist = Keypoints(), Parts(self.c), History()
+        self.kp, self.hist = Keypoints(), History()
+        self.parts = Parts(self.c, self.wh[0] if method == LSTM else None)
         self.phase = phase_of(method)
         self.gate = Gate(self.fit['ph'].gate[self.phase]) if self.phase else None
+        self.lstm = None
+        if method == LSTM:
+            from bgclean.sequence import Stream
+            self.lstm = Stream(bundle['lstm'], lstm_models)             # lstm_models: CPU models already built
         self.n = 0
 
     def step(self, raw, predict=True):
@@ -258,6 +280,9 @@ class Policy:
 
     def _frame(self, P, predict=True):
         parts = self.parts.step(P)
+        if self.lstm is not None:                                     # (h, c) steps on every frame
+            y = self.lstm.step(parts['seq_raw'][0])
+            return {'y': y, 'post': None} if predict else None
         base = self.fit['st'].base(parts)
         x = self.hist(base['b'])
         gam, post = {}, None
@@ -274,7 +299,7 @@ class StateTrace:
     """For checks: the per-frame parts, state x and z_rel of a whole trial, as Policy computes them."""
 
     def __init__(self, c, wh, st=None):
-        self.kp, self.parts, self.hist, self.wh, self.st = Keypoints(), Parts(c), History(), tuple(wh), st
+        self.kp, self.parts, self.hist, self.wh, self.st = Keypoints(), Parts(c, int(wh[0])), History(), tuple(wh), st
         self.rows = []
 
     def step(self, raw):

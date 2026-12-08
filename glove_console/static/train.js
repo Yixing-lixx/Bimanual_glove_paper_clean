@@ -2,7 +2,7 @@
 /* ② Training page (glove_console/train.py): pick collection trials of any sessions, train, look at the results. */
 
 const LEARNED = ['Direct-Linear', 'Staged-T-Linear', 'Staged-rel-Linear', 'Direct-GMR', 'Staged-T-GMR', 'Staged-rel-GMR',
-  'Direct-GB'];
+  'Direct-GB', 'Direct-LSTM'];
 const V = { source: 'session', task: 'bp', a_hand: 'R', checked: new Set(), paper: null };
 let S = null, sessions = [], rows = [], result = null, curves = {}, lastStage = null, lastModel = null, trialsKey = null;
 
@@ -183,6 +183,8 @@ function renderResult() {
     ['trial 数', `${rep.n_trials}（来自 ${(rep.sessions || []).join('、')}）`],
     ['a 手腕输入', rep.a_input === 'colour' ? `色块 · 偏移 ${offs} · 色块检出 ${pct(rep.patch_rate)}` : 'MediaPipe 腕点'],
     ['k（阶段数）', rep.k ?? '—'],
+    ['Direct-LSTM', rep.lstm ? `从 ${rep.lstm.pretrained} 的 T10 预训练权重微调（n* ${rep.lstm.n_star.join(' / ')}，${rep.lstm.dev === 'cuda' ? 'GPU' : 'CPU'}，${fmt(rep.lstm.seconds, 0)} s）`
+      : (rep.t_model && !rep.t_lstm ? '训练中或没有（缺 T10 权重时没有）' : '没有')],
     ['y 范围（5–95%）', rep.y_range ? `${fmt(rep.y_range[0], 3)} – ${fmt(rep.y_range[1], 3)}` : '—'],
     ['耗时', rep.t_total ? `模型 ${fmt(rep.t_model, 0)} s 可用 · 共 ${fmt(rep.t_total, 0)} s` : rep.t_model ? `模型 ${fmt(rep.t_model, 0)} s` : '—'],
     ['未使用', (rep.dropped || []).length ? rep.dropped.map((d) => `${d[0]}（${d[1]}）`).join('；') : '无'],

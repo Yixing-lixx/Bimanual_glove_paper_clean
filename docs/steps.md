@@ -26,6 +26,7 @@
 | 步 | 内容 | 改动 | 状态 |
 |---|---|---|---|
 | O1 | 控制台搬进本仓库，策略核心用 bgclean | CO1-1·REPO | 已核对（2026-12-08；安全机制 18 / 18；在线 = 离线的完整核对在 O3） |
+| O1.a | 控制台加入 Direct-LSTM | CO9-1c·ONL | 已核对（2026-12-08；在线 = 同一权重的 FP32 整段前向，558 折） |
 | O2 | 实时检测的左右手 | CT2-1b·KP、CT3-1·KP、CO2-1·ONL | 已核对（2026-12-08） |
 | O3 | 在线 = 离线核对 | — | 已核对（2026-12-08；全部试次与单位） |
 | O4 | 会话训练流程 | CT4-1b·DATA | 已核对（2026-12-08；p2 的 4 个单位与 S7 逐位相同） |
@@ -33,7 +34,7 @@
 | O6 | 实时性能与延迟 | CO9-1a·ONL、CO6-1·ONL | 已核对（2026-12-08；录像当摄像头，真实摄像头待用户） |
 | O7 | 手套表征（需硬件） | — | 方案待确认 |
 | O8 | 试点（需硬件） | — | 已确认 |
-| O9 | 在线评估方案 | CO9-1a·ONL、CO9-1b·ONL | 已确认（方案文档待写） |
+| O9 | 在线评估方案 | CO9-1a·ONL、CO9-1b·ONL、CO9-1c·ONL | 已确认（方案文档待写） |
 | O10 | 正式实验 | CO9-1a·ONL | 待 O9 |
 | O11 | 在线结果分析 | CO9-1a·ONL | 已确认 |
 | O12 | 论文更新 | CT2-1b·KP、CO9-1a·ONL | 已确认 |
@@ -659,7 +660,7 @@ RMSE：
 2. 只载入本仓库格式的模型（`bgclean-1`）；旧控制台训练的模型不能载入，页面提示重新训练。
 3. 控制页的默认模型：有留一结果时选 R² 最高的，否则 `Staged-T-Linear`（旧版默认的 Staged-T-GB 已不存在）。这只是页面默认值，评估条件按 O9 在页面上选。
 4. 代码注释里保留旧控制台决策编号 D13–D33，作为出处引用。
-5. 在线不算 LSTM 的序列输入，控制台不跑 Direct-LSTM（CO9-1b 的 7 个条件里没有它；是否加入待用户定）。
+5. ~~在线不算 LSTM 的序列输入，控制台不跑 Direct-LSTM（CO9-1b 的 7 个条件里没有它；是否加入待用户定）。~~ 已按 CO9-1c 在 O1.a 加入（见「O1.a 记录」）。
 6. `vision.HandTracker` 已支持画面右边缘排除区域（`exclude_x_min`），默认关；页面设置在 O2 加。
 7. 核对输出写到 `<BG_OUT>/online_check/`。旧 `check_online` 的 vision、realtime、colour、session 四项在 O3 加。
 
@@ -987,3 +988,94 @@ RMSE：
 1. 用「录像当摄像头」测，不打开用户的摄像头：没有人在场时，摄像头画面里没有手，测不到检测和策略。真实摄像头的测量留给用户，命令见上文。
 2. 每个模型 3 个 trial，交替顺序，先跑 1 个热身 trial（第一个 trial 常有启动影响：三次测量里第一个 trial 丢帧 2%、42%、6%）。
 3. CO6-1（决策记录在 decisions.md）。
+
+## O1.a 记录 · 控制台加入 Direct-LSTM（CO9-1c，2026-12-08）
+
+- T10 的权重：T10 只存了预测，没有存权重。
+  - `scripts/s7_lstm.py --states` 在 GPU 上把 30 次运行按原来的顺序重放一遍。每次运行开始时 `torch.manual_seed` 同时重置 cuDNN 的 dropout 状态，所以重放与原来的运行一样。
+  - 重放出的预测与 T10 存的预测逐位比较。
+  - 存下来的内容：预训练权重、预训练集的标准化参数（xm、xs、ym、ys）、n\*，以及每个留出试次在 n\* 步时的微调权重，放在 `<BG_OUT>/s7/lstm_states/<q>_s<r>.npz`（634 MB，不入库）。
+  - `bgclean/sequence.py` 的 `finetune` 加了可选的 `keep`（复制某一步的权重，不改变计算）和 `checks`；T10 本身的输出不变。
+- 部署与在线（`bgclean/sequence.py`：`pretrained`、`fit_unit`、`predict_unit`、`Stream`）：
+  - 微调：从 3 组预训练权重开始，在模型的试次上按 T10 微调测试折的做法微调。q = seq\_raw / s（s 取自这些试次），全批、AdamW 3 × 10⁻⁴，每组用它自己的 n\*；torch 种子 100 r + 参与者序号。有 GPU 时在 GPU 上，否则 CPU。3 组的 ŷ 取平均。
+  - 用谁的预训练权重：p1–p10 的部署模型用该单位的参与者（T10 中他为测试人时的 3 次运行）；会话模型用 `config.LSTM_PRETRAINED` = p2。
+  - 在线（`online.Policy`）：`online.Parts(c, width)` 逐帧算 seq\_raw，c 为左手时先镜像，与 S5 相同；`Stream` 在 CPU 上每帧前进一步，每个 trial 开始时 (h, c) 清零，积压的帧也逐帧喂进去，只对最新一帧输出 ŷ。
+- 控制台：
+  - `config.LEARNED` 为 8 个模型；`config.methods_of(bundle)` 只列出模型文件里有的（没有 T10 权重时没有 Direct-LSTM）。
+  - 控制页按模型文件缓存 3 个 CPU 模型，载入时预热（首次 import torch）。
+  - 训练页：7 个模型存盘后加入 Direct-LSTM 再存一次；留一的 Direct-LSTM 折在 GPU 上由一个工作进程依次做，没有 GPU 时每折一个进程。Direct-LSTM 出错不影响其他 7 个模型。页面显示它的预训练来源、n\*、设备、用时。
+  - 部署模型（`python -m glove_console.deploy`）也加 Direct-LSTM。
+  - `requirements.txt` 注明控制台也用 torch。
+- 核对（`check_online`）：
+  - parts 加 seq\_raw。
+  - policies 加 Direct-LSTM，用 T10 每折的权重。
+  - training、deploy、colour、latency 都加 Direct-LSTM。
+  - realtime 的代码也加了，等 O2.a 改了检测以后再跑。
+- 运行：`python scripts/s7_lstm.py --states`（GPU 3 个进程，与其他核对并行，约 70 分钟）；`check_online parts --all --workers 6`；`policies <单位> --workers 6`（分 4 批，合并成 `policies.csv`）；`training --workers 6`；`python -m glove_console.deploy --workers 3` 重建 38 个部署模型；`deploy --all --workers 6`；`colour --workers 6`；`latency`（电脑空闲时单独运行）。
+- 出处：`out/s7/lstm_states/*.json`（重放核对）、`out/online_check/` 的 `parts.csv`、`policies.csv`、`training.csv`、`deploy.csv`、`colour.csv`、`latency.csv`，`results/online/latency.csv`。
+
+| 检查点 | 期望 | 结果 |
+|---|---|---|
+| T10 重放 | 预测与 T10 逐位相同 | 30 / 30 次运行逐位相同，n\* 也相同；保存 1674 组微调权重（558 折 × 3 次运行） |
+| parts：逐帧 seq\_raw | 与 S5 批处理逐位相同 | 279 个试次 × 两种 c，558 / 558 逐位相同（79 298 帧）；其余 8 种特征部分照旧逐位相同，共 5022 行 |
+| policies：Direct-LSTM 在线 = 同一权重的整段前向（CPU，FP32） | ≤ 10⁻⁵ | 38 个单位、558 折：最大差 4.8 × 10⁻⁷；有积压帧的 248 折同样 |
+| policies：Direct-LSTM 在线与 T10 存的留一预测 | ≤ 10⁻³（见下面「发现」） | 最大 7.2 × 10⁻⁴，中位 8.2 × 10⁻⁵，p95 2.5 × 10⁻⁴；单位 R² 差最多 2.8 × 10⁻⁵ |
+| policies：7 个模型 | ≤ 10⁻⁶ | 不变，最大 1.19 × 10⁻⁷ |
+| 在线每帧计算（policies 核对里，单线程） | — | Direct-LSTM 中位 5.4 ms（p95 9.5 ms）；其他 7 个模型 3.2–5.4 ms |
+| training（p2 的 4 个单位，会话流程） | 7 个模型同 O4；Direct-LSTM 的留一 R² 与 T10 差 ≤ 0.05 | 7 个模型仍与 S7 逐位相同；Direct-LSTM 在 GPU 上微调，n\* 25 / 25 / 50，R² 差 −0.0022 到 −0.0004，逐帧预测最多差 0.05–0.13 |
+| deploy（38 个单位） | 8 个模型；Direct-LSTM 来自本人的预训练、n\* = T10、s 取自 S2 的试次 | 38 / 38 通过；微调在 GPU 上 0.4–11.7 s；Direct-LSTM 每帧 3.1–4.7 ms；模型文件约 1.7 MB（原来约 0.5 MB） |
+| colour（6 个单位） | w = a 手自己的 p0 时与 MediaPipe 完全相同 | Direct-LSTM 差 0（含 30 % 帧槽位对调）；7 个模型的结果与 O3 相同 |
+
+表 O2 重测（`results/online/latency.csv`，8 个模型，设置同 O6；取代 O6 的 7 个模型的行）：
+
+| 模型 | 检测：中位 / p95（ms） | 策略计算：中位 / p95 | 拍到帧 → ŷ：中位 / p95 / 最大 | 整机 CPU |
+|---|---|---|---|---|
+| Direct-Linear | 25.5 / 40.5 | 2.9 / 6.4 | 29.8 / 46.8 / 78.7 | 27% |
+| Staged-T-Linear | 25.1 / 37.5 | 3.9 / 7.2 | 30.4 / 43.1 / 72.8 | 28% |
+| Staged-rel-Linear | 24.9 / 40.0 | 3.9 / 7.4 | 30.4 / 46.8 / 93.9 | 31% |
+| Direct-GMR | 25.3 / 41.7 | 3.7 / 8.0 | 30.5 / 47.4 / 77.6 | 30% |
+| Staged-T-GMR | 25.4 / 39.9 | 4.7 / 8.5 | 32.0 / 46.3 / 66.2 | 26% |
+| Staged-rel-GMR | 25.1 / 38.5 | 4.6 / 8.0 | 31.4 / 45.2 / 95.5 | 22% |
+| Direct-GB | 24.9 / 36.3 | 4.6 / 7.9 | 30.9 / 42.6 / 76.2 | 22% |
+| Direct-LSTM | 24.5 / 36.3 | 4.6 / 9.4 | 30.3 / 42.2 / 60.4 | 23% |
+
+- 每个模型 3 个 trial（621–622 帧），30.1 fps，0 丢帧；输出周期中位 20 ms，p95 ≤ 21.9 ms，没有超时的周期。
+- 这次 24 个 trial 的检测都在约 25 ms 一档（O6 那次有一半 trial 在约 35 ms 一档），所以各模型的延迟比 O6 的表低且更接近：中位 29.8–32.0 ms（O6 为 29.8–42.2 ms）。两档的原因仍未核实。
+
+会话训练的留一 R²（原始节奏；T10 = S7 的 Direct-LSTM）：
+
+| 单位 | Direct-LSTM（会话流程） | T10 | 差 |
+|---|---|---|---|
+| p2_bp_cL | 0.7132 | 0.7135 | −0.0004 |
+| p2_cs_cL | 0.7442 | 0.7464 | −0.0022 |
+| p2_bp_cR | 0.8177 | 0.8190 | −0.0013 |
+| p2_cs_cR | 0.8734 | 0.8738 | −0.0004 |
+
+色块误差对 R² 的影响（`colour.csv`，6 个单位，相对 MediaPipe 腕点的 R² 变化：中位 / 最差）：
+
+| a 腕 | Direct-LSTM | 7 个模型中最敏感的 |
+|---|---|---|
+| 固定误差 0.15 s | −0.002 / −0.018 | Direct-GB −0.008 / −0.052 |
+| 固定误差 0.3 s | −0.006 / −0.067（p5_cs_cL，−y） | Direct-GB −0.034 / −0.266 |
+| 白噪声 SD 0.05 s | +0.001 / −0.004 | GMR 类 −0.020 到 −0.022 / 最差 Staged-rel-Linear −0.270 |
+
+**发现**：
+- T10 在 GPU 上预测时用了 cuDNN 默认的 TF32。同一组折权重：在 GPU 上开 TF32 重算，与 T10 逐位相同；关掉 TF32，与 CPU 结果一致，与 T10 差 1–2.6 × 10⁻⁴（p2_bp_01、p2_bp_11）。
+- 所以在线（CPU，FP32）与 T10 存的预测之间约 10⁻⁴ 的差全部来自 T10 的 TF32，不是在线实现的问题。任务原文的「与 T10 之差 ≤ 10⁻⁵」任何 FP32 实现都做不到。
+- 这个差对 R² 的影响 ≤ 3 × 10⁻⁵，T10 的结果不重跑。
+- Direct-LSTM 对色块误差最不敏感：它的输入只含 a 腕的位置和速度（4 列），其他 64 列来自 c 手。
+
+**与旧版对照**：
+- 旧控制台没有 Direct-LSTM（旧 README：只在离线评估里），没有可比的在线数字。
+- 旧版离线 Direct-LSTM 与 T10 的对照见「S7 记录 · Direct-LSTM」。
+
+**选择（记录，没有新编决策号）**：
+1. 用 T10 的权重，而不是重新预训练：在线模型与论文里的 Direct-LSTM 是同一个模型。T10 没存权重，所以重放；重放与原运行逐位相同，等于把 T10 的权重补存下来。
+2. Direct-LSTM 的核对标准改为两条：在线 = 同一权重的 FP32 整段前向（≤ 10⁻⁵），与 T10 存的预测之差 ≤ 10⁻³（TF32 的量级）。原因见「发现」。
+3. 会话流程里 Direct-LSTM 的留一 R² 不要求与 T10 逐位相同，只要求差 ≤ 0.05。
+   - 原因：T10 的每折微调接在同一进程前面的运行之后，dropout 抽样取决于整次运行的顺序；会话流程每次微调单独设种子。实际差 ≤ 0.0022。
+4. 微调设备：有 GPU 时用 GPU（与 T10 相同；实验电脑有 RTX 4050）。CPU 上全批一步约 1.2 s（2 个线程），p2 的一次微调约 2 分钟、留一约 30 分钟，太慢，所以只作后备。
+5. 会话模型用 p2 的预训练权重（`config.LSTM_PRETRAINED`），按 tasks.md O1.a。
+6. 部署模型的 Direct-LSTM 用该单位本人的预训练权重。这样的预训练集不含本人，与 T10 的测试条件相同。
+7. 留一折放在一个进程里依次跑：只开一个 CUDA 上下文，不让 8 个训练进程各占一份显存。
+8. realtime 核对等 O2.a 之后再跑：O2.a 去掉在线排除带，实时检测会变。

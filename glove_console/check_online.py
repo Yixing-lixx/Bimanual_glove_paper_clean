@@ -1,4 +1,4 @@
-"""Checks of the online console (O1–O6): its safety behaviour with a simulated station, left / right, online =
+"""Checks of the online console (O1–O6, O1.a): its safety behaviour with a simulated station, left / right, online =
 offline (O3: every trial and unit), the session training flow (O4), the deployment bundles (O5) and the control
 page's timings (O6).
 
@@ -11,7 +11,11 @@ page's timings (O6).
     parts      per-frame feature parts (online.Parts on online.Keypoints) = bgclean's batch parts of S5, bit for bit,
                on the S1 landmarks of the given trials, both choices of c.
     policies   per-frame policies (online.Policy, every frame predicted) = the stored S7 leave-one-trial-out
-               predictions (out/s7/pred, float32), for the given units and folds; criterion <= 1e-6.
+               predictions (out/s7/pred, float32), for the given units and folds; criterion <= 1e-6. Direct-LSTM
+               (O1.a) with T10's fine-tuned weights of the fold (<BG_OUT>/s7/lstm_states, scripts/s7_lstm.py
+               --states), streamed frame by frame on the CPU: = the whole trial through the same weights at once on
+               the CPU (FP32, <= 1e-5), and within LSTM_TOL_T10 of T10's stored prediction, which the GPU computed
+               with cuDNN's TF32 (the whole difference: the same weights on the GPU with TF32 give T10 bit for bit).
     vision     the console's live detection (vision.HandTracker.run_file: every frame, one detector, the
                participant's S1 band as the experimenter's band) = the S1 landmarks (out/s1 'raw'), bit for bit, on
                the given trials; for a participant with a band also once without it (what the band changes). Trials
@@ -25,10 +29,11 @@ page's timings (O6).
     realtime   what 2 detection threads (CO9-1a) change (O3): every trial of the given units re-detected with
                vision.HandTracker.run_file (2 detectors, the participant's S1 band) and predicted by its fold's
                bundle (bgclean.policy.fit_fold without it, online.Policy); pooled R2 / RMSE (bgclean.evaluation) of
-               the 7 models against the target y on the scoring mask, next to S7's predictions from the S1 (1-thread)
+               the 8 models (Direct-LSTM: T10's fold weights) against the target y on the scoring mask, next to
+               S7's predictions from the S1 (1-thread)
                landmarks on the same frames; hand detection agreement with S1.
     colour     the colour wrist (wrist.WristInput) on the S1 landmarks, units COLOUR_UNITS (the old console's four and
-               p2's two of the online evaluation), all folds, 7 models: w = the a hand's own p0 (must give the
+               p2's two of the online evaluation), all folds, 8 models: w = the a hand's own p0 (must give the
                MediaPipe predictions exactly, also with the slots swapped on 30 % of the two-hand frames), w = p0 + a
                constant error of 0.15 / 0.3 hand lengths s in +-x / +-y, w = p0 + white noise of SD 0.05 s; pooled R2.
     session    control trials of a session run with the colour wrist: wrist.compose(landmarks, patch, offset), what
@@ -40,14 +45,17 @@ page's timings (O6).
                collection trials are every S1 recording of p2 (bare hands, MediaPipe wrist; paper_session), each
                unit trained through deploy.train with leave-one-trial-out = S2's trial set, S6's k and S7's pooled
                R2 / RMSE (original tempo) exactly, and the per-frame predictions of out/s7/pred; training workers
-               with 1 BLAS thread as S7 (--threads 2: as the console, R2 / RMSE equal to 1e-12).
+               with 1 BLAS thread as S7 (--threads 2: as the console, R2 / RMSE equal to 1e-12). Direct-LSTM (O1.a)
+               is fine-tuned again from T10's pretrained weights (its own seeds and device, not T10's dropout
+               draws): its leave-one-out R2 within LSTM_TRAIN_DR2 of T10's.
     deploy     the p1-p10 deployment bundles (O5, <BG_OUT>/deploy): format, a hand, S2's trials, S6's k, y range,
-               S7's R2 attached, the 7 models run on the unit's first trial, and the control page loads them.
-    latency    the control page's timings (O6): dry run with LATENCY_UNIT's deployment bundle, each of the 7 models
+               S7's R2 attached, Direct-LSTM from T10's pretraining of the unit's participant (O1.a), the 8 models
+               run on the unit's first trial, and the control page loads them.
+    latency    the control page's timings (O6): dry run with LATENCY_UNIT's deployment bundle, each of the 8 models
                on 3 of its videos played as a camera (1280 x 720, real time, frames dropped when the 2 detection
                threads fall behind) or, with --camera N, on a camera (both hands in view): frame rate, dropped frames,
                camera frame -> landmarks, policy compute, camera frame -> y-hat, output-tick intervals, the
-               machine's CPU load; per trial and per model. One warm-up trial, then per video the 7 models in turn
+               machine's CPU load; per trial and per model. One warm-up trial, then per video the 8 models in turn
                (drift of the machine spread over the models). A video played as a camera has no camera exposure /
                transfer delay.
 
@@ -92,6 +100,9 @@ from bgclean import config as BC  # noqa: E402
 from glove_console import config as C  # noqa: E402
 
 TOL = 1e-6
+LSTM_TOL = 1e-5                                                       # online Direct-LSTM vs the same weights, CPU
+LSTM_TOL_T10 = 1e-3                                                   # vs T10's stored predictions (GPU, TF32)
+LSTM_TRAIN_DR2 = 0.05                                                 # session Direct-LSTM vs T10: |dR2| at most
 
 
 def out_dir():
@@ -449,9 +460,7 @@ def _parts_trial(tid):
         for f in raw:
             tr.step(f)
         ref = DA.parts(tid, c)
-        for k in PART_KEYS:
-            if k == 'seq_raw':                                        # the LSTM's sequence: not run online
-                continue
+        for k in PART_KEYS:                                           # seq_raw: Direct-LSTM's sequence (O1.a)
             on = np.concatenate([r['parts'][k] for r in tr.rows])
             same = on.shape == ref[k].shape and np.array_equal(on, ref[k])
             rows.append({'trial_id': tid, 'c': c, 'part': k, 'frames': len(on), 'identical': same,
@@ -464,9 +473,34 @@ def check_parts(trials, workers=1):
     return [r for rows in _map(_parts_trial, trials, workers) for r in rows]
 
 
+def t10_fold_lstm(unit, q, tid, s):
+    """T10's three fine-tuned runs of the fold of `unit` that holds out `tid` (participant q), as a bundle's 'lstm'."""
+    from bgclean import sequence as SQ
+    runs, pre = [], f'fold|{unit}|{tid}|'
+    for r in SQ.SEEDS:
+        with np.load(C.LSTM_STATES / f'{q}_s{r}.npz') as z:
+            runs.append({'participant': q, 'seed': r, 'n_star': int(z['n_star']), 'xm': z['xm'], 'xs': z['xs'],
+                         'ym': float(z['ym']), 'ys': float(z['ys']),
+                         'state': {k[len(pre):]: z[k] for k in z.files if k.startswith(pre)}})
+    return {'runs': runs, 's': float(s), 'dev': 'T10'}
+
+
+def fold_bundle(unit, trials, info, k, i, wh):
+    """Fold i of the unit as S7 and T10 fitted it: bgclean.policy.fit_fold without trial i, and Direct-LSTM with T10's
+    fine-tuned weights of the fold (when scripts/s7_lstm.py --states has written them). Pixels at wh."""
+    from bgclean import features as F
+    from bgclean.policy import fit_fold
+    from glove_console.deploy import lstm_available
+    bundle = {'info': {**info, 'wh': wh}, 'fit': fit_fold([t for j, t in enumerate(trials) if j != i], k)}
+    if lstm_available(info['source']):
+        s = F.scale([t['none']['parts'] for j, t in enumerate(trials) if j != i])
+        bundle['lstm'] = t10_fold_lstm(unit, info['source'], trials[i]['trial_id'], s)
+    return bundle
+
+
 def _policies_unit(job):
     _quiet()
-    from bgclean.policy import MODELS, fit_fold
+    from bgclean import sequence as SQ
     from glove_console.deploy import paper_k, paper_unit
     from glove_console.online import Policy
     unit, folds = job
@@ -475,11 +509,12 @@ def _policies_unit(job):
     rows = []
     with np.load(C.PAPER_S7 / 'pred' / f'{unit}.npz') as z:
         for i in (folds if folds is not None else range(len(trials))):
-            fit = fit_fold([t for j, t in enumerate(trials) if j != i], k)
             tid = trials[i]['trial_id']
             raw, wh = _s1(tid)
-            bundle = {'info': {**info, 'wh': wh}, 'fit': fit}
-            for m in MODELS:
+            bundle = fold_bundle(unit, trials, info, k, i, wh)
+            names = C.methods_of(bundle)
+            mask, y = z[f'{tid}_none_mask'].astype(bool), z[f'{tid}_none_y'].astype(float)
+            for m in names:
                 pol = Policy(bundle, m)
                 t0 = time.perf_counter()
                 outs = [pol.step(f) for f in raw]
@@ -488,9 +523,18 @@ def _policies_unit(job):
                 on = np.array([o['y'] for o in outs[held:]])
                 ref = z[f'{tid}_none_pred_{m}'].astype(float)
                 d = float(np.abs(on - ref[held:]).max())
-                rows.append({'unit': unit, 'fold': i, 'trial_id': tid, 'model': m, 'frames': len(raw),
-                             'held_back': held, 'max_abs_diff': d, 'pass': d <= TOL, 'ms_per_frame': round(ms, 2)})
-            print(unit, i, tid, 'held back', held, 'max diff', max(r['max_abs_diff'] for r in rows[-len(MODELS):]),
+                row = {'unit': unit, 'fold': i, 'trial_id': tid, 'model': m, 'frames': len(raw), 'held_back': held,
+                       'max_abs_diff': d, 'pass': d <= TOL, 'ms_per_frame': round(ms, 2)}
+                if m == C.LSTM:
+                    fp32 = SQ.predict_unit(bundle['lstm'], [trials[i]['none']['parts']['seq_raw']])[0].astype(float)
+                    d32 = float(np.abs(on - fp32[held:]).max())
+                    sc = mask[held:]
+                    row.update(max_abs_diff_fp32=d32, pass_=d32 <= LSTM_TOL and d <= LSTM_TOL_T10,
+                               sse_online=float(((on - y[held:])[sc] ** 2).sum()),
+                               sse_ref=float(((ref[held:] - y[held:])[sc] ** 2).sum()))
+                    row['pass'] = row.pop('pass_')
+                rows.append(row)
+            print(unit, i, tid, 'held back', held, 'max diff', max(r['max_abs_diff'] for r in rows[-len(names):]),
                   flush=True)
     return rows
 
@@ -650,8 +694,7 @@ def _realtime_group(job):
     _quiet()
     from bgclean import evaluation as EV
     from bgclean import landmarks as LM
-    from bgclean.policy import MODELS, fit_fold
-    from glove_console.deploy import paper_k, paper_unit
+    from glove_console.deploy import lstm_available, paper_k, paper_unit
     units, detectors = job
     p = units[0].split('_')[0]
     band = LM.MASK_X_MIN.get(p)
@@ -660,7 +703,8 @@ def _realtime_group(job):
     for unit in units:
         trials, info = paper_unit(unit)
         k = paper_k(unit)
-        acc = {m: ([], [], []) for m in MODELS}
+        names = C.LEARNED if lstm_available(info['source']) else C.LEARNED[:-1]
+        acc = {m: ([], [], []) for m in names}
         agree, n_frames = [], 0
         with np.load(C.PAPER_S7 / 'pred' / f'{unit}.npz') as z:
             for i, t in enumerate(trials):
@@ -671,17 +715,16 @@ def _realtime_group(job):
                 ref, wh = _s1(tid)
                 agree.append((_det(live[tid]) == _det(ref)).sum())
                 n_frames += _det(ref).size
-                fit = fit_fold([u for j, u in enumerate(trials) if j != i], k)
-                bundle = {'info': {**info, 'wh': wh}, 'fit': fit}
+                bundle = fold_bundle(unit, trials, info, k, i, wh)
                 y, mask = t['none']['y'], t['none']['mask']
-                for m in MODELS:
+                for m in names:
                     y2 = _predict(bundle, m, live[tid])
                     y1 = z[f'{tid}_none_pred_{m}'].astype(float)
                     sel = mask & ~np.isnan(y2) & ~np.isnan(y1)
                     acc[m][0].append(y[sel])
                     acc[m][1].append(y1[sel])
                     acc[m][2].append(y2[sel])
-        for m in MODELS:
+        for m in names:
             y, y1, y2 = (np.concatenate(a) for a in acc[m])
             r1, e1 = EV.r2_rmse(y, y1)
             r2, e2 = EV.r2_rmse(y, y2)
@@ -691,7 +734,7 @@ def _realtime_group(job):
                          'ms_per_frame_detect': round(float(np.mean(ms)), 1),
                          'pass': True})                               # a measurement, no criterion
         print(unit, f'agree {rows[-1]["det_agree"]:.3f}',
-              ' '.join(f'{r["model"]} {r["dR2"]:+.3f}' for r in rows[-len(MODELS):]), flush=True)
+              ' '.join(f'{r["model"]} {r["dR2"]:+.3f}' for r in rows[-len(names):]), flush=True)
     return rows
 
 
@@ -738,7 +781,6 @@ def colour_inputs(raw, wh, c, s, rng):
 def _colour_unit(unit):
     _quiet()
     from bgclean import evaluation as EV
-    from bgclean.policy import MODELS, fit_fold
     from glove_console.deploy import paper_k, paper_unit
     trials, info = paper_unit(unit)
     k = paper_k(unit)
@@ -746,12 +788,11 @@ def _colour_unit(unit):
     rng = np.random.default_rng(0)
     acc, exact = {}, {}
     for i, t in enumerate(trials):
-        fit = fit_fold([u for j, u in enumerate(trials) if j != i], k)
         raw, wh = _s1(t['trial_id'])
-        bundle = {'info': {**info, 'wh': wh}, 'fit': fit}
-        inputs = {'MediaPipe': raw, **colour_inputs(raw, wh, c, fit['meta']['s'], rng)}
+        bundle = fold_bundle(unit, trials, info, k, i, wh)
+        inputs = {'MediaPipe': raw, **colour_inputs(raw, wh, c, bundle['fit']['meta']['s'], rng)}
         y, mask = t['none']['y'], t['none']['mask']
-        for m in MODELS:
+        for m in C.methods_of(bundle):
             pred = {name: _predict(bundle, m, x) for name, x in inputs.items()}
             for name, yh in pred.items():
                 sel = mask & ~np.isnan(yh)
@@ -996,7 +1037,9 @@ def check_training(units, workers=4, threads=1):
     sess, names = paper_session(units)
     # S7's per-unit files, read exactly: out/s7/units.csv went through a default (fast, last-bit) CSV parse
     # when S7 merged the units, so its RMSE can be one unit in the last place off
-    s7 = pd.concat([pd.read_csv(C.PAPER_S7 / 'units' / f'{u}.csv', float_precision='round_trip') for u in units])
+    s7 = pd.concat([pd.read_csv(C.PAPER_S7 / 'units' / f'{u}.csv', float_precision='round_trip') for u in units]
+                   + [pd.read_csv(C.PAPER_S7 / 'lstm_units.csv')])           # T10 (Direct-LSTM)
+    s7 = s7[s7.unit.isin(units)]
     s7 = s7[s7.tempo == 'none'].set_index(['unit', 'model'])
     rows = []
     if threads == 1:
@@ -1019,24 +1062,38 @@ def check_training(units, workers=4, threads=1):
             used = [folders[t.split('/', 1)[1]] for t in rep['trials']]
             s2 = DA.trial_ids(DA.unit_row(unit))
             d_pred = 0.0
+            d_lstm = np.nan
             with np.load(C.PAPER_S7 / 'pred' / f'{unit}.npz') as z:
                 for tr in loo['trials']:
                     tid = folders[tr['tid'].split('/', 1)[1]]
                     for m in MODELS:                                  # the loo file holds the scored frames only
                         ref = z[f'{tid}_none_pred_{m}'][np.asarray(tr['frames'])]
                         d_pred = max(d_pred, float(np.abs(np.asarray(tr['pred'][m], np.float32) - ref).max()))
-            for m in MODELS:
+                    if C.LSTM in tr['pred']:
+                        ref = z[f'{tid}_none_pred_{C.LSTM}'][np.asarray(tr['frames'])].astype(float)
+                        d_lstm = np.nanmax([d_lstm, float(np.abs(np.asarray(tr['pred'][C.LSTM]) - ref).max())])
+            for m in [m for m in C.LEARNED if m in rep['r2']]:
                 r2, rmse = rep['r2'][m], rep['rmse'][m]
                 ref = s7.loc[(unit, m)]
-                rows.append({'unit': unit, 'model': m, 'recordings': len(folders), 'trials': len(used),
-                             'trials_as_S2': used == s2, 'k': rep['k'], 'k_S6': paper_k(unit),
-                             'R2': r2, 'R2_S7': ref.R2, 'dR2': r2 - ref.R2, 'RMSE': rmse, 'RMSE_S7': ref.RMSE,
-                             'dRMSE': rmse - ref.RMSE, 'max_abs_diff_pred_float32': d_pred, 'seconds': round(secs),
-                             'threads': threads,
-                             'pass': used == s2 and rep['k'] == paper_k(unit) and abs(r2 - ref.R2) <= tol
-                             and abs(rmse - ref.RMSE) <= tol and d_pred == 0.0})
+                row = {'unit': unit, 'model': m, 'recordings': len(folders), 'trials': len(used),
+                       'trials_as_S2': used == s2, 'k': rep['k'], 'k_S6': paper_k(unit),
+                       'R2': r2, 'R2_S7': ref.R2, 'dR2': r2 - ref.R2, 'RMSE': rmse, 'RMSE_S7': ref.RMSE,
+                       'dRMSE': rmse - ref.RMSE, 'max_abs_diff_pred_float32': d_pred, 'seconds': round(secs),
+                       'threads': threads,
+                       'pass': used == s2 and rep['k'] == paper_k(unit) and abs(r2 - ref.R2) <= tol
+                       and abs(rmse - ref.RMSE) <= tol and d_pred == 0.0}
+                if m == C.LSTM:                                       # fine-tuned again (own seeds, device): not
+                    lstm = rep.get('lstm') or {}                      # T10's dropout draws, so R2 is near T10's
+                    row.update(max_abs_diff_pred_float32=d_lstm, lstm_dev=lstm.get('dev'),
+                               lstm_n_star=str(lstm.get('n_star')), lstm_pretrained=lstm.get('pretrained'),
+                               pass_=used == s2 and abs(r2 - ref.R2) <= LSTM_TRAIN_DR2)
+                    row['pass'] = row.pop('pass_')
+                rows.append(row)
+            n_m = len([m for m in C.LEARNED if m in rep['r2']])
+            d7 = max(abs(r['dR2']) for r in rows[-n_m:] if r['model'] in MODELS)
             print(unit, f'{len(used)} of {len(folders)} recordings, as S2: {used == s2}, k {rep["k"]}',
-                  f'max |dR2| {max(abs(r["dR2"]) for r in rows[-len(MODELS):]):.1e}, preds {d_pred:.1e}', flush=True)
+                  f'max |dR2| {d7:.1e}, preds {d_pred:.1e}',
+                  f'{C.LSTM} dR2 {rows[-1]["dR2"]:+.4f}' if rows[-1]['model'] == C.LSTM else f'no {C.LSTM}', flush=True)
     finally:
         pool.terminate()
     return rows
@@ -1095,20 +1152,20 @@ def check_latency(trials=3, detectors=2, wh=(1280, 720), camera=None, seconds=10
     """The control page (dry run, no station) with LATENCY_UNIT's deployment bundle, each model on the same videos of
     the unit (the first `trials` of S2) played as a camera (vision.HandTracker.emulate_camera: resized to wh, real time,
     frames dropped when the `detectors` detection threads fall behind), or on camera index `camera` for `seconds` per
-    trial (both hands in view). Order: one warm-up trial (not counted), then for each video the 7 models one after the
+    trial (both hands in view). Order: one warm-up trial (not counted), then for each video the 8 models one after the
     other, so that a slow drift of the machine (background programs, heat) is spread over all models. Each trial also
     records the whole machine's CPU load (console included). Rows: one per trial, and one per model pooled over its
     trials (trial 'all')."""
     import pandas as pd
     from bgclean import data as DA
-    from bgclean.policy import MODELS
     from glove_console import deploy
     from glove_console import session as SS
     from glove_console.console import Console
-    models = models or MODELS
     row = DA.unit_row(LATENCY_UNIT)
     if not (C.DEPLOY / f'{LATENCY_UNIT}.pkl').exists():
         deploy.build_paper(LATENCY_UNIT)
+    import pickle
+    models = models or C.methods_of(pickle.load(open(C.DEPLOY / f'{LATENCY_UNIT}.pkl', 'rb')))
     sources = [str(camera)] * trials if camera is not None else [str(_video(t)) for t in DA.trial_ids(row)[:trials]]
     sess = SS.new_name('LAT')
     SS.ensure(sess, 'LAT')
@@ -1230,7 +1287,9 @@ def _deploy_unit(unit):
     raw, wh = _s1(tid)
     finite = {}
     ms = {}
-    for m in MODELS:
+    names = C.methods_of(b)
+    for m in names:
+        _predict({**b, 'info': {**i, 'wh': wh}}, m, raw[:30])         # first-call costs (imports: torch) untimed
         t0 = time.perf_counter()
         yh = _predict({**b, 'info': {**i, 'wh': wh}}, m, raw)
         ms[m] = 1000 * (time.perf_counter() - t0) / len(raw)
@@ -1242,12 +1301,22 @@ def _deploy_unit(unit):
            'wh': 'x'.join(map(str, i['wh'])), 's': round(float(b['fit']['meta']['s']), 2),
            'y_lo': b['y_range'][0], 'y_hi': b['y_range'][1],
            'y_range_ok': np.allclose(b['y_range'], y_range),
-           'offline_r2_as_S7': i.get('offline_r2') == r2 and len(r2) == len(MODELS),
+           'offline_r2_as_S7': i.get('offline_r2') == r2 and len(r2) == len(C.LEARNED),
            'best_model_S7': max(r2, key=r2.get), 'best_r2_S7': max(r2.values()),
-           'predicts_7_models': all(finite.values()), 'trial_run': tid,
+           'models': len(names), 'predicts_all_models': all(finite.values()), 'trial_run': tid,
            'ms_per_frame_max': round(max(ms.values()), 2), 'size_kB': round(f.stat().st_size / 1024)}
+    lstm = b.get('lstm')
+    if lstm:
+        import json
+        from bgclean import features as F
+        t10 = [json.load(open(C.PAPER_S7 / 'lstm' / f'{info["source"]}_s{r}.json'))['n_star'] for r in range(3)]
+        row.update(lstm_pretrained=lstm['pretrained'], lstm_n_star=str(lstm['n_star']), lstm_dev=lstm['dev'],
+                   lstm_seconds=lstm['seconds'], lstm_ms_per_frame=round(ms[C.LSTM], 2),
+                   lstm_ok=lstm['pretrained'] == info['source'] and lstm['n_star'] == t10 and len(lstm['runs']) == 3
+                   and lstm['s'] == F.scale([t['none']['parts'] for t in trials]))
     row['pass'] = bool(row['format'] == FORMAT and row['a_hand_ok'] and row['trials_as_S2'] and row['k'] == row['k_S6']
-                       and row['y_range_ok'] and row['offline_r2_as_S7'] and row['predicts_7_models'])
+                       and row['y_range_ok'] and row['offline_r2_as_S7'] and row['predicts_all_models']
+                       and row['models'] == len(C.LEARNED) and row.get('lstm_ok', False))
     print(unit, 'pass' if row['pass'] else 'FAIL', flush=True)
     return row
 
@@ -1255,7 +1324,8 @@ def _deploy_unit(unit):
 def check_deploy(units, workers=1):
     """Every unit's deployment bundle (<BG_OUT>/deploy, glove_console/deploy.py): format, a hand and c slot, the
     trials of S2, k of S6, y range = 5th / 95th percentile of y on the scoring mask over all trials, S7's
-    leave-one-out R2 attached, the 7 models run frame by frame on the unit's first trial; then the control page loads
+    leave-one-out R2 attached, Direct-LSTM from T10's pretraining of the unit's participant (its n*, the S2 trials'
+    s), the 8 models run frame by frame on the unit's first trial; then the control page loads
     one bundle per participant x task (Console.load_model 'paper')."""
     rows = _map(_deploy_unit, units, workers)
     from glove_console.console import Console

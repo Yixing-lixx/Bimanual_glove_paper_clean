@@ -30,15 +30,20 @@
 
 ## 模型
 
-`bgclean.policy` 的 7 个模型（CT9-2、CT9-3、CT6-1、CT6-2）：
+`bgclean.policy` 的 7 个模型（CT9-2、CT9-3、CT6-1、CT6-2）和 `bgclean.sequence` 的 Direct-LSTM（CT10-1；在线从 O1.a 起，CO9-1c），共 8 个：
 
-| 结构 | Linear | GMR | GB |
-|---|---|---|---|
-| Direct | Direct-Linear | Direct-GMR | Direct-GB |
-| Staged-T（等时分段，门控输入 𝐳_rel） | Staged-T-Linear | Staged-T-GMR | — |
-| Staged-rel（两手关系分段，门控输入 𝐳_rel） | Staged-rel-Linear | Staged-rel-GMR | — |
+| 结构 | Linear | GMR | GB | LSTM |
+|---|---|---|---|---|
+| Direct | Direct-Linear | Direct-GMR | Direct-GB | Direct-LSTM |
+| Staged-T（等时分段，门控输入 𝐳_rel） | Staged-T-Linear | Staged-T-GMR | — | — |
+| Staged-rel（两手关系分段，门控输入 𝐳_rel） | Staged-rel-Linear | Staged-rel-GMR | — | — |
 
-- 没有 Mirroring、Transformer、Staged-GB；在线 HMM 的转移概率下限 10⁻¹²（CT7-2）。Direct-LSTM 只在离线评估里，控制台不用。
+- 没有 Mirroring、Transformer、Staged-GB；在线 HMM 的转移概率下限 10⁻¹²（CT7-2）。
+- **Direct-LSTM**（O1.a）：从 T10 的预训练权重开始，在模型的 trial 上按 T10 微调一个测试折的做法微调。
+  - 用哪个人的预训练：p1–p10 的部署模型用该单位的参与者（T10 中他为测试人时的 3 次运行，预训练集不含他）；会话模型用 `config.LSTM_PRETRAINED`（p2，在线评估的参与者）。
+  - 微调：q = seq_raw / s（s 取自这些 trial），全批、AdamW 3 × 10⁻⁴，每次运行用它自己的 n\*，torch 种子 100 r + 参与者序号。有 GPU 时在 GPU 上（与 T10 相同），否则在 CPU 上（2 个线程约 1.2 s 一步，p2 的 n\* 25 / 25 / 50 共约 2 分钟）。3 次运行的 ŷ 取平均。
+  - 在线：CPU 逐帧运行，每个 trial 开始时 (h, c) 清零，积压的帧也逐帧喂进去，只对最新一帧输出 ŷ；c 为左手的单位先水平镜像（与 S5 相同）。
+  - T10 只存了预测，没有存权重。`python scripts/s7_lstm.py --states` 在 GPU 上按原顺序重放 T10 的 30 次运行（`torch.manual_seed` 同时重置 cuDNN 的 dropout 状态，所以重放与原来逐位相同，脚本逐位核对），把预训练权重、标准化参数、n\* 和每个留出试次微调后的权重存到 `<BG_OUT>/s7/lstm_states/`（不入库）。没有这些文件时模型里没有 Direct-LSTM，页面不列出它。
 - 一个模型文件（bundle）= `bgclean.policy.fit_fold` 在一个单位的全部 trial 上拟合，k 按 S6 在全部 trial 上选；`deploy.fit_bundle(..., exclude=i)` 就是 S7 的第 i 折。格式标记 `'format': 'bgclean-1'`，旧控制台的模型不能载入（页面会提示重新训练）。
 - 不按 R² 自动选模型（O4）：评估实验里每个试次用哪个模型由方案决定（O9），在控制页上选；载入新模型时保留已选的模型，没选过时是 `Staged-T-Linear`（`config.DEFAULT_METHOD`）。训练页和控制页把留一 R² 最高的模型标为「R² 最高」，只是描述。
 
@@ -72,7 +77,8 @@
 
 - **会话数据**：选任务和 a 手，勾选一个或多个会话，它们的采集 trial 一起训练。试次选择与 S2 相同（CT4-1b）：先去掉短于中位时长一半的，再按两手检出率保留最多 15 个（并列取编号小的）；少于 5 个不训练。
 - 每个 trial 的处理与 S3、S5 相同：因果预处理的策略输入、特征、目标 y（a 手离线关键点的拇指–四指距离）、评分掩码（a 手检出）。
-- 先用全部 trial 拟合（存盘后控制页就能载入），再逐个留出 trial 评估（S7 的协议，原始节奏），得到 7 个模型的留一 R²、RMSE。最好的 R² < 0.3 时标红「模型不可靠」。
+- 先用全部 trial 拟合（存盘后控制页就能载入），再逐个留出 trial 评估（S7 的协议，原始节奏），得到 8 个模型的留一 R²、RMSE。最好的 R² < 0.3 时标红「模型不可靠」。
+- Direct-LSTM 在 7 个模型存盘后微调，加进同一个模型文件再存一次；它的留一折在 GPU 上由一个工作进程依次做（只开一个 CUDA 上下文），没有 GPU 时每折一个工作进程。
 - **论文数据 p1–p10**：显示 S7 的留一结果（`out/s7/pred`，原始节奏），不重新训练；可以「构建部署模型」给控制页用。
 - 存盘：`models/<任务>_a<手>.pkl`、`_report.json`、`_loo.pkl`；旧的先移到 `models/old/`。
 
@@ -144,22 +150,22 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 
 ## 实时性能（O6，表 O2）
 
-实验电脑（XPS 15 9530，i7-13700H），控制页试运行，2 个检测线程，p2 bp 的录像当摄像头（1280×720，30 fps），每个模型 3 个 trial（`check_online latency`，结果在 `results/online/latency.csv`）：
+实验电脑（XPS 15 9530，i7-13700H），控制页试运行，2 个检测线程，p2 bp 的录像当摄像头（1280×720，30 fps），每个模型 3 个 trial（`check_online latency`，结果在 `results/online/latency.csv`；2026-12-08 O1.a 后重测，8 个模型）：
 
-| 环节 | 中位数（7 个模型的范围） |
+| 环节 | 中位数（8 个模型的范围） |
 |---|---|
 | 帧率、丢帧 | 30.1 fps，0 |
-| 拍到帧 → 关键点（MediaPipe 2 个线程，含排队） | 24.5–34.2 ms |
-| 策略每帧计算 | 3.2–5.4 ms |
-| 拍到帧 → ŷ | 29.8–42.2 ms（p95 48.6–65.4 ms） |
-| 输出线程周期 | 20 ms（p95 ≤ 23 ms） |
+| 拍到帧 → 关键点（MediaPipe 2 个线程，含排队） | 24.5–25.5 ms（p95 36–42 ms） |
+| 策略每帧计算 | 2.9–4.7 ms（Direct-LSTM 4.6 ms） |
+| 拍到帧 → ŷ | 29.8–32.0 ms（p95 42–47 ms，最大 60–96 ms） |
+| 输出线程周期 | 20 ms（p95 ≤ 22 ms） |
 
-- 检测时间在 trial 之间会在约 24 ms 和约 35 ms 两档间跳，与模型无关，所以各模型之间的差别主要是电脑状态。
+- 检测时间在 trial 之间可能在约 24 ms 和约 35 ms 两档间跳，与模型无关（O6 的测量里有，O1.a 后这次全在约 25 ms），所以各模型之间的差别主要是电脑状态。
 - 录像当摄像头没有摄像头曝光和传输的延迟，也没有色块追踪。用摄像头测：`check_online latency --camera 0 --seconds 15`，两只手要在画面里。
 
 ## 部署模型（p1–p10）
 
-每个单位用全部 trial 拟合 7 个模型，存在 `<BG_OUT>/deploy/<单位>.pkl`（不入库）：
+每个单位用全部 trial 拟合 8 个模型（Direct-LSTM 需要 `s7_lstm.py --states` 先跑过），存在 `<BG_OUT>/deploy/<单位>.pkl`（不入库）：
 
 ```
 .venv\Scripts\python -m glove_console.deploy                # 全部 38 个单位
@@ -174,7 +180,7 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 ```
 .venv\Scripts\python -m glove_console.check_online safety                  # 安全机制，模拟稳压站
 .venv\Scripts\python -m glove_console.check_online parts p3_bp_02          # 逐帧特征 = 批处理（S5）
-.venv\Scripts\python -m glove_console.check_online policies p2_bp_cL --folds 0 3   # 在线策略 = S7 留一预测
+.venv\Scripts\python -m glove_console.check_online policies p2_bp_cL --folds 0 3   # 在线策略 = S7 留一预测（含 Direct-LSTM）
 .venv\Scripts\python -m glove_console.check_online vision p5_bp_02         # 实时检测（1 线程 + S1 的排除带）= S1 关键点
 .venv\Scripts\python -m glove_console.check_online hands p2_bp_03          # 锁定对侧手、旧会话读取的左右
 .venv\Scripts\python -m glove_console.check_online realtime --all --workers 6   # 2 个检测线程对 R² 的影响（每个单位）
@@ -204,10 +210,10 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 | `regulator.py` | 稳压站串口（及模拟） | 照抄 |
 | `wrist.py` | 色块与 a 手腕输入 | 照抄 |
 | `vision.py` | 摄像头和 MediaPipe；检测与分配用 `bgclean.landmarks` | 打开 / 交接照抄，检测重写 |
-| `online.py` | 逐帧策略：S3 的因果预处理、S5 的特征与状态、S6 的 HMM、`bgclean.policy` 的 7 个模型 | 重写 |
+| `online.py` | 逐帧策略：S3 的因果预处理、S5 的特征、状态与 LSTM 序列、S6 的 HMM、`bgclean.policy` 的 7 个模型和 Direct-LSTM（`bgclean.sequence.Stream`） | 重写 |
 | `deploy.py` | 训练（会话 trial）、p1–p10 部署模型、论文结果 | 重写 |
 | `config.py` | 路径、模型列表、稳压站常数、左右与单位名 | 重写 |
 | `check_online.py` | 核对：safety、parts、policies、vision、hands、realtime、colour、session、training、deploy、latency | 重写 |
 | `__init__.py` | 进程设置：摄像头后端（MSMF 关硬件变换）、OpenMP 1 个线程、退出 Windows 节能节流 | 照抄，加 OpenMP（O6） |
 | `train_worker.py` | 训练工作进程 | 照抄 |
-| `static/` | `common.js`、`style.css` 和三个页面的 html / js | 照抄，模型列表改成 7 个 |
+| `static/` | `common.js`、`style.css` 和三个页面的 html / js | 照抄，模型列表改成 8 个 |

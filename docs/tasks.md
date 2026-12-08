@@ -1,6 +1,6 @@
 # 交接队列（chat → Claude Code）
 
-**更新于 2026-12-08（O1–O6 完成，O1.a、O2.a 排队；O1–O12 写入；T15 改编号为 T3.a，T16 拆成 T13.a、T7.a，新加 T3.b）。** 分工：在 Claude chat 里讨论并确认每一步（结论写进 steps / decisions）；本地 Claude Code 按本页逐条执行，跑完更新 steps.md 的状态和记录、context.md，并把本页对应条目移到「已完成」。
+**更新于 2026-12-08（O1–O6、O1.a 完成，O2.a 排队；O1–O12 写入；T15 改编号为 T3.a，T16 拆成 T13.a、T7.a，新加 T3.b）。** 分工：在 Claude chat 里讨论并确认每一步（结论写进 steps / decisions）；本地 Claude Code 按本页逐条执行，跑完更新 steps.md 的状态和记录、context.md，并把本页对应条目移到「已完成」。
 
 规则：
 - 只做本页「待执行」里的条目，按顺序做。条目里标「待用户确认」的点，开始写代码前先问用户，答案写进 decisions.md。
@@ -47,13 +47,6 @@
 - 表 O3 在线结果：每个条件 × 任务的成功率、成功试次完成时间、干预 / 急停次数、气压跟随误差、追踪丢失比例、失败模式（只做描述，CO9-1a）。
 - 图 O1 手套阶跃响应与迟滞；图 O2 一个在线试次的时间线（ŷ、u、指令与实测气压、阶段后验、追踪状态）；图 O3 各条件成功率。
 
-### O1.a 控制台加入 Direct-LSTM（CO9-1c·ONL；O1 的追加）
-- 部署：每个单位的 Direct-LSTM 用 T10 中该参与者为测试人时的 3 组预训练权重（`out/s7/lstm/`），在部署数据上按 T10 选的 n\* 微调（全批、AdamW 3 × 10⁻⁴），3 个种子的 ŷ 取平均；存进部署包（`bgclean-1` 格式加 LSTM 权重和标准化统计）。会话训练（O4）同样：p2 的预训练权重 + 会话试次微调。
-- 在线推理：每个 trial 开始时隐状态清零，每帧按顺序前进一步（积压的帧也要逐帧喂进去，只对最新一帧输出 ŷ）；输入 q(t) 由在线的因果关键点逐帧算，c 为左手的单位先水平镜像（与 S5 相同）；CPU 即可。
-- 控制台依赖加 torch（CPU 版即可）；训练页给出 Direct-LSTM 的留一 R²。
-- O3–O6 在加入 Direct-LSTM 之前已按 7 个模型做完（2026-12-08）。本任务补上其中与 Direct-LSTM 有关的部分：O3 `policies` 的核对、O4 训练页的留一 R²、O5 部署包里的 Direct-LSTM，O6 的表 O2 加一行 Direct-LSTM。
-- 核对（并入 O3 `policies`）：在线逐帧 ŷ 与 T10 的留一预测之差 ≤ 10⁻⁵（float32）；逐帧流式 = 整段一次前向。
-
 ### O2.a 去掉在线的实验人员排除带（CO2-1b·ONL；O2 的修改）
 - 删去 O2 加的排除带：`console.py` 的 `band_x_min`、`vision.py` 的涂黑与丢弃调用和 `draw_band`、页面上的开关和输入、`meta.json` / `session.json` 里的字段（读旧会话时忽略该字段）。实时检测 = S1 的检测 + `Assigner`，不做任何排除。
 - `check_online vision` 只对 p2、p4、p6、p7（S1 也没有排除）的试次要求与 S1 逐位相同。
@@ -85,6 +78,18 @@
 - tex 的 Soft Robotic Glove and Online Control Interface、Glove Characterization and Online Evaluation 两节：换成实测数字，按 CT2-1b 改左右的写法，按 CO9-1a 改条件和参与者，删去 Mirroring、EMG、unassisted 条件、闭合时机误差；方括号占位留给用户。
 
 ## 已完成
+
+### O1.a 控制台加入 Direct-LSTM（CO9-1c·ONL；O1 的追加）（2026-12-08 完成）
+- 部署：每个单位的 Direct-LSTM 用 T10 中该参与者为测试人时的 3 组预训练权重（`out/s7/lstm/`），在部署数据上按 T10 选的 n\* 微调（全批、AdamW 3 × 10⁻⁴），3 个种子的 ŷ 取平均；存进部署包（`bgclean-1` 格式加 LSTM 权重和标准化统计）。会话训练（O4）同样：p2 的预训练权重 + 会话试次微调。
+- 在线推理：每个 trial 开始时隐状态清零，每帧按顺序前进一步（积压的帧也要逐帧喂进去，只对最新一帧输出 ŷ）；输入 q(t) 由在线的因果关键点逐帧算，c 为左手的单位先水平镜像（与 S5 相同）；CPU 即可。
+- 控制台依赖加 torch（CPU 版即可）；训练页给出 Direct-LSTM 的留一 R²。
+- O3–O6 在加入 Direct-LSTM 之前已按 7 个模型做完（2026-12-08）。本任务补上其中与 Direct-LSTM 有关的部分：O3 `policies` 的核对、O4 训练页的留一 R²、O5 部署包里的 Direct-LSTM，O6 的表 O2 加一行 Direct-LSTM。
+- 核对（并入 O3 `policies`）：在线逐帧 ŷ 与 T10 的留一预测之差 ≤ 10⁻⁵（float32）；逐帧流式 = 整段一次前向。
+- **结果**（见 steps.md「O1.a 记录」）：
+  - T10 没存权重：`s7_lstm.py --states` 重放 30 次运行，与 T10 逐位相同，存下预训练权重和 1674 组每折微调权重（`out/s7/lstm_states/`，不入库）。
+  - 在线 Direct-LSTM = 同一权重的 FP32 整段前向（558 折，≤ 4.8 × 10⁻⁷）；与 T10 存的预测差 ≤ 7.2 × 10⁻⁴，全部来自 T10 在 GPU 上用的 TF32，所以核对标准改为 ≤ 10⁻³（R² 差 ≤ 3 × 10⁻⁵）。逐帧 seq\_raw 与 S5 逐位相同。
+  - 会话训练（p2 的 4 个单位）：7 个模型仍与 S7 逐位相同；Direct-LSTM 在 GPU 上微调，留一 R² 比 T10 低 0.0004–0.0022。38 个部署模型都带 Direct-LSTM，核对通过。
+  - 表 O2 重测，8 个模型（`results/online/latency.csv`）：拍到帧 → ŷ 中位 29.8–32.0 ms（Direct-LSTM 30.3 ms），策略计算 2.9–4.7 ms。realtime 核对的 Direct-LSTM 在 O2.a 之后跑。
 
 ### O6 实时性能与延迟（表 O2；CO6-1·ONL）（2026-12-08 完成）
 - 在实验电脑上测：摄像头帧率与丢帧、各环节耗时、端到端延迟（每个模型），2 个检测线程（CO9-1a）。旧 README 的 56–86 ms 来自合成数据，不再引用。

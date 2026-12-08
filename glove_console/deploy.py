@@ -1,5 +1,6 @@
 """Training of the console's policies (decision CO1-1): this repository's fold transforms and the seven models of
-bgclean.policy, fitted on all trials of a unit (a bundle) and evaluated leave one trial out.
+bgclean.policy, fitted on all trials of a unit (a bundle) and evaluated leave one trial out, and Direct-LSTM (O1.a,
+CO9-1c).
 
 A bundle is bgclean.policy.fit_fold on every trial of the unit, with k chosen on all of them as in S6 (StateTransform
 fitted on all trials, phases.select_k on [z_rel, phi]); fit_bundle(..., exclude=i) is fold i of S7 itself. The
@@ -18,14 +19,22 @@ Trials come from
 - the paper data p1-p10 (paper_unit, O5): the 38 units of S2 with their S5 parts and S3 target and mask, k from S6;
   bundles in <BG_OUT>/deploy/<unit>.pkl (not committed). paper_results shows S7's leave-one-trial-out results.
 
+Direct-LSTM (fit_lstm, bgclean.sequence.fit_unit): T10's three pretraining runs of one participant (the unit's own
+participant for p1-p10, config.LSTM_PRETRAINED for a session; their pretraining set leaves that participant out), each
+fine-tuned on the trials as T10 fine-tunes a test fold (q = seq_raw / s with s from the same trials, full batch,
+AdamW 3e-4, the run's own n* steps, torch seeded 100 r + participant index), y-hat averaged over the three; on the
+GPU when there is one, else on the CPU (~1.2 s a step with 2 threads). bundle['lstm'] holds the fine-tuned weights;
+without T10's weights (<BG_OUT>/s7/lstm_states, scripts/s7_lstm.py --states) a bundle has no Direct-LSTM.
+
 Session training runs in worker processes (make_pool, glove_console/train_worker.py: below-normal priority,
 2 threads each): the trials' parts (one job per trial), k on all trials, the bundle on all trials (alone, so it is
-ready sooner; saved at once), then every leave-one-trial-out fold in parallel (S7's protocol, original tempo). The
-pooled leave-one-out R2 and RMSE of each model are then added to the bundle (info['offline_r2'], ['offline_rmse']);
-below RELIABLE_R2 the model is flagged unreliable. Which model an experiment uses is set by its protocol (O9), not
-chosen here; the control page preselects the best one only as a default. Saved in models/ of the chosen session:
-<task>_a<hand>.pkl, _report.json (report) and _loo.pkl (every held-out trial's y and y-hat); an earlier model there is
-moved to models/old/ first.
+ready sooner; saved at once), then every leave-one-trial-out fold in parallel (S7's protocol, original tempo).
+Direct-LSTM is fitted on all trials once that bundle is saved (added to it and saved again); its folds run in one
+job on the GPU (one CUDA context) or one job per fold on the CPU. The pooled leave-one-out R2 and RMSE of each model
+are then added to the bundle (info['offline_r2'], ['offline_rmse']); below RELIABLE_R2 the model is flagged
+unreliable. Which model an experiment uses is set by its protocol (O9) and chosen on the control page, never by R2
+(O4). Saved in models/ of the chosen session: <task>_a<hand>.pkl, _report.json (report) and _loo.pkl (every held-out
+trial's y and y-hat); an earlier model there is moved to models/old/ first.
 
 Run:  python -m glove_console.deploy [p2_bp_cL ...]                        (p1-p10 bundles; default: all 38 units)
       python -m glove_console.deploy --session 20261208_S01 --task bp --hand R [--no-loo]
@@ -47,6 +56,7 @@ from bgclean import features as F
 from bgclean import hand as H
 from bgclean import phases as PH
 from bgclean import preprocess as PP
+from bgclean import sequence as SQ
 from bgclean.policy import MODELS, fit_fold, predict
 from glove_console import config as C
 from glove_console import session as SS
@@ -121,7 +131,63 @@ def fit_bundle(trials, k, info, exclude=None):
 
 def predict_trial(b, parts):
     """Every model of bundle b on one trial at once (= online.Policy frame by frame)."""
-    return predict(b['fit'], parts)[0]
+    out = predict(b['fit'], parts)[0]
+    if b.get('lstm'):
+        out[C.LSTM] = SQ.predict_unit(b['lstm'], [parts['seq_raw']])[0]
+    return out
+
+
+_PRE = {}
+
+
+def lstm_pretrained(q):
+    """T10's pretrained runs of participant q (cached per process), or None if their weights are not there."""
+    if q not in _PRE:
+        try:
+            _PRE[q] = SQ.pretrained(q, C.LSTM_STATES)
+        except FileNotFoundError:
+            _PRE[q] = None
+    return _PRE[q]
+
+
+def lstm_available(q):
+    return all((C.LSTM_STATES / f'{q}_s{r}.npz').exists() for r in SQ.SEEDS)
+
+
+def fit_lstm(trials, q, exclude=None, dev=None):
+    """Direct-LSTM of every trial but `exclude`, from T10's pretraining of participant q (module docstring)."""
+    pre = lstm_pretrained(q)
+    if pre is None:
+        return None
+    tr = [t['none'] for j, t in enumerate(trials) if j != exclude]
+    t0 = time.time()
+    out = SQ.fit_unit(pre, [v['parts']['seq_raw'] for v in tr], [v['y'] for v in tr], F.scale([v['parts'] for v in tr]),
+                      dev)
+    out.update(pretrained=q, n_star=[r['n_star'] for r in pre], seconds=round(time.time() - t0, 1))
+    return out
+
+
+def lstm_fit_job(job):
+    trials, q = job
+    return fit_lstm(trials, q)
+
+
+def lstm_loo_job(job):
+    """Direct-LSTM folds `folds` (in this order): [(i, frames with the a hand detected, y, {'Direct-LSTM': y-hat})]."""
+    trials, q, folds = job
+    out = []
+    for i in folds:
+        v = trials[i]['none']
+        m = v['mask']
+        pred = SQ.predict_unit(fit_lstm(trials, q, exclude=i), [v['parts']['seq_raw']])[0]
+        out.append((i, np.flatnonzero(m), v['y'][m], {C.LSTM: pred[m]}))
+    return out
+
+
+def lstm_jobs(trials, q):
+    """The leave-one-out jobs of Direct-LSTM: one with every fold on the GPU (one CUDA context), else one per fold."""
+    folds = list(range(len(trials)))
+    return [(trials, q, folds)] if SQ.device() == 'cuda' else [(trials, q, [i]) for i in folds]
 
 
 def pooled(folds):
@@ -286,16 +352,49 @@ def fit_recorded(recs, task, a_hand, source, save_fn, a_input='auto', loo=True, 
         log(f'{n} trials from {", ".join(info["sessions"])}, a wrist from '
             + ('the colour patches' if info['a_input'] == 'colour' else 'MediaPipe') + f'; k {k}; {time.time() - t0:.0f} s')
         on_progress and on_progress('fit', 0, n)
+        q = C.LSTM_PRETRAINED
+        use_lstm = lstm_available(q)
+        info['lstm_pretrained'] = q if use_lstm else None
         b = pool.apply_async(fit_job, ((trials, k, info),)).get(JOB_TIMEOUT)    # alone: usable sooner
         b['info'].update(offline_r2={}, t_model=round(time.time() - t0, 1))
         f = save_fn(b, None)
         log(f'saved {f.name}: y range {b["y_range"][0]:.3f}-{b["y_range"][1]:.3f}; {time.time() - t0:.0f} s')
         on_model and on_model(f, b)
+        lstm_fit, lstm_res = None, []
+        if use_lstm:
+            lstm_fit = pool.apply_async(lstm_fit_job, ((trials, q),))
+            if loo:
+                lstm_res = [pool.apply_async(lstm_loo_job, (j,)) for j in lstm_jobs(trials, q)]
+        else:
+            log(f'no {C.LSTM}: T10 weights of {q} not in {C.LSTM_STATES} (scripts/s7_lstm.py --states)')
         if loo:
             on_progress and on_progress('loo', 0, n)
             for r in _imap(pool, loo_job, [(trials, k, info, i) for i in range(n)], ordered=False):
                 res.append(r)
                 on_progress and on_progress('loo', len(res), n)
+        if lstm_fit is not None:                                      # Direct-LSTM is never fatal to the rest
+            try:
+                lstm = lstm_fit.get(JOB_TIMEOUT)
+            except Exception as e:
+                lstm = None
+                log(f'{C.LSTM} not added: {e!r}')
+            if lstm:
+                b['lstm'] = lstm
+                b['info']['t_lstm'] = round(time.time() - t0, 1)
+                f = save_fn(b, None)
+                log(f'{C.LSTM} added ({lstm["dev"]}, n* {lstm["n_star"]}, {lstm["seconds"]:.0f} s); '
+                    f'{time.time() - t0:.0f} s')
+                on_model and on_model(f, b)
+        by_fold = {}
+        try:
+            for job in lstm_res:
+                for i, fr, y, pred in job.get(JOB_TIMEOUT * len(trials)):
+                    by_fold[i] = pred
+        except Exception as e:
+            by_fold = {}
+            log(f'{C.LSTM} leave-one-out failed: {e!r}')
+        if b.get('lstm') and res and len(by_fold) == n:
+            res = [(i, fr, y, {**pred, **by_fold[i]}) for i, fr, y, pred in res]
     finally:
         if own:
             pool.terminate()
@@ -305,7 +404,7 @@ def fit_recorded(recs, task, a_hand, source, save_fn, a_input='auto', loo=True, 
         b['info'].update(offline_r2=r2, offline_rmse=rmse, offline_r2_kind=f'{n} 个 trial 逐个留一',
                          t_total=round(time.time() - t0, 1))
         f = save_fn(b, [{'tid': trials[i]['trial_id'], 'frames': fr, 'y': y, 'pred': pred} for i, fr, y, pred in res])
-        best = max(C.LEARNED, key=r2.get)
+        best = max((m for m in C.LEARNED if m in r2), key=r2.get)
         log(f'leave-one-out R2: {best} {r2[best]:.3f} (best); {time.time() - t0:.0f} s')
     return f, b
 
@@ -320,10 +419,11 @@ def report(b):
             'dropped': [list(d) for d in i.get('dropped', [])], 'a_input': i.get('a_input'),
             'wrist_offsets': i.get('wrist_offsets'), 'patch_rate': i.get('patch_rate'), 'k': i['k'],
             'k_curve': i.get('k_curve'), 's': i.get('s'), 'f_rel_kept': i.get('f_rel_kept'),
+            'lstm': None if not b.get('lstm') else {k: b['lstm'][k] for k in ('pretrained', 'n_star', 'dev', 'seconds')},
             'wh': list(i['wh']), 'y_range': list(b['y_range']), 'r2': r2, 'rmse': rmse, 'best': best,
             'best_r2': r2.get(best) if best else None, 'threshold': RELIABLE_R2,
             'reliable': None if best is None else bool(r2[best] >= RELIABLE_R2),
-            't_model': i.get('t_model'), 't_total': i.get('t_total')}
+            't_model': i.get('t_model'), 't_lstm': i.get('t_lstm'), 't_total': i.get('t_total')}
 
 
 def save_session_model(session, task, a_hand, b, loo=None, keep_old=True):
@@ -388,7 +488,7 @@ def paper_k(unit):
 
 
 def offline_results(unit, metric='R2'):
-    """{model: R2 (or RMSE)} of the unit in S7 (leave one trial out, original tempo), the seven console models."""
+    """{model: R2 (or RMSE)} of the unit in S7 (leave one trial out, original tempo), the eight console models."""
     import pandas as pd
     f = C.PAPER_S7 / 'units.csv'
     if not f.exists():
@@ -399,12 +499,17 @@ def offline_results(unit, metric='R2'):
 
 
 def build_paper(unit, force=False):
-    """<BG_OUT>/deploy/<unit>.pkl: the bundle of all the unit's trials, with S7's leave-one-out results."""
+    """<BG_OUT>/deploy/<unit>.pkl: the bundle of all the unit's trials (Direct-LSTM from T10's pretraining of the unit's
+    participant), with S7's leave-one-out results."""
     f = C.DEPLOY / f'{unit}.pkl'
     if f.exists() and not force:
         return f
     trials, info = paper_unit(unit)
+    q = info['source']
+    info['lstm_pretrained'] = q if lstm_available(q) else None
     b = fit_bundle(trials, paper_k(unit), info)
+    if info['lstm_pretrained']:
+        b['lstm'] = fit_lstm(trials, q)
     b['info'].update(offline_r2=offline_results(unit), offline_rmse=offline_results(unit, 'RMSE'),
                      offline_r2_kind='论文 S7 留一（原始节奏）')
     C.DEPLOY.mkdir(parents=True, exist_ok=True)

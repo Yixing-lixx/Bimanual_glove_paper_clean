@@ -5,7 +5,7 @@ const WINDOW_S = 15;
 const PARAM_INPUTS = ['notes', 'p_max', 'p_min', 'y_lo', 'y_hi', 'rate', 'smooth_tau', 'lost_ms', 'lost_action',
   'max_s', 'countdown', 'margin', 'confirm', 'record', 'record_video', 'record_tests', 'dry_run', 'lock_c_hand',
   'test_level', 'test_period', 'test_duration'];
-const GROUPS = [['Direct', ['Direct-Linear', 'Direct-GMR', 'Direct-GB']],
+const GROUPS = [['Direct', ['Direct-Linear', 'Direct-GMR', 'Direct-GB', 'Direct-LSTM']],
   ['Staged-T（等时分段，门控 z_rel）', ['Staged-T-Linear', 'Staged-T-GMR']],
   ['Staged-rel（两手关系分段，门控 z_rel）', ['Staged-rel-Linear', 'Staged-rel-GMR']]];
 

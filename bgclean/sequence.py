@@ -49,6 +49,16 @@ def n_params(model) -> int:
     return int(sum(p.numel() for p in model.parameters()))
 
 
+def state_numpy(model) -> dict:
+    """The model's weights as numpy arrays (CPU copies)."""
+    return {k: v.detach().cpu().numpy().copy() for k, v in model.state_dict().items()}
+
+
+def state_torch(state: dict) -> dict:
+    import torch
+    return {k: torch.from_numpy(np.asarray(v)) for k, v in state.items()}
+
+
 def pad(items: list[tuple], dev):
     """Zero-padded batch X (B, T, d), Y (B, T) and mask M (B, T) of (x, y) pairs (y may be None)."""
     import torch
@@ -107,17 +117,22 @@ def pretrain(model, tr: list[tuple], va: list[tuple], rng: np.random.Generator, 
     return best_state, log
 
 
-def finetune(model, state: dict, own: list[tuple], xs_test: list[np.ndarray], dev) -> dict:
-    """Fine-tune from `state` on `own` (full batch); predictions of xs_test after every step count in FT_CHECKS."""
+def finetune(model, state: dict, own: list[tuple], xs_test: list[np.ndarray], dev, keep: dict | None = None,
+             checks=FT_CHECKS) -> dict:
+    """Fine-tune from `state` on `own` (full batch); predictions of xs_test after every step count in `checks`.
+    keep: {step: None} to also get the weights after those steps (filled in place, numpy float32 on the CPU); copying
+    them changes nothing in the run."""
     import torch
     model.load_state_dict(state)
     opt = torch.optim.AdamW(model.parameters(), lr=TRAIN['ft_lr'], weight_decay=TRAIN['weight_decay'])
     X, Y, M = pad(own, dev)
     out = {}
-    for step in range(max(FT_CHECKS) + 1):
-        if step in FT_CHECKS:
+    for step in range(max(checks) + 1):
+        if step in checks:
             out[step] = predict(model, xs_test, dev)
-        if step == max(FT_CHECKS):
+        if keep is not None and step in keep:
+            keep[step] = state_numpy(model)
+        if step == max(checks):
             break
         model.train()
         loss = masked_mse(model, X, Y, M)
@@ -126,3 +141,101 @@ def finetune(model, state: dict, own: list[tuple], xs_test: list[np.ndarray], de
         torch.nn.utils.clip_grad_norm_(model.parameters(), TRAIN['clip'])
         opt.step()
     return out
+
+
+# ---------------------------------------------------------------------------
+# deployment (online console, O1.a, decision CO9-1c): T10's pretrained weights of a participant, fine-tuned on the
+# trials of a unit as T10 fine-tunes a test fold; predicted frame by frame online
+# ---------------------------------------------------------------------------
+
+SEEDS = (0, 1, 2)
+
+
+def device() -> str:
+    """Where fine-tuning runs: the GPU when there is one (as T10), else the CPU. Prediction is on the CPU."""
+    import torch
+    return 'cuda' if torch.cuda.is_available() else 'cpu'
+
+
+def pretrained(q: str, root=None) -> list[dict]:
+    """T10's three runs with q as the test participant (scripts/s7_lstm.py --states writes them to
+    <BG_OUT>/s7/lstm_states/<q>_s<r>.npz): pretrained weights, the pretraining set's standardisation (xm, xs of q,
+    ym, ys of y) and the run's number of fine-tuning steps n*."""
+    from . import config as C
+    root = root or C.out_root() / 's7' / 'lstm_states'
+    out = []
+    for r in SEEDS:
+        with np.load(root / f'{q}_s{r}.npz') as z:
+            out.append({'participant': q, 'seed': r, 'n_star': int(z['n_star']), 'xm': z['xm'], 'xs': z['xs'],
+                        'ym': float(z['ym']), 'ys': float(z['ys']),
+                        'state': {k[4:]: z[k] for k in z.files if k.startswith('pre|')}})
+    return out
+
+
+def run_seed(run: dict) -> int:
+    """torch seed of a fine-tuning: T10's formula 100 r + index of the participant in p1..p10."""
+    from . import config as C
+    return 100 * run['seed'] + C.PARTICIPANTS.index(run['participant'])
+
+
+def inputs(run: dict, seq_raw: np.ndarray, s: float, y: np.ndarray | None = None):
+    """T10's standardised input (and target): q = seq_raw / s in float32, then (q - xm) / xs."""
+    x = np.asarray(seq_raw).astype(np.float32) / s
+    xn = ((x - run['xm']) / run['xs']).astype(np.float32)
+    return xn, None if y is None else ((y - run['ym']) / run['ys']).astype(np.float32)
+
+
+def fit_unit(pre: list[dict], seqs: list[np.ndarray], ys: list[np.ndarray], s: float, dev: str | None = None) -> dict:
+    """Fine-tune each pretrained run on the trials (full batch, n* steps, AdamW 3e-4: `finetune`), torch seeded per
+    run (run_seed); s: the scale from the same trials. Returns {'runs': [the runs, fine-tuned], 's', 'dev'}."""
+    import torch
+    dev = dev or device()
+    torch.backends.cudnn.deterministic, torch.backends.cudnn.benchmark = True, False
+    runs = []
+    for run in pre:
+        torch.manual_seed(run_seed(run))
+        model = build_lstm(len(run['xm'])).to(dev)
+        own = [inputs(run, q, s, y) for q, y in zip(seqs, ys)]
+        keep = {run['n_star']: None}
+        finetune(model, {k: v.to(dev) for k, v in state_torch(run['state']).items()}, own, [], dev, keep,
+                 checks=(run['n_star'],))
+        runs.append({**run, 'state': keep[run['n_star']]})
+    return {'runs': runs, 's': float(s), 'dev': dev}
+
+
+def models(lstm: dict) -> list:
+    """The fine-tuned runs as CPU models in eval mode."""
+    out = []
+    for run in lstm['runs']:
+        m = build_lstm(len(run['xm']))
+        m.load_state_dict(state_torch(run['state']))
+        out.append(m.eval())
+    return out
+
+
+def predict_unit(lstm: dict, seqs: list[np.ndarray], mods=None) -> list[np.ndarray]:
+    """Whole trials at once on the CPU: each run's prediction (ph * ys + ym, float32), averaged over the runs as T10."""
+    mods = mods or models(lstm)
+    per = [[(ph * run['ys'] + run['ym']).astype(np.float32)
+            for ph in predict(m, [inputs(run, q, lstm['s'])[0] for q in seqs], 'cpu')]
+           for m, run in zip(mods, lstm['runs'])]
+    return [np.mean([p[i] for p in per], axis=0) for i in range(len(seqs))]
+
+
+class Stream:
+    """Direct-LSTM one frame at a time on the CPU: every run's (h, c) starts at zero (a new trial), step(q_raw) takes
+    the newest frame's seq_raw (68) and returns y-hat averaged over the runs (= predict_unit on the whole trial)."""
+
+    def __init__(self, lstm: dict, mods=None):
+        self.lstm, self.mods = lstm, mods or models(lstm)
+        self.state = [None] * len(self.mods)
+
+    def step(self, seq_raw: np.ndarray) -> float:
+        import torch
+        outs = []
+        with torch.no_grad():
+            for i, (m, run) in enumerate(zip(self.mods, self.lstm['runs'])):
+                x = torch.from_numpy(inputs(run, np.reshape(seq_raw, (1, -1)), self.lstm['s'])[0][None])
+                o, self.state[i] = m.stream(x, self.state[i])
+                outs.append((o[0].numpy() * run['ys'] + run['ym']).astype(np.float32))
+        return float(np.mean(outs, axis=0)[0])

@@ -25,9 +25,17 @@ Output: <BG_OUT>/s7/lstm/<q>_s<r>.npz / .json    predictions at every n of every
         <BG_OUT>/s7/units.csv                     Direct-LSTM rows merged in
         <BG_OUT>/s7/pred/<unit>.npz               key <trial>_<tempo>_pred_Direct-LSTM added
         <BG_OUT>/s7/lstm_params.json
+--states (O1.a, decision CO9-1c): every run again, in the same order on the same device, keeping the weights the
+console needs, which the runs above do not store. torch.manual_seed resets the generator and with it the cuDNN dropout
+state, so a run is replayed exactly; its predictions are compared with the stored ones bit for bit.
+        <BG_OUT>/s7/lstm_states/<q>_s<r>.npz      pretrained weights ('pre|<name>'), standardisation (xm, xs, ym,
+                                                  ys), n*, and the weights of every held-out trial's fine-tuned model
+                                                  at n* ('fold|<unit>|<trial>|<name>')
+        <BG_OUT>/s7/lstm_states/<q>_s<r>.json     replay check: predictions identical, max difference, seconds
 
 Run:  python scripts/s7_lstm.py              (train missing runs on the GPU, then summarise)
       python scripts/s7_lstm.py --summary    (summarise existing runs only)
+      python scripts/s7_lstm.py --states     (replay the runs, keep the weights; T10's outputs are not changed)
 """
 
 import os
@@ -94,10 +102,12 @@ def causality_check(model, x: np.ndarray) -> tuple[float, float]:
 def train_job(job: tuple) -> str:
     warnings.filterwarnings('ignore')
     import torch
-    q, seed = job
+    q, seed = job[:2]
+    replay = len(job) > 2 and bool(job[2])
     out = C.step_dir('s7') / 'lstm'
     part = out / f'{q}_s{seed}.npz'
-    if part.exists():
+    sdir = C.step_dir('s7') / 'lstm_states'
+    if (sdir / f'{q}_s{seed}.npz' if replay else part).exists():
         return str(part)
     torch.set_num_threads(2)
     torch.backends.cudnn.deterministic = True
@@ -143,7 +153,7 @@ def train_job(job: tuple) -> str:
                 sse[k] += float(((outs[k][0] * ys + ym - t['y']) ** 2).sum())
     step = min(sse, key=sse.get)
 
-    pred, test_units = {}, [u for u in units if u['participant'] == q]
+    pred, test_units, kept = {}, [u for u in units if u['participant'] == q], {}
     for u in test_units:
         n = len(u['trials'])
         for i in range(n):
@@ -151,10 +161,15 @@ def train_job(job: tuple) -> str:
             s = scale([u['trials'][j] for j in others])
             own = [norm(x, y) for x, y in items(u, others, s)]
             tests = [norm(u['trials'][i][w]['seq'] / s)[0] for w in EV.TEMPOS]
-            outs = SQ.finetune(model, state, own, tests, dev)
+            keep = {step: None} if replay else None
+            outs = SQ.finetune(model, state, own, tests, dev, keep)
+            if replay:
+                kept.update({f'fold|{u["unit"]}|{u["trials"][i]["trial_id"]}|{k}': v for k, v in keep[step].items()})
             for k, phs in outs.items():
                 for w, ph in zip(EV.TEMPOS, phs):
                     pred[f'{u["unit"]}|{u["trials"][i]["trial_id"]}|{w}|{k}'] = (ph * ys + ym).astype(np.float32)
+    if replay:
+        return save_states(q, seed, state, (xm, xs, ym, ys), step, kept, pred, time.time() - t0)
     model.load_state_dict(state)
     u0 = test_units[0]
     trunc, stream = causality_check(model, norm(u0['trials'][0]['none']['seq'] / scale(u0['trials'][1:]))[0])
@@ -171,6 +186,28 @@ def train_job(job: tuple) -> str:
     print(f'{q} seed {seed}: val {val_p}, {len(log)} epochs (best {meta["best_epoch"]}), n* {step}, '
           f'{meta["seconds"]:.0f} s', flush=True)
     return str(part)
+
+
+def save_states(q, seed, state, stats, step, kept, pred, seconds) -> str:
+    """--states: compare the replayed predictions with the stored run, save the weights."""
+    sdir = C.step_dir('s7') / 'lstm_states'
+    sdir.mkdir(parents=True, exist_ok=True)
+    meta = json.load(open(C.step_dir('s7') / 'lstm' / f'{q}_s{seed}.json'))
+    with np.load(C.step_dir('s7') / 'lstm' / f'{q}_s{seed}.npz') as z:
+        same = set(z.files) == set(pred)
+        diff = max((float(np.abs(z[k].astype(np.float64) - pred[k]).max()) for k in z.files if k in pred),
+                   default=np.inf)
+        same = same and all(np.array_equal(z[k], pred[k]) for k in z.files)
+    xm, xs, ym, ys = stats
+    np.savez_compressed(sdir / f'{q}_s{seed}.npz', xm=xm, xs=xs, ym=np.float64(ym), ys=np.float64(ys),
+                        n_star=np.int64(step), **{f'pre|{k}': v.detach().cpu().numpy() for k, v in state.items()},
+                        **kept)
+    rep = {'q': q, 'seed': seed, 'n_star': int(step), 'n_star_t10': meta['n_star'], 'identical': bool(same),
+           'max_abs_diff': diff, 'n_pred': len(pred), 'n_folds': len({k.rsplit('|', 1)[0] for k in kept}),
+           'seconds': seconds}
+    json.dump(rep, open(sdir / f'{q}_s{seed}.json', 'w'), indent=1)
+    print(f'{q} seed {seed}: replay identical {same} (max diff {diff:.2g}), n* {step}, {seconds:.0f} s', flush=True)
+    return str(sdir / f'{q}_s{seed}.npz')
 
 
 def unit_rows(units: list[dict], preds: dict, steps: dict, fixed=None) -> tuple[list[dict], dict]:
@@ -239,7 +276,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--workers', type=int, default=3)
     ap.add_argument('--summary', action='store_true', help='only summarise existing runs')
+    ap.add_argument('--states', action='store_true', help='replay the runs and keep the weights (O1.a)')
+    ap.add_argument('--participants', nargs='*', default=PEOPLE)
     args = ap.parse_args()
+    if args.states:
+        jobs = [(q, s, True) for q in args.participants for s in SEEDS]
+        with ProcessPoolExecutor(args.workers) as ex:
+            list(ex.map(train_job, jobs))
+        return
     if not args.summary:
         jobs = [(q, s) for s in SEEDS for q in PEOPLE]
         with ProcessPoolExecutor(args.workers) as ex:

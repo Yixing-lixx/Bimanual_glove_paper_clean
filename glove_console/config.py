@@ -4,7 +4,8 @@ The console drives one outlet of the 32-regulator station (github.com/kyrixn/gig
 voltage mode): a command is `valve,mV`, and the regulator's output is kPa = mV x 0.06 - 100.
 
 The policies are this repository's (bgclean.policy): {Direct, Staged-T, Staged-rel} x {Linear, GMR} and Direct-GB
-(CT9-2, CT9-3, CT6-1, CT6-2), target y = thumb-to-fingers distance of the assisted (a) hand / palm size (CT11-1a).
+(CT9-2, CT9-3, CT6-1, CT6-2), and Direct-LSTM (bgclean.sequence, CT10-1; online since O1.a, CO9-1c); target y =
+thumb-to-fingers distance of the assisted (a) hand / palm size (CT11-1a).
 Left / right are the participant's anatomical left / right everywhere (CT2-1b): landmark slot 0 = left hand,
 slot 1 = right hand, as in S1.
 """
@@ -28,7 +29,11 @@ PAPER_S7 = BC.out_root() / 's7'                # offline leave-one-trial-out res
 FPS = BC.FPS
 TASKS = BC.TASKS
 PEOPLE = BC.PARTICIPANTS
-LEARNED = list(MODELS)                         # the seven policies, in the order of bgclean.policy.MODELS
+LSTM = 'Direct-LSTM'
+LEARNED = list(MODELS) + [LSTM]                # the eight policies: bgclean.policy.MODELS, then Direct-LSTM
+LSTM_STATES = BC.out_root() / 's7' / 'lstm_states'   # T10's weights (scripts/s7_lstm.py --states; not committed)
+LSTM_PRETRAINED = 'p2'                         # whose T10 pretraining a session model starts from: the online
+                                               # evaluation's participant (CO9-1c); p1-p10 bundles use their own
 METHODS = LEARNED + ['Record only']
 DEFAULT_METHOD = 'Staged-T-Linear'             # before a model with leave-one-out results is loaded
 MIN_TRIALS = 5                                 # recorded trials needed to train a model (deploy.train)
@@ -63,3 +68,8 @@ def a_hand_of(c):
 def unit_name(source, task, c):
     """Unit / bundle key as in S2: <source>_<task>_cL (c = left hand, slot 0) or _cR."""
     return f"{source}_{task}_c{'L' if c == 0 else 'R'}"
+
+
+def methods_of(bundle):
+    """The models a bundle can run: the seven, and Direct-LSTM if it has one."""
+    return [m for m in LEARNED if m != LSTM or (bundle or {}).get('lstm')]

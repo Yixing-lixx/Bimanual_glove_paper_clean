@@ -123,6 +123,7 @@ class Console:
         self.viewers, self.viewers_t, self.viewers_seen = 0, time.time(), False
         self.t_boot, self.closing = time.time(), False
         self.bundle, self.bundle_name, self.model_meta = None, None, None
+        self._lstm_cache = (None, None)                                # (bundle, Direct-LSTM CPU models)
         self.offset_src = 'zero'                                      # 'model' / 'model_other' / 'zero' (D32)
         self.mode, self.estop_reason, self.end_reason, self.ending_since = 'idle', '', '', 0.0
         self.trial, self.test, self.policy, self.gen = None, None, None, 0
@@ -603,14 +604,34 @@ class Console:
                 fit, k = b['fit'], int(b['info']['k'])                # holds the first-call cost (GB: ~2.6 s)
                 x = np.zeros((2, fit['models']['Direct-Linear'].model.n_features_in_))
                 predict_state(fit, x, {p: np.full((2, k), 1.0 / k) for p in ('T', 'rel')}, MODELS)
+                if b.get('lstm'):
+                    from bgclean.sequence import Stream
+                    Stream(b['lstm'], self.lstm_models(b)).step(np.zeros(len(b['lstm']['runs'][0]['xm'])))
                 self.log(f'[model] 预热完成（只预热模型，{1000 * (time.perf_counter() - t0):.0f} ms）')
                 return
-            pol = Policy(b, method if method in C.LEARNED else C.DEFAULT_METHOD)
-            for f in raw[:60]:
-                pol.step(f)
+            methods = C.methods_of(b)
+            for m in dict.fromkeys([method if method in methods else C.DEFAULT_METHOD]
+                                   + ([C.LSTM] if C.LSTM in methods else [])):
+                pol = Policy(b, m, lstm_models=self.lstm_models(b))
+                for f in raw[:60]:
+                    pol.step(f)
             self.log(f'[model] 预热完成（{1000 * (time.perf_counter() - t0):.0f} ms）')
         except Exception as e:                                        # warm-up only: never fatal
             self.log(f'[model] 预热跳过：{e!r}')
+
+    def lstm_models(self, b):
+        """Direct-LSTM's CPU models of bundle b, built once per loaded bundle (stateless in eval mode: every trial's
+        online.Policy keeps its own (h, c)); None for a bundle without Direct-LSTM."""
+        if not b.get('lstm'):
+            return None
+        with self.lock:
+            if self._lstm_cache[0] is b:
+                return self._lstm_cache[1]
+        from bgclean.sequence import models
+        mods = models(b['lstm'])
+        with self.lock:
+            self._lstm_cache = (b, mods)
+        return mods
 
     def model_offsets(self):
         """{session: offset} a colour model was trained with (older bundles: their one session)."""
@@ -641,7 +662,7 @@ class Console:
             return None
         i, mm = b['info'], self.model_meta or {}
         rep = mm.get('report') or {}
-        methods = list(C.LEARNED)
+        methods = C.methods_of(b)
         r2 = i.get('offline_r2', {}) or rep.get('r2', {})
         best = max((m for m in C.LEARNED if m in r2), key=r2.get, default=None)
         return {'name': self.bundle_name, 'kind': mm.get('kind'), 'source': mm.get('source'), 'file': mm.get('file'),
@@ -731,7 +752,7 @@ class Console:
         policy = None
         if self.role == 'control':
             from glove_console.online import Policy
-            policy = Policy(bundle, p['method'])                      # outside the lock
+            policy = Policy(bundle, p['method'], lstm_models=self.lstm_models(bundle))   # outside the lock
         with self.lock:
             problems = self.check_start(need_output)
             if problems or self.bundle is not bundle:

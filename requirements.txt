@@ -1,9 +1,13 @@
-# Python 3.12; same versions as the baseline results in the old repository (a7bbdc8)
+# Python 3.12; the versions the baseline results of the old repository (a7bbdc8) actually ran with
 numpy==2.4.3
 scipy==1.17.1
 scikit-learn==1.8.0
 pandas==3.0.1
 matplotlib==3.10.8
-opencv-python==4.13.0.92
+# mediapipe depends on opencv-contrib-python; the old environment loaded cv2 5.0.0 from it (its opencv-python pin
+# was shadowed). Install only this OpenCV package: opencv-python writes the same cv2 folder.
+opencv-contrib-python==5.0.0.93
 mediapipe==1.0.1
-torch==2.5.1          # baseline results used the CUDA 12.1 build (+cu121)
+# baseline results used the CUDA 12.1 build: install it first with
+#   pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121
+torch==2.5.1

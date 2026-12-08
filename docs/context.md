@@ -1,6 +1,6 @@
 # 当前进展
 
-**更新于 2026-12-07。**
+**更新于 2026-12-08。**
 
 ## 一句话状态
 
@@ -15,7 +15,9 @@
 
 ## 运行环境
 
-- 用户把原始视频复制到本地另一个文件夹，Claude Code 在那台机器上跑。视频根目录用配置或环境变量指定，不写死路径，不入库。
+- 用户本机跑 Claude Code。原始视频复制在本仓库 `data/videos/`（不入库），`BG_VIDEO_ROOT` 指向它；代码里不写死路径。
+- 本地环境（2026-12-08）：uv 的 CPython 3.12.12，`.venv`；torch 2.5.1+cu121（RTX 4050 Laptop）；其余版本见 `requirements.txt`。
+- **OpenCV 按旧环境实际版本（2026-12-08，用户确认）**：旧仓库 requirements 写 `opencv-python==4.13.0.92`，但 mediapipe 1.0.1 依赖不限版本的 `opencv-contrib-python`，两者装进同一个 `cv2` 文件夹，旧 `.venv` 实际加载的是 cv2 5.0.0（`opencv-contrib-python 5.0.0.93`），旧结果是在它下面跑的。本仓库 requirements 改为只装 `opencv-contrib-python==5.0.0.93`。这是与旧环境对齐，不是方法改动，不编 C 号。
 
 ## 下一步
 

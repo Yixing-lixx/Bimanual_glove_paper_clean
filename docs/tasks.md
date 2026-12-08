@@ -1,18 +1,18 @@
 # 交接队列（chat → Claude Code）
 
-**更新于 2026-12-07。** 分工：在 Claude chat 里讨论并确认每一步（结论写进 steps / decisions）；本地 Claude Code 按本页逐条执行，跑完更新 steps.md 的状态和记录、context.md，并把本页对应条目移到「已完成」。
+**更新于 2026-12-08。** 分工：在 Claude chat 里讨论并确认每一步（结论写进 steps / decisions）；本地 Claude Code 按本页逐条执行，跑完更新 steps.md 的状态和记录、context.md，并把本页对应条目移到「已完成」。
 
 规则：
 - 只做本页「待执行」里的条目，按顺序做。条目里标「待用户确认」的点，开始写代码前先问用户，答案写进 decisions.md。
 - 方法细节以方法详述和 decisions.md 为准；本页只写要做什么、产出什么、怎么核对。
 - 结果文件不入库；数字写进 steps.md 的记录时注明出处文件。
 
-## 本地准备（第一次）
+## 本地准备（第一次；2026-12-08 已在用户本机完成）
 
 1. `git clone https://github.com/Yixing-lixx/Bimanual_glove_paper_clean`
-2. Python 3.12 虚拟环境：`python -m venv .venv`，`.venv\Scripts\pip install -r requirements.txt`
+2. Python 3.12 虚拟环境：`python -m venv .venv`；先装 CUDA 12.1 版 torch：`.venv\Scripts\pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121`，再 `.venv\Scripts\pip install -r requirements.txt`。OpenCV 只装 `opencv-contrib-python==5.0.0.93`（见 context.md「运行环境」）。
 3. 把旧仓库根目录的 `hand_landmarker.task` 复制到 `data/`（sha256 应以 `fbc2a30080c3` 开头）。
-4. 设环境变量 `BG_VIDEO_ROOT` = 原始视频的文件夹（里面是 `p1/`…`p10/`）。
+4. 把原始视频（只要 mp4）复制到 `data/videos/`（里面是 `p1/`…`p10/`），设环境变量 `BG_VIDEO_ROOT` 指向它。
 
 ## 待执行
 

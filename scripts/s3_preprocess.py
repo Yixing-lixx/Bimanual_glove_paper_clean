@@ -14,8 +14,7 @@ Output: <BG_OUT>/s3/<trial_id>.npz
             y        (T,2) float64       target: thumb-to-fingers distance / palm size, from P_off
             cand     (T,2,5) float64     candidates from P_off: opening, thumb_fingers (= y), thumb_index,
                                          four_finger, total_bend
-            ang_off  (T,2,15) float64    joint angles from P_off (for the PCA1 candidate, fitted per unit)
-            cand_raw (T,2,5), ang_raw (T,2,15)  the same from the unfiltered pixels, NaN where undetected
+            cand_raw (T,2,5)  float64    the same from the unfiltered pixels, NaN where undetected
             width, height, trial_id
         <BG_OUT>/s3/summary.csv, params.json
 
@@ -47,18 +46,15 @@ def process(trial_id: str) -> dict:
     P = PP.causal_preprocess(pix, det)
     P_off = PP.offline_keypoints(pix, det)
     T = len(pix)
-    ang_off, cand, ang_raw, cand_raw = (np.zeros((T, 2, n)) for n in (15, 5, 15, 5))
-    for h in (0, 1):
-        ang_off[:, h] = H.joint_angles(P_off[:, h])
-        cand[:, h] = H.candidates(P_off[:, h], ang_off[:, h])
+    cand, cand_raw = np.zeros((T, 2, 5)), np.zeros((T, 2, 5))
+    for h in (0, 1):                                                  # joint angles: only inside candidates (CT11-2)
+        cand[:, h] = H.candidates(P_off[:, h])
         with np.errstate(all='ignore'):
-            ang_raw[:, h] = H.joint_angles(pix[:, h])
-            cand_raw[:, h] = H.candidates(pix[:, h], ang_raw[:, h])
-        ang_raw[~det[:, h], h] = np.nan
+            cand_raw[:, h] = H.candidates(pix[:, h])
         cand_raw[~det[:, h], h] = np.nan
     y = cand[:, :, H.CANDIDATES.index(H.TARGET)]
     np.savez_compressed(C.step_dir('s3') / f'{trial_id}.npz', trial_id=trial_id, pix=pix, det=det, P=P, P_off=P_off,
-                        y=y, cand=cand, ang_off=ang_off, cand_raw=cand_raw, ang_raw=ang_raw, width=W, height=Ht)
+                        y=y, cand=cand, cand_raw=cand_raw, width=W, height=Ht)
     row = {'trial_id': trial_id, 'n_frames': T}
     for h, name in ((0, 'L'), (1, 'R')):
         m = det[:, h]

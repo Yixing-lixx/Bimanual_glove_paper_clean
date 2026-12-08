@@ -1,7 +1,7 @@
 """S11: paper figures A-F (tasks.md T14, T14.a) as pdf and png, each with its data as csv, in p/figures/.
 
     A  target: (a, b) y of a typical unit, all trials over linearly normalised time and on the DBA template axis;
-       (c-f) the 6 candidate targets over the 38 units: consistency, Direct-GB R2, roughness, noise ceiling (CT11-1b)
+       (c-e) the 5 candidate targets over the 38 units: consistency, roughness, noise ceiling (CT11-1d, CT11-2)
     B  segmentation example: rel and T labels of every trial of the typical unit, with y
     C  rel vs T over the 38 units: AMI(rel, T) per unit and online tracking rate (paired); no eta2 (CT12-2b)
     D  main result: original-tempo R2 of the 8 models (unit points and box)
@@ -67,9 +67,9 @@ def fig_a(unit: str):
     yall = np.concatenate([y[m] for y, m in zip(ys, ms)])
     al = al * (yall.std() + 1e-12) + yall.mean()
     fig = plt.figure(figsize=(W2, 4.6))
-    gs = fig.add_gridspec(2, 4, height_ratios=(1.0, 1.0), hspace=0.75, wspace=0.45)
-    ax = [fig.add_subplot(gs[0, :2])]
-    ax.append(fig.add_subplot(gs[0, 2:], sharey=ax[0]))
+    gs = fig.add_gridspec(2, 6, height_ratios=(1.0, 1.0), hspace=0.75, wspace=0.9)
+    ax = [fig.add_subplot(gs[0, :3])]
+    ax.append(fig.add_subplot(gs[0, 3:], sharey=ax[0]))
     rows = []
     for tid, y, m in zip(ids, ys, ms):
         t = np.arange(len(y)) / (len(y) - 1)
@@ -86,12 +86,12 @@ def fig_a(unit: str):
     rows += [{'panel': 'dba_aligned', 'trial_id': 'mean', 'x': x, 'y': v} for x, v in zip(tm, tmpl)]
     ax[0].set(xlabel='normalised time', ylabel='y (palm lengths)', title=f'(a) {unit}: {len(ids)} trials, linear time')
     ax[1].set(xlabel='DBA template axis (normalised)', title='(b) aligned on bimanual relation (DBA)')
-    ax[1].legend(loc='upper left')
-    # (c-f) candidates over the 38 units: y highlighted, the others in neutral grey; bar = median
+    ax[1].legend(loc='upper right')
+    # (c-e) candidates over the 38 units: y highlighted, the others in neutral grey; bar = median
     cand = pd.read_csv(C.out_root() / 's9' / 'targets' / 'units.csv')
-    for j, (col, title) in enumerate((('consistency', '(c) consistency C'), ('R2', '(d) Direct-GB R²'),
-                                      ('roughness', '(e) roughness'), ('R2_ceiling', '(f) noise ceiling R²max'))):
-        a = fig.add_subplot(gs[1, j])
+    for j, (col, title) in enumerate((('consistency', '(c) consistency C'), ('roughness', '(d) roughness'),
+                                      ('R2_ceiling', '(e) noise ceiling R²max'))):
+        a = fig.add_subplot(gs[1, 2 * j:2 * j + 2])
         for i, c in enumerate(CAND_ORDER):
             v = cand.loc[cand.candidate == c, col].to_numpy()
             x = i + np.random.default_rng(i).uniform(-0.18, 0.18, len(v))

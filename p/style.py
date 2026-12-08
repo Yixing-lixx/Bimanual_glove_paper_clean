@@ -16,9 +16,9 @@ MODELS = ['Direct-Linear', 'Staged-T-Linear', 'Staged-rel-Linear', 'Direct-GMR',
           'Direct-GB', 'Direct-LSTM']
 TEMPO_LABEL = {'none': 'Original', 'global': 'Global ×1.5', 'local': 'Local ×2.5', 'pause': 'Pause 0.7 s'}
 W1, W2 = 3.5, 7.16                                   # IEEE single and double column widths (in)
-CAND_ORDER = ['thumb_fingers', 'four_finger', 'PCA1', 'total_bend', 'thumb_index', 'opening']      # as table 2
-CAND_LABEL = {'thumb_fingers': 'y', 'four_finger': 'four-finger flex.', 'PCA1': 'joint PCA1',
-              'total_bend': 'total bend', 'thumb_index': 'thumb–index', 'opening': 'openness'}
+CAND_ORDER = ['thumb_fingers', 'four_finger', 'total_bend', 'thumb_index', 'opening']      # as table 2 (CT11-2)
+CAND_LABEL = {'thumb_fingers': 'y', 'four_finger': 'four-finger flex.', 'total_bend': 'total bend',
+              'thumb_index': 'thumb–index', 'opening': 'openness'}
 
 
 def style():

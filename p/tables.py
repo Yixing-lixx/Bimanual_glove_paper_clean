@@ -34,8 +34,8 @@ from p.style import MODELS  # noqa: E402
 
 TAB = C.TABLES                                      # tables 1-4, S1 and every .tex (CT14-2)
 TEMPO_TEX = {'none': 'Orig.', 'global': r'Global $\times1.5$', 'local': r'Local $\times2.5$', 'pause': 'Pause 0.7 s'}
-CAND_TEX = {'thumb_fingers': 'Thumb--four-finger', 'four_finger': 'Four-finger flexion', 'PCA1': 'Joint-angle PCA1',
-            'total_bend': 'Total bend', 'thumb_index': 'Thumb--index aperture', 'opening': 'Openness'}
+CAND_TEX = {'thumb_fingers': 'Thumb--four-finger', 'four_finger': 'Four-finger flexion', 'total_bend': 'Total bend',
+            'thumb_index': 'Thumb--index aperture', 'opening': 'Openness'}                # as p.style.CAND_ORDER
 
 
 def tabular(df: pd.DataFrame, cols: str, caption: str, label: str, note: str = '') -> str:
@@ -75,18 +75,20 @@ def table1():
 
 def table2():
     d = pd.read_csv(TAB / 'table2_target_candidates.csv').set_index('candidate').reindex(list(CAND_TEX))
-    # CT11-1b: every candidate's median consistency is listed as it is; the reasons for y (mean consistency, units in
-    # which y is more consistent than the candidate, GB R2, roughness) are columns of their own
+    # CT11-1d: the target is chosen on data properties only (consistency, roughness, noise ceiling), no model R2;
+    # every candidate's median consistency is listed as it is (CT11-1b), with the mean and the per-unit counts
     n = int(d.n_units.iloc[0])
     t = pd.DataFrame({'Candidate': [CAND_TEX[c] for c in d.index], '$C$ med.': d.consistency.map(f3),
-                      '$C$ mean': d.consistency_mean.map(f3), 'GB $R^2$': d.R2.map(f3),
-                      'Rough.': d.roughness.map(f3), r'$R^2_{\max}$': d.R2_ceiling.map(f3),
+                      '$C$ mean': d.consistency_mean.map(f3),
+                      '$C$ highest': [f'{int(v)}/{n}' for v in d.units_highest_consistency],
                       '$y$ more cons.': ['--' if c == 'thumb_fingers' else f'{int(v)}/{n}'
-                                         for c, v in d.units_y_more_consistent.items()]})
+                                         for c, v in d.units_y_more_consistent.items()],
+                      'Rough.': d.roughness.map(f3), r'$R^2_{\max}$': d.R2_ceiling.map(f3)})
     (TAB / 'table2_target_candidates.tex').write_text(tabular(
         t, 'lcccccc', 'Comparison of Candidate Regression Targets (38 Units)', 'tab:target_candidates',
-        'Medians over the 38 units except $C$ mean. $y$ more cons.: units in which the thumb--four-finger distance '
-        'has a higher consistency $C$ than the candidate. Rough.: roughness; GB $R^2$: Direct-GB, original tempo.'),
+        'Medians over the 38 units except $C$ mean. $C$ highest: units in which the candidate has the highest '
+        'consistency of the five; $y$ more cons.: units in which the thumb--four-finger distance has a higher $C$ '
+        r'than the candidate. Rough.: roughness; $R^2_{\max}$: noise ceiling.'),
         encoding='utf-8')
 
 

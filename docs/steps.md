@@ -8,12 +8,12 @@
 | S1 | 关键点提取：MediaPipe Hand Landmarker（VIDEO 模式，每个视频新检测器，2 手，阈值 0.5），水平镜像，左右手连续性校正，检测指示 d | 1.2 | CT2-1b·KP（取代 CT2-1a·KP）、CT3-1·KP、CT3-2a·KP、CT3-2b·KP、CT3-3·KP | 已核对（2026-12-08，T2、T3；涂黑重跑 T3.a、T3.b） |
 | S2 | 试次筛选：去掉短于本组中位时长一半的试次；每组多于 15 个时缩减到 15 个 | 1.1 | CT4-1a·DATA、CT4-1b·DATA、CT4-2·NAME | 已核对（2026-12-08，T4） |
 | S3 | 像素坐标、因果预处理（填补 → 尾窗 Hampel → EMA 0.5 → SG 导数、因果 EMA）、平面量、尺度 s、对侧手坐标系 | 2.1–2.5 | | 已核对（2026-12-08，T5） |
-| S4 | 离线滤波，回归目标 y，以及 6 个目标候选的定义 | 2.6、3.6 | CT11-1a·TGT | 已核对（2026-12-08，T5） |
+| S4 | 离线滤波，回归目标 y，以及 5 个目标候选的定义 | 2.6、3.6 | CT11-1a·TGT、CT11-2·TGT | 已核对（2026-12-08，T5；T11.a 去掉关节角 PCA1） |
 | S5 | 𝐟_rel（24 维）→ 去冗余 + 稳健标准化 + PCA 8 → 𝐳_rel；𝐳_post、𝐱_wr；72 维状态；LSTM 的 68 维序列 q(t) | 3.2–3.5 | CT7-1·PHASE、CT6-1·FEAT、CT6-2·NAME | 已核对（2026-12-08，T6） |
 | S6 | 阶段：k_rel 选择（Kneedle），[𝐳_rel, φ] 上的有序分段（rel）与等时切分（T），在线左右 HMM 前向滤波（输入 𝐳_rel） | 4.2–4.4 | CT7-1·PHASE、CT6-2·NAME | 已核对（2026-12-08，T7） |
 | S7 | 策略：{Direct, Staged-T, Staged-rel} × {Linear, GMR}（Staged-GMR 用新的权重调制）；基线 Direct-GB、Direct-LSTM | 4.5–4.6 | CT9-1·MODEL、CT9-2·MODEL、CT9-3·MODEL、CT10-1·MODEL、CT6-2·NAME | 已核对（2026-12-08，T9、T10） |
 | S8 | 评估协议：留一试次、评分掩码、R² / RMSE、节奏扰动（全局 ×1.5、局部 ×2.5、暂停 0.7 s） | 5.1、5.2、5.6 | | 已核对（2026-12-08，T8） |
-| S9 | 结果：目标候选表（一致性、Direct-GB R²、粗糙度、R²_max）；分段比较（只比 rel 与 T，AMI、在线追踪率）；阶段条件比较；节奏稳健性 | 5.3–5.6 | CT7-1·PHASE、CT12-1·EVAL、CT11-1a·TGT、CT12-2a·EVAL、CT12-2b·EVAL、CT11-1b·TGT | 已核对（2026-12-08，T11、T12；T3.a 重算；T12.a 去掉 η²） |
+| S9 | 结果：目标候选表（5 个候选；一致性、粗糙度、R²_max）；分段比较（只比 rel 与 T，AMI、在线追踪率）；阶段条件比较；节奏稳健性 | 5.3–5.6 | CT7-1·PHASE、CT12-1·EVAL、CT11-1a·TGT、CT12-2a·EVAL、CT12-2b·EVAL、CT11-1b·TGT、CT11-1d·TGT、CT11-2·TGT | 已核对（2026-12-08，T11、T12；T3.a 重算；T12.a 去掉 η²；T11.a 去掉 PCA1 和 Direct-GB R²） |
 | S10 | 统计检验：参与者内平均 → 10 人 Wilcoxon，Holm（每种节奏 4 个对比）；只检验 R²，RMSE 只描述 | 5.7 | CT13-1·STAT、CT13-2·STAT、CT12-2a·EVAL、CT12-2b·EVAL | 已核对（2026-12-08，T13） |
 | S11 | 表 1–5、图 A–F 放 `p/tables/`、`p/figures/`（入库；T14.a 之前在 `results/`），并按结果更新 `docs/paper/methods_experiments.tex` | — | CT14-1·DATA、CT11-1b·TGT、CT14-2·REPO | 已核对（2026-12-08，T14；T3.a 重算） |
 
@@ -566,6 +566,53 @@ RMSE：
 - 表 1：p1 bp、p3 bp / cs、p8 bp / cs、p9 bp / cs、p10 bp / cs 的检出率；p10 cs 帧数 2 257 → 2 264；总帧数 39 642 → 39 649。表 2–5、附表 S1 按新结果重新生成（附表 S1：k 分布、保留列 16–19、岭参数、n\*、轮数有变化）。
 - 图：A–F 按新结果重新生成；A、B、F 的典型单位换成 p3_bp_cL；C 的 rel > T 为 38 / 38；逐张看过，没有重叠。
 - tex（`docs/paper/methods_experiments.tex`）：手部跟踪段的遮挡说明改为 6 个参与者，并写明一个试次从实验人员出现时才开始遮挡、一个试次按看图去掉实验人员的手（27 帧），不再写 "for one participant"；被辅助手未检出率 5.1% → 3.5%；保留列 16–20 → 16–19；k_rel 17 / 18 / 3 → 15 / 18 / 5；目标候选结果段按上面的写法重写（脚本 `t3b_tex.py` 从表 2 读数）。
+
+## T11.a 记录 · 目标候选去掉关节角 PCA1、指标去掉 Direct-GB R²（CT11-2、CT11-1d，2026-12-08）
+
+- 代码：
+  - `bgclean/targets.py`：`CANDS` 只剩 5 个候选（张开度、y、拇指–食指、四指屈曲、总弯曲），删 `fit_pca1`、`with_pca1`。
+  - `scripts/s9_targets.py`：不拟合 PCA1、不跑 Direct-GB。`units.csv` 少了 `pc1_var`、`R2`、`R2_share_of_ceiling` 三列，表 2 的 csv 少了 `R2`、`R2_mean`、`units_highest_R2`、`units_y_higher_R2`、`R2_share_of_ceiling`；`units_highest_consistency` 在 5 个候选里重新数。`aligned/<unit>.npz` 不再存 `pca_axis`、`pca_mean`。
+  - `bgclean/hand.py`、`scripts/s3_preprocess.py`：`out/s3` 不再写 `ang_off`、`ang_raw`（只给 PCA1 用）。**S3 没有重跑**：现有缓存里多出的两个字段 S9 不读。
+  - `p/style.py`、`p/tables.py`、`p/figures.py`、`p/README.md`：候选顺序 y、four-finger flex.、total bend、thumb–index、openness；表 2 的列为一致性中位、均值、最高的单位数、y 更一致的单位数、粗糙度、R²\_max；图 A 下排三栏 (c) 一致性、(d) 粗糙度、(e) R²\_max。
+- 运行：`python scripts/s9_targets.py --workers 8`，40 秒（以前要跑 Direct-GB，25 分钟）；`python p/tables.py`、`python p/figures.py`。重跑前的输出备份在 `out/s9/targets_before_T11a/`（不入库），作对照用。
+- 出处：`out/s9/targets/units.csv`（190 行 = 38 个单位 × 5 个候选）、`out/s9/targets/aligned/`、`p/tables/table2_target_candidates.csv` / `.tex`、`p/figures/figA_target.*`。
+
+要检查的内容：
+
+| 检查点 | 期望 | 结果 |
+|---|---|---|
+| 5 个候选的逐单位指标 | 与重跑前相同（PCA1 和 GB 不参与它们） | 190 行的一致性、粗糙度、R²\_max、非稳健 R²\_max、噪声 SD、目标 SD、与张开度的相关最大差都是 0 |
+| DBA 对齐（`aligned/`） | 与重跑前相同 | 38 个文件，5 个候选的对齐值、M、试次号最大差 0 |
+| y 的一致性中位数 | 5 个候选里最高 | y 0.769；其次总弯曲 0.671、四指屈曲 0.669、拇指–食指 0.645、张开度 0.518 |
+| 一致性最高的单位数 | 和为 38 | y 25、张开度 6、四指屈曲 3、拇指–食指 3、总弯曲 1 |
+| y 比该候选更一致的单位数 | — | 四指屈曲 30、张开度 30、总弯曲 32、拇指–食指 32（共 38） |
+| 粗糙度中位数 | y 最低 | y 0.020、四指屈曲 0.029、拇指–食指 0.039、总弯曲 0.045、张开度 0.053 |
+| R²\_max 中位数 | ≥ 0.996（tex 的说法） | 0.997–0.999（张开度 0.9967 最低） |
+| tex 目标段 | 与表 2 一致 | 5 个候选、R²\_max ≥ 0.996、y 一致性最高且最平滑、G = 0.1852（`params.json` 0.185185）都对得上；tex 不用改 |
+| 图 A | 3 栏，无重叠 | 看过 png；(b) 的图例从左上移到右上，原位置压在曲线上 |
+| 单元测试 | 通过 | `tests/test_targets.py` 3 个通过 |
+| 表 1、3–5、附表 S1，图 B–F | 不变 | 重新生成后逐字相同（图 B–F 的 pdf 只有创建时间不同，没有提交） |
+
+与旧结果的对照：
+
+| 指标 | T11.a（5 个候选） | T3.b（6 个候选，重跑前） | 旧版（a7bbdc8） |
+|---|---|---|---|
+| 候选 | 张开度、y、拇指–食指、四指屈曲、总弯曲 | 另加关节角 PCA1 | 另加关节角 PCA1 |
+| 比较指标 | 一致性、粗糙度、R²\_max | 另加 Direct-GB R² | 一致性、R²、粗糙度、上限 |
+| y 的一致性中位（均值） | 0.769（0.730） | 0.769（0.730） | 0.722 |
+| 一致性中位最高的候选 | y | y（PCA1 0.735 次之） | y |
+| y 一致性最高的单位数 | 25 / 38 | 21 / 38（PCA1 6） | 20（旧数据的单位） |
+| y 的粗糙度中位 | 0.020，最低 | 0.020，最低 | 0.018，最低 |
+| R²\_max 中位 | 0.997–0.999 | 0.997–0.999 | 0.997–0.999 |
+
+- 25 / 38 的变化只来自去掉 PCA1：重跑前 PCA1 最高的 6 个单位里，4 个现在是 y，张开度和四指屈曲各多 1 个。其余数值不变。
+
+选择（记录）：
+
+1. 图 A 下排用 6 列网格、每栏占 2 列，三栏等宽，与上排两栏对齐。
+2. 图 A (b) 的图例改到右上角：在左上和左下都会压到曲线（x ≈ 0.27 处跳到 2.4 和降到 0.45 的试次），右上角在 y ≤ 2.0 的曲线上方是空的。
+3. 表 2 的列顺序：一致性中位、均值、最高的单位数、y 更一致的单位数、粗糙度、R²\_max（tasks.md 的顺序）。注释说明 R²\_max 是噪声上限，不再提 GB。
+4. 不重跑 S3：`out/s3` 里已有的 `ang_off`、`ang_raw` 不读即可（tasks.md）；新跑 S3 时不会再写。
 
 ## O1 记录 · 控制台搬进本仓库（CO1-1，2026-12-08）
 

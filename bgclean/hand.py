@@ -14,7 +14,7 @@ PALM = [0, 5, 9, 13, 17]
 BASES = [5, 9, 13, 17]
 CHAINS = [(0, 1, 2, 3, 4), (0, 5, 6, 7, 8), (0, 9, 10, 11, 12), (0, 13, 14, 15, 16), (0, 17, 18, 19, 20)]
 FOUR = [f * 3 + k for f in (1, 2, 3, 4) for k in (0, 1)]    # MCP and PIP of index..little in the (T, 15) angles
-CANDIDATES = ('opening', 'thumb_fingers', 'thumb_index', 'four_finger', 'total_bend')   # PCA1: per unit, later
+CANDIDATES = ('opening', 'thumb_fingers', 'thumb_index', 'four_finger', 'total_bend')   # CT11-2
 TARGET = 'thumb_fingers'                                     # y (decision CT11-1a)
 
 
@@ -79,8 +79,8 @@ def hand_frame(P: np.ndarray) -> np.ndarray:
 
 
 def candidates(P: np.ndarray, ang: np.ndarray | None = None) -> np.ndarray:
-    """(T, 5) target candidates in CANDIDATES order, oriented so that larger = more open (3.6). PCA1 of the joint
-    angles is the sixth candidate; it depends on the unit's frames and is computed later (T11)."""
+    """(T, 5) target candidates in CANDIDATES order, oriented so that larger = more open (3.6); the four-finger
+    flexion and the total bend from the joint angles `ang` (computed here if not given)."""
     if ang is None:
         ang = joint_angles(P)
     ell = np.maximum(palm_size(P), EPS)

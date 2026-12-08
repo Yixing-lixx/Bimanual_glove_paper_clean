@@ -27,13 +27,7 @@
 
 ## 离线追加
 
-### T11.a 目标候选去掉关节角 PCA1、指标去掉 Direct-GB R²（CT11-2·TGT、CT11-1d·TGT）
-- `bgclean/targets.py`：`CANDS` 去掉 `PCA1`，删 `fit_pca1`、`with_pca1` 和 docstring 里的 PCA1、R2。
-- `scripts/s9_targets.py`：不拟合 PCA1、不跑 Direct-GB（删「predictability」整段和与 S7 Direct-GB 的逐单位核对）；一致性（DBA 对齐不变）、粗糙度、噪声上限照算，5 个候选。`units.csv` 和 `p/tables/table2_target_candidates.csv` 去掉 `R2`、`R2_mean`、`units_highest_R2`、`units_y_higher_R2`、`R2_share_of_ceiling`、`pc1_var`；`units_highest_consistency` 在 5 个候选里重新数。
-- `bgclean/hand.py`、`scripts/s3_preprocess.py`：不再存 `ang_off`、`ang_raw`（只给 PCA1 用）；四指屈曲、总弯曲照旧从关节角算。**不重跑 S3**（已有缓存多出的字段不读即可）。
-- `p/style.py`、`p/tables.py`、`p/figures.py`：候选顺序 y、four-finger flex.、total bend、thumb–index、openness；表 2 只列一致性（中位、均值、最高的单位数、y 更高的单位数）、粗糙度、R²_max；图 A 的 (c)–(e) 三栏（一致性、粗糙度、R²_max）。`p/README.md` 的图 A、表 2 说明同步改。
-- 核对：5 个候选的一致性、粗糙度、R²_max 每个单位与现有 `out/s9/targets/units.csv` 相同（PCA1 和 GB 不参与它们）；y 的一致性中位数仍最高。tex 的目标段已按 CT11-1d 改好（chat，2026-12-08），只核对数字和表 2 一致。
-- 记录：steps.md「T11.a 记录」；方法详述 6.3 的表 2 数字和第 8 节状态更新；本条移到「已完成」。
+（无）
 
 ## 在线评估（O 系列，2026-12-08 写入；在 T3.b、T13.a、T7.a、T14.a 之后做）
 
@@ -78,6 +72,15 @@
 - tex 的 Soft Robotic Glove and Online Control Interface、Glove Characterization and Online Evaluation 两节：换成实测数字，按 CT2-1b 改左右的写法，按 CO9-1a 改条件和参与者，删去 Mirroring、EMG、unassisted 条件、闭合时机误差；方括号占位留给用户。
 
 ## 已完成
+
+### T11.a 目标候选去掉关节角 PCA1、指标去掉 Direct-GB R²（CT11-2·TGT、CT11-1d·TGT）（2026-12-08 完成）
+- `bgclean/targets.py`：`CANDS` 去掉 `PCA1`，删 `fit_pca1`、`with_pca1` 和 docstring 里的 PCA1、R2。
+- `scripts/s9_targets.py`：不拟合 PCA1、不跑 Direct-GB（删「predictability」整段和与 S7 Direct-GB 的逐单位核对）；一致性（DBA 对齐不变）、粗糙度、噪声上限照算，5 个候选。`units.csv` 和 `p/tables/table2_target_candidates.csv` 去掉 `R2`、`R2_mean`、`units_highest_R2`、`units_y_higher_R2`、`R2_share_of_ceiling`、`pc1_var`；`units_highest_consistency` 在 5 个候选里重新数。
+- `bgclean/hand.py`、`scripts/s3_preprocess.py`：不再存 `ang_off`、`ang_raw`（只给 PCA1 用）；四指屈曲、总弯曲照旧从关节角算。**不重跑 S3**（已有缓存多出的字段不读即可）。
+- `p/style.py`、`p/tables.py`、`p/figures.py`：候选顺序 y、four-finger flex.、total bend、thumb–index、openness；表 2 只列一致性（中位、均值、最高的单位数、y 更高的单位数）、粗糙度、R²_max；图 A 的 (c)–(e) 三栏（一致性、粗糙度、R²_max）。`p/README.md` 的图 A、表 2 说明同步改。
+- 核对：5 个候选的一致性、粗糙度、R²_max 每个单位与现有 `out/s9/targets/units.csv` 相同（PCA1 和 GB 不参与它们）；y 的一致性中位数仍最高。tex 的目标段已按 CT11-1d 改好（chat，2026-12-08），只核对数字和表 2 一致。
+- 记录：steps.md「T11.a 记录」；方法详述 6.3 的表 2 数字和第 8 节状态更新；本条移到「已完成」。
+- 结果：5 个候选的逐单位指标与重跑前逐位相同；y 的一致性中位数 0.769 最高、在 25 / 38 个单位里最高，粗糙度最低；见 steps.md「T11.a 记录」。
 
 ### O1.a 控制台加入 Direct-LSTM（CO9-1c·ONL；O1 的追加）（2026-12-08 完成）
 - 部署：每个单位的 Direct-LSTM 用 T10 中该参与者为测试人时的 3 组预训练权重（`out/s7/lstm/`），在部署数据上按 T10 选的 n\* 微调（全批、AdamW 3 × 10⁻⁴），3 个种子的 ŷ 取平均；存进部署包（`bgclean-1` 格式加 LSTM 权重和标准化统计）。会话训练（O4）同样：p2 的预训练权重 + 会话试次微调。

@@ -1,8 +1,7 @@
-"""S9 result two: choice of the regression target (method sections 3.6 and 5.4, decision CT11-1a).
+"""S9 result two: choice of the regression target (method sections 3.6 and 5.4, decisions CT11-1d, CT11-2).
 
-Six candidates of the assisted hand, oriented so that larger = more open: opening, thumb-fingers (= y),
-thumb-index, four-finger (- mean MCP/PIP bend of index..little), total bend (- sum of the 15 bends), and PCA1 of the
-15 joint angles (sign: positive correlation with opening; fitted on detected frames).
+Five candidates of the assisted hand, oriented so that larger = more open: opening, thumb-fingers (= y),
+thumb-index, four-finger (- mean MCP/PIP bend of index..little), total bend (- sum of the 15 bends) (CT11-2).
 Per unit (frames with the assisted hand undetected are left out of every statistic):
     consistency  DBA alignment of all trials on 6 static f_rel features (z-scored on all frames of the unit; the
                  candidates are not used): DTW with Euclidean frame distance and a Sakoe-Chiba band of 0.2 in
@@ -16,10 +15,8 @@ Per unit (frames with the assisted hand undetected are left out of every statist
                  d_t = x_t - (x_{t-1} + x_{t+1}) / 2 of the unfiltered candidate where the three frames are detected,
                  G = 0.1852 (forward-backward EMA on white noise, analytic), sigma_y^2 the variance of the offline
                  candidate over the scored frames
-    R2           Direct-GB from the 72-D state, leave one trial out, original tempo, scored frames pooled; PCA1
-                 refitted on the training trials
-Copied in function from the old repository (a7bbdc8: analysis/target_candidates.py candidates, fit_pca1, dtw, dba,
-onto; analysis/target_ceiling.py); the DTW recursion is computed row by row with a cumulative minimum instead of the
+Copied in function from the old repository (a7bbdc8: analysis/target_candidates.py candidates, dtw, dba, onto;
+analysis/target_ceiling.py); the DTW recursion is computed row by row with a cumulative minimum instead of the
 old double loop (same recursion).
 """
 
@@ -27,27 +24,10 @@ from __future__ import annotations
 
 import numpy as np
 
-CANDS = ('opening', 'thumb_fingers', 'thumb_index', 'four_finger', 'total_bend', 'PCA1')
+CANDS = ('opening', 'thumb_fingers', 'thumb_index', 'four_finger', 'total_bend')
 ALIGN = ('wrist_dist', 'rel_x', 'rel_y', 'rel_z', 'cos_palm', 'cos_index')
 BAND = 0.2
 DBA_ITER, DBA_TOL = 20, 1e-4
-
-
-def fit_pca1(ang_list: list[np.ndarray], open_list: list[np.ndarray]) -> tuple[tuple, float]:
-    """(mean, axis) of the first principal component of the joint angles, sign positive with opening; explained
-    variance share."""
-    from sklearn.decomposition import PCA
-    A = np.vstack(ang_list)
-    p = PCA(1).fit(A)
-    axis = p.components_[0]
-    if np.corrcoef((A - p.mean_) @ axis, np.concatenate(open_list))[0, 1] < 0:
-        axis = -axis
-    return (p.mean_, axis), float(p.explained_variance_ratio_[0])
-
-
-def with_pca1(cand5: np.ndarray, ang: np.ndarray, pca: tuple) -> np.ndarray:
-    """(T, 6): the five stored candidates and PCA1 = (angles - mean) . axis."""
-    return np.column_stack([cand5, (ang - pca[0]) @ pca[1]])
 
 
 def dtw(A: np.ndarray, B: np.ndarray, band: float = BAND) -> tuple[list, float]:

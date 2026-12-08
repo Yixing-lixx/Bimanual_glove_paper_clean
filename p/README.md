@@ -33,14 +33,14 @@
 - 学习器用分栏或分组区分（Linear | GMR | 基线），不另加颜色。
 - 节奏标签：Original、Global ×1.5、Local ×2.5、Pause 0.7 s。
 - 模型顺序（所有图表一致）：Direct-Linear、Staged-T-Linear、Staged-rel-Linear、Direct-GMR、Staged-T-GMR、Staged-rel-GMR、Direct-GB、Direct-LSTM。
-- 目标候选顺序：y、four-finger flex.、joint PCA1、total bend、thumb–index、openness；y 用 Direct 蓝，其余灰。
+- 目标候选顺序：y、four-finger flex.、total bend、thumb–index、openness（CT11-2）；y 用 Direct 蓝，其余灰。
 - 选择规则固定在代码里，不手选：典型单位 = 原始节奏 Direct-Linear R² 最接近 38 个单位中位数的单位；示例试次 = 典型单位里 Staged-T-Linear 逐试次 R² 的中位试次。结果写进 `params.json`。
 
 ## 2 离线图
 
 | 图 | 论文位置 | 面板与编码 | 数据来源 |
 |---|---|---|---|
-| A 目标 | 方法：回归目标 | (a) 典型单位全部试次的 y，横轴线性归一化时间；(b) 同样的 y 映射到 DBA 模板轴，黑线为跨试次均值；(c)–(f) 6 个候选在 38 个单位上的一致性、Direct-GB R²、粗糙度、噪声上限，每点一个单位，横线为中位数 | `out/s9/targets/aligned/`、`out/s9/targets/units.csv` |
+| A 目标 | 方法：回归目标 | (a) 典型单位全部试次的 y，横轴线性归一化时间；(b) 同样的 y 映射到 DBA 模板轴，黑线为跨试次均值；(c)–(e) 5 个候选在 38 个单位上的一致性、粗糙度、噪声上限 R²_max（CT11-1d、CT11-2），每点一个单位，横线为中位数 | `out/s9/targets/aligned/`、`out/s9/targets/units.csv` |
 | B 分段示例 | 结果一 | 典型单位每个试次一行：上色带 rel，下色带 T（阶段蓝阶），白边黑线为 y；横轴归一化时间 | `out/s9/segmentation/labels/` |
 | C 分段比较 | 结果一 | 左：38 个单位的 AMI(rel, T)（点 + 中位数）；右：在线追踪率 T 与 rel 的配对点（灰线连同一单位，横线为中位数）。CT12-2b 后不再画 η² | `out/s9/segmentation/units.csv` |
 | D 主结果 | 结果三 | 原始节奏 8 个模型的 R²：单位点（抖动）+ 箱线，上方标中位数；按 Linear / GMR / 基线分组 | `out/s7/units.csv` |
@@ -52,7 +52,7 @@
 | 表 | 内容 | 数据来源（由分析脚本生成） |
 |---|---|---|
 | 1 数据 | 每组：分析的试次数、时长中位 [范围]、左右手检出率；按 CT14-1 不列录制数 | `out/s2/` |
-| 2 目标候选 | 6 个候选的一致性、Direct-GB R²、粗糙度、R²_max（38 个单位中位数，另列均值和单位数）；小数 3 位，csv 存 6 位 | `out/s9/targets/units.csv` |
+| 2 目标候选 | 5 个候选的一致性（中位、均值、最高的单位数、y 更高的单位数）、粗糙度、R²_max（38 个单位中位数）；不列模型 R²（CT11-1d）；小数 3 位，csv 存 6 位 | `out/s9/targets/units.csv` |
 | 3 分段比较 | AMI(rel, T)、在线追踪率 rel / T 的中位数 [四分位]，rel 更高的单位数，k 的分布 | `out/s9/segmentation/units.csv` |
 | 4 模型 | 8 个模型 × 4 种节奏的 R²、RMSE 中位数；原始节奏下 Staged 高于同学习器 Direct 的单位数 | `out/s7/units.csv` |
 | 5 阶段对比的检验 | 只排版 `results/table5_stats.csv` 已算好的数（差值中位数、改善的人数和单位数、p、Holm p、效应量）；按 CT13-2 只有 R² 有 p 值 | `results/table5_stats.csv` |

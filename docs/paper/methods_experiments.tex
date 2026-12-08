@@ -108,11 +108,12 @@ a_{ii} &= \frac{n_{ii}+1}{n_{ii}+\sum_{j>i}n_{ij}+2}, \quad
 \pi_j = \frac{\#\{\text{trials starting in } j\}+1}{N_{\text{tr}}+k}, \\
 a_{ij} &= (1 - a_{ii})\frac{n_{ij}+1}{\sum_{l>i}(n_{il}+1)} \quad (j > i),
 \end{align}
-with $a_{ij} = 0$ for $j < i$ and $a_{kk} = 1$. At runtime, the HMM resets at trial onset and runs a causal forward filter:
+with $a_{ij} = 0$ for $j < i$ and $a_{kk} = 1$. At runtime, the HMM resets at trial onset and runs a causal forward filter in the log domain, in which every transition probability is floored at $10^{-12}$, $\tilde{a}_{ij} = a_{ij} + 10^{-12}$:
 \begin{align}
-\gamma_t(j) &\propto \mathcal{N}\big(\mathbf{z}_{\mathrm{rel}}(t); \mu_j, \Sigma_j\big)\sum_{i=1}^{k}\gamma_{t-1}(i)\,a_{ij}, \\
+\gamma_t(j) &\propto \mathcal{N}\big(\mathbf{z}_{\mathrm{rel}}(t); \mu_j, \Sigma_j\big)\sum_{i=1}^{k}\gamma_{t-1}(i)\,\tilde{a}_{ij}, \\
 \psi_t &= \sum_{j=1}^{k}\frac{j-1}{k-1}\gamma_t(j), \quad S_t = \big[\gamma_t(1),\dots,\gamma_t(k), \psi_t\big].
 \end{align}
+Because of this floor, the online posterior can return to an earlier phase when the emission evidence for that phase exceeds the evidence for the current phase by a log-likelihood ratio of about $\ln 10^{12} \approx 27.6$; this allows the filter to correct a premature advance. The offline segmentation remains strictly monotonic.
 
 \subsubsection{Phase-Conditioned Policy Fusion}
 In \emph{Staged-Linear}, the regressor receives $[x_t,\ S_t,\ x_t \otimes \gamma_t]$, where the interaction term $x_t \otimes \gamma_t$ induces a piecewise-linear mapping softly weighted by the phase posterior. In \emph{Staged-GMR}, rather than refitting the joint GMM on an expanded feature vector, we reuse the exact joint GMM of the fold's Direct-GMR and estimate phase-conditioned component weights $w_{k|j}$ from the training-frame responsibilities $r_{nk}$ with shrinkage ($\kappa = 10$ frames) toward the global weight $w_k$:

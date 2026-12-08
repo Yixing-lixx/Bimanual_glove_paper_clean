@@ -40,7 +40,7 @@
 | CT6-1 | FEAT | 回归状态 = c 手姿态 + a 腕 + rel | 有效 | C09 |
 | CT6-2 | NAME | F2 → rel，Staged-f2 → Staged-rel；不用 h、ω、w | 有效 | C10 |
 | CT7-1 | PHASE | 阶段只用 T 和 rel（去掉 F1 / c / ca / a 分段） | 有效 | C03 |
-| CT7-2 | PHASE | 在线 HMM 保留旧做法：回退概率 10⁻¹²，论文如实写出 | 有效（T7.a） | C22 |
+| CT7-2 | PHASE | 在线 HMM 保留旧做法：回退概率 10⁻¹²，论文如实写出 | 有效（T7.a 已执行） | C22 |
 | CT9-1 | MODEL | 基线 = Direct-GB、Direct-LSTM（去掉 Transformer、Mirroring） | 有效 | C02 |
 | CT9-2 | MODEL | 阶段条件只比 Linear、GMR；GB 只做 Direct | 有效 | C04 |
 | CT9-3 | MODEL | Staged-GMR = 复用 Direct-GMR，按阶段调权重 | 有效 | C05 |
@@ -151,6 +151,7 @@ C00 = CT0-1，C01 = CT4-1a，C02 = CT9-1，C03 = CT7-1，C04 = CT9-2，C05 = CT9
 - 决定：在线前向滤波的转移仍用 log(a_ij + 10⁻¹²)，即往前的阶段可以以 10⁻¹² 的概率回到之前的阶段（发射证据比超过约 e^27.6 时会回退），代码不改。论文不再写在线 HMM 的 a_ij = 0（j < i），改为写明这个下限及其作用。离线有序分段（Viterbi）仍严格单调，不变。
 - 原因：用户决定沿用旧方法；回退可以纠正过早的前进。已知代价：暂停时静止的帧会把 rel 门控拉回第 1 阶段（图 F）。
 - 日期 / 依据：2026-12-08；用户决定；方法详述 4.4 的实现说明。
+- 执行结果（2026-12-08，T7.a）：tex 的在线 HMM 段改为对数域前向滤波、转移概率下限 10⁻¹²（$\tilde a_{ij}$），并写明对数似然比超过约 27.6 时可以回退、离线分段严格单调；方法详述 4.4 同步。代码不变。
 
 ### CT9-1 · MODEL · 基线改为 Direct-GB 和 Direct-LSTM；去掉 Direct-Transformer 和 Mirroring
 - 决定：参考基线只有 Direct-GB 和 Direct-LSTM；不再实现 Direct-Transformer 和 Mirroring。

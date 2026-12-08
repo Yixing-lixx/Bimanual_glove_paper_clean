@@ -25,11 +25,6 @@
 - 能逐试次算、与折无关的量算一次缓存起来；按单位、按折的量在运行时算。每只手（L、R）都存，单位只是选哪只当 c。
 - 与旧版对照时记住：CT4-1a/CT4-1b、CT2-1b、CT3-1、CT9-3 都会让数字和旧版不同，对照只看量级和趋势。
 
-### T7.a 论文写明在线 HMM 的回退下限（CT7-2·PHASE；T7 的修改，不改代码、不重跑）
-- tex：
-  - 在线 HMM 段（"with $a_{ij} = 0$ for $j < i$ and $a_{kk} = 1$"）改为写明转移矩阵在对数域加 10⁻¹² 的下限，使后验在观测证据极强时可以回到前面的阶段（离线分段仍严格单调，不改）。
-- 方法详述 4.4 同步；steps.md「S6 记录」补一句；本条放到「已完成」T7 下。
-
 ### T14.a 作图、制表搬进 p/（CT14-2·REPO；T14 的追加，在 T7.a 之后做，不改任何数值）
 - `scripts/s11_figures.py` → `p/figures.py`，`scripts/s11_tables.py` → `p/tables.py`，样式常量（颜色、字体、尺寸、`style()`）抽到 `p/style.py`；功能不变，图和表逐字节或逐像素与搬迁前一致（png 可能因元数据不同，核对数据 csv 和 pdf 文字即可）。
 - 输出位置：`results/figures/` → `p/figures/`；`results/table{1..4}_*`、`tableS1_*` 的 csv / tex → `p/tables/`；`results/table5_stats.tex` 的排版也移到 `p/tables/`。统计脚本 `scripts/s10_stats.py` 的输出（`results/table5_stats.csv`、`results/seg_stats.csv`）留在 `results/`，`p/tables.py` 只读它们。
@@ -173,6 +168,12 @@
 - 产出：`out/s6/k.csv`（每个单位的 k_rel 与 NLL 曲线）；方法详述 4.2–4.4 改写。
 - 核对：k 的分布（旧版 k_f2 = 3/4/5 为 13/19/6 个单位，只作对照）；抽 3 个单位画离线标签和在线后验。
 - **结果**：k_rel 为 3 / 4 / 5 的单位 18 / 17 / 3 个，29 / 38 与旧 k_f2 相同；38 个单位的留出 NLL 都单调下降；示例图 `out/s6/examples.png`。记录见 steps.md「S6 记录」。
+
+#### T7.a 论文写明在线 HMM 的回退下限（CT7-2·PHASE；T7 的修改）（2026-12-08 完成）
+- tex：
+  - 在线 HMM 段（"with $a_{ij} = 0$ for $j < i$ and $a_{kk} = 1$"）改为写明转移矩阵在对数域加 10⁻¹² 的下限，使后验在观测证据极强时可以回到前面的阶段（离线分段仍严格单调，不改）。
+- 方法详述 4.4 同步；steps.md「S6 记录」补一句；本条放到「已完成」T7 下。
+- **结果**：tex 的在线前向滤波公式改用 $\tilde a_{ij} = a_{ij} + 10^{-12}$（对数域），公式后加一句：对数似然比超过约 ln 10¹² ≈ 27.6 时后验可回到前面的阶段，用于纠正过早的前进，离线分段仍严格单调。方法详述 4.4、steps.md「S6 记录」末条同步。代码不变。
 
 ### T6 S5：特征与状态（CT7-1·PHASE、CT6-1·FEAT、CT6-2·NAME）（2026-12-08 完成）
 - 方法：方法详述 3.2–3.5（只保留 F1 的 30 个静态量作 c 手姿态）。参照：旧 `requests/R02/r02_features.py`、`analysis/paper_data.py` 的 assemble、`analysis/paper_models.py` 的 `State` / `state_x`。

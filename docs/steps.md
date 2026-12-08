@@ -170,6 +170,8 @@
 | 离线标签与在线后验（画图看） | 门控能大致跟上离线标签 | p3_bp_cR（k = 4）：rel 门控 argmax 与离线标签一致的帧占 94%，T 门控 66%；p6_cs_cL（k = 4）：76% / 70%；p9_bp_cL（k = 3）：99% / 93% | 旧版在线追踪率中位：f2 0.891、T 0.729（方法详述 6.3） |
 | 实现细节 | — | 在线 HMM 的「后退」概率是 10⁻¹²（log(A + 10⁻¹²)，与旧版相同），发射极不匹配时后验会回到前面的阶段，例图里 p3_bp_01 的 T 门控末尾就是这样 | 与旧版相同 |
 
+
+- **T7.a（CT7-2，2026-12-08）**：代码不改、不重跑。tex 的在线 HMM 段写明：前向滤波在对数域进行，转移概率加 10⁻¹² 的下限（$\tilde a_{ij} = a_{ij} + 10^{-12}$），发射对数似然比超过约 27.6 时后验可以回到前面的阶段，用来纠正过早的前进；离线分段仍严格单调。方法详述 4.4 的实现说明同步改写。
 ## S8 记录（2026-12-08，T8）
 
 - 代码：`bgclean/evaluation.py`（`warp_map`、`apply_warp`、`unit_seed`、`unit_warp_maps`、`warp_trial`、`tempo_versions`、`r2_rmse`），`scripts/s8_tempo.py`，测试 `tests/test_evaluation.py`（5 条；全部测试 21 条通过）。照抄旧 `Multifeature/time_warp_test.py` 的 `warp_map` / `apply_warp` 和旧 `paper_data.warp_trial`。

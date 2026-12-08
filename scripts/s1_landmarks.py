@@ -1,26 +1,26 @@
-"""S1: extract hand landmarks from every trial video and assign them to the left / right slot.
+"""S1: extract hand landmarks from every trial video and assign them to the anatomical left / right hand.
 
-Method section 1.2 with decision C11 (option B). Videos are processed one after another, each with a new
-MediaPipe detector.
+Method section 1.2 with decision C12. Videos are processed one after another, each with a new MediaPipe
+detector. Left / right are anatomical: in the original MP4 the image left shows the participant's right hand.
 
 Input:  <BG_OUT>/s0/manifest.csv, the videos under BG_VIDEO_ROOT, data/hand_landmarker.task (sha256 checked)
-Output: <BG_OUT>/s1/<trial_id>.npz   raw (T,2,21,3) float32 slots 0 / 1 = MediaPipe label 'Left' / 'Right'
-                                     (anatomically the right / left hand, see docs/context.md), zeros = missing;
-                                     detected (T,2) bool; swapped / reassigned / collision (T,) bool;
+Output: <BG_OUT>/s1/<trial_id>.npz   raw (T,2,21,3) float32, slot 0 = left hand, slot 1 = right hand, zeros =
+                                     missing (coordinates of the mirrored frame, as in the old repository);
+                                     detected (T,2) bool; swapped / reassigned / collision / duplicate (T,) bool;
                                      det_index (T,2) int8 (detection that ended in each slot, -1 = none);
                                      MediaPipe's raw detections in its own order: det_xyz (T,2,21,3),
-                                     det_label (T,2) int8 (0 Left, 1 Right, -1 none), det_score (T,2), n_det (T,);
-                                     width, height, fps_container, trial_id
-        <BG_OUT>/s1/summary.csv      one row per trial: detection rate per slot, both / none rates, counts of
-                                     swapped, reassigned, collision frames and of frames that differ from the
-                                     old assignment rule (option A of C11)
+                                     det_label (T,2) int8 (label of the mirrored frame: 0 'Left', 1 'Right',
+                                     -1 none), det_score (T,2), n_det (T,); width, height, fps_container, trial_id
+        <BG_OUT>/s1/summary.csv      one row per trial: detection rate per hand, both / none rates, counts of
+                                     flagged frames, frames that differ from the old rule, jump frames, and
+                                     detections near the right edge of the original image
         <BG_OUT>/s1/params.json      parameters, model sha256, library versions, run time
 
 Run:  python scripts/s1_landmarks.py                       (all 286 videos; BG_VIDEO_ROOT set)
       python scripts/s1_landmarks.py --trials p3_bp_01     (a subset, for testing)
       python scripts/s1_landmarks.py --resume              (skip trials whose npz already exists)
       python scripts/s1_landmarks.py --reassign            (keep the saved MediaPipe detections, redo only the
-                                                            slot assignment; MediaPipe is deterministic, so the
+                                                            hand assignment; MediaPipe is deterministic, so the
                                                             result equals a full run)
 """
 
@@ -41,16 +41,22 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from bgclean import config as C  # noqa: E402
-from bgclean.landmarks import (DetectorParams, assign_hands, assign_hands_old, check_model,  # noqa: E402
-                               detect_video, trial_summary)
+from bgclean.landmarks import (AssignParams, DetectorParams, assign_hands, check_model, detect_video,  # noqa: E402
+                               trial_summary)
+
+DET_KEYS = ('det_xyz', 'det_label', 'det_score', 'n_det')
 
 
-def summary_row(trial_id: str, npz: Path) -> dict:
-    z = np.load(npz)
-    det = {k: z[k] for k in ('det_xyz', 'det_label', 'n_det')}
-    det.update(width=int(z['width']), height=int(z['height']), fps_container=float(z['fps_container']))
-    asg = {k: z[k] for k in ('raw', 'detected', 'swapped', 'reassigned', 'collision')}
-    return trial_summary(trial_id, det, asg, assign_hands_old(det['det_xyz'], det['det_label'], det['n_det']))
+def load_detections(npz: Path) -> dict:
+    with np.load(npz) as z:
+        det = {k: z[k] for k in DET_KEYS}
+        det.update(width=int(z['width']), height=int(z['height']), fps_container=float(z['fps_container']))
+    return det
+
+
+def assign(det: dict, params: AssignParams) -> dict:
+    return assign_hands(det['det_xyz'], det['det_label'], det['det_score'], det['n_det'], det['width'],
+                        det['height'], params)
 
 
 def main():
@@ -59,7 +65,7 @@ def main():
     ap.add_argument('--trials', nargs='*', help='only these trial ids (default: all in the manifest)')
     ap.add_argument('--resume', action='store_true', help='skip trials whose npz already exists')
     ap.add_argument('--reassign', action='store_true',
-                    help='reuse the MediaPipe detections saved in each npz and redo only the slot assignment')
+                    help='reuse the MediaPipe detections saved in each npz and redo only the hand assignment')
     args = ap.parse_args()
     if args.resume and args.reassign:
         raise SystemExit('--resume and --reassign exclude each other')
@@ -75,36 +81,30 @@ def main():
             raise SystemExit(f'unknown trial ids: {sorted(unknown)}')
         m = m[m.trial_id.isin(args.trials)]
     sha = check_model(args.model)
-    params = DetectorParams()
+    dparams, aparams = DetectorParams(), AssignParams()
 
     t0 = time.time()
     rows = []
     for i, r in enumerate(m.itertuples(), 1):
         npz = out / f'{r.trial_id}.npz'
-        if args.reassign:
-            with np.load(npz) as z:
-                det = {k: z[k] for k in ('det_xyz', 'det_label', 'det_score', 'n_det')}
-                det.update(width=int(z['width']), height=int(z['height']), fps_container=float(z['fps_container']))
-            if len(det['n_det']) != r.n_frames:
-                raise RuntimeError(f'{r.trial_id}: saved detections have {len(det["n_det"])} frames, '
-                                   f'manifest says {r.n_frames}')
-            asg = assign_hands(det['det_xyz'], det['det_label'], det['n_det'])
-            np.savez_compressed(npz, trial_id=r.trial_id, **asg, **det)
-        elif not (args.resume and npz.exists()):
+        if args.resume and npz.exists():
+            det = load_detections(npz)
+            asg = assign(det, aparams)
+        else:
             ts = time.time()
-            det = detect_video(root / r.path, args.model, params)
+            det = load_detections(npz) if args.reassign else detect_video(root / r.path, args.model, dparams)
             T = len(det['n_det'])
             if T != r.n_frames or det['width'] != r.width or det['height'] != r.height:
                 raise RuntimeError(f'{r.trial_id}: {T} frames {det["width"]}x{det["height"]}, manifest says '
                                    f'{r.n_frames} frames {r.width}x{r.height}')
-            asg = assign_hands(det['det_xyz'], det['det_label'], det['n_det'])
+            asg = assign(det, aparams)
             np.savez_compressed(npz, trial_id=r.trial_id, **asg, **det)
-            print(f'[{i}/{len(m)}] {r.trial_id}: {T} frames in {time.time() - ts:.1f} s', flush=True)
-        rows.append(summary_row(r.trial_id, npz))
+            if not args.reassign:
+                print(f'[{i}/{len(m)}] {r.trial_id}: {T} frames in {time.time() - ts:.1f} s', flush=True)
+        rows.append(trial_summary(r.trial_id, det, asg, aparams))
 
     s = pd.DataFrame(rows)
-    summary_name = 'summary.csv' if not args.trials else 'summary_subset.csv'
-    s.to_csv(out / summary_name, index=False)
+    s.to_csv(out / ('summary.csv' if not args.trials else 'summary_subset.csv'), index=False)
     params_path = out / ('params.json' if not args.trials else 'params_subset.json')
     mode = 'reassign' if args.reassign else ('resume' if args.resume else 'full')
     detection_seconds = round(time.time() - t0, 1)
@@ -112,7 +112,9 @@ def main():
         prev = json.load(open(params_path))
         detection_seconds = prev.get('detection_run_seconds', prev.get('run_seconds'))
     json.dump({'mode': mode, 'detection_run_seconds': detection_seconds,
-               'detector': params.as_dict(), 'assignment': 'section 1.2 continuity rule, C11 option B',
+               'detector': dparams.as_dict(), 'assignment': {'rule': 'C12', **aparams.as_dict()},
+               'slots': {'0': 'anatomical left hand', '1': 'anatomical right hand'},
+               'coordinates': 'MediaPipe image landmarks of the horizontally mirrored frame',
                'model': str(args.model), 'model_sha256': sha, 'video_root': str(root),
                'manifest': str(manifest_path), 'n_trials': len(m), 'trials': args.trials or 'all',
                'python': platform.python_version(), 'mediapipe': mp.__version__, 'opencv': cv2.__version__,
@@ -124,9 +126,9 @@ def main():
     for col in ('det_rate_left', 'det_rate_right', 'det_rate_both', 'det_rate_none'):
         q = s[col].quantile([0, 0.25, 0.5, 0.75, 1]).round(3).tolist()
         print(f'{col:15s} min/q25/median/q75/max = {q}')
-    print('frames: two detections {}, swapped {}, reassigned {}, collision {}, differ from old rule {}'.format(
-        *(int(s[c].sum()) for c in ('n_two_detections', 'n_swapped', 'n_reassigned', 'n_collision',
-                                     'n_differ_from_old_rule'))))
+    cols = ('n_two_detections', 'n_swapped', 'n_reassigned', 'n_collision', 'n_duplicate', 'n_differ_from_old_rule',
+            'n_jump', 'n_edge_detections')
+    print('frames: ' + ', '.join(f'{c[2:]} {int(s[c].sum())}' for c in cols))
 
 
 if __name__ == '__main__':

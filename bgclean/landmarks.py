@@ -1,15 +1,18 @@
-"""S1: hand landmark extraction and left/right slot assignment (method section 1.2, decision C11).
+"""S1: hand landmark extraction and anatomical left/right assignment (method section 1.2, decision C12).
+
+Anatomy (C12): in the original MP4 the participant faces the camera, so the image LEFT shows the participant's
+anatomical RIGHT hand. Left / right always mean anatomical left / right, from here to the online console.
 
 detect_video runs MediaPipe Hand Landmarker (tasks API, VIDEO mode, a new detector per video) on every frame,
-mirrored horizontally as in the old repository, and keeps the raw detections in MediaPipe's order. assign_hands
-turns them into two slots (0 = MediaPipe label 'Left', 1 = 'Right') with the continuity rule of section 1.2 as
-revised by C11 (option B). Note: on these unmirrored videos of participants facing the camera, the 'Left' label
-of the mirrored frame is the participant's anatomical right hand (checked 2026-12-08, see docs/context.md). assign_hands_old re-implements the old
-repository's rule (option A) and is used only to count the frames C11 changes; its output never enters the
-pipeline.
+mirrored horizontally as in the old repository, and keeps the raw detections in MediaPipe's order. Coordinates
+are MediaPipe image landmarks of the MIRRORED frame (as in the old repository): x, y divided by image width,
+height (x_mirrored = 1 - x_original); z is the depth relative to the wrist (same scale as x). In these
+coordinates the anatomical right hand has the LARGER x. MediaPipe's label of the mirrored frame is anatomically
+reversed ('Left' = right hand); it is kept only as raw data.
 
-Coordinates are MediaPipe image landmarks of the mirrored frame: x, y divided by image width, height; z is the
-depth relative to the wrist (same scale as x). A slot without a hand is all zeros.
+assign_hands puts the detections into slot 0 = left hand, slot 1 = right hand (rule in its docstring).
+assign_hands_old re-implements the old repository's continuity rule, whose slot 0 was MediaPipe's 'Left'
+(= anatomical right hand); it is used only to count how many frames differ from the old result.
 """
 
 from __future__ import annotations
@@ -22,7 +25,8 @@ import cv2
 import numpy as np
 
 N_LM = 21
-LABELS = ('Left', 'Right')          # label code 0 / 1 = slot index; -1 = no detection
+LABELS = ('Left', 'Right')          # MediaPipe label codes 0 / 1 (mirrored frame); -1 = no detection
+LEFT, RIGHT = 0, 1                  # anatomical slots
 MODEL_SHA256 = 'fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1'
 
 
@@ -31,8 +35,22 @@ class DetectorParams:
     num_hands: int = 2
     min_hand_detection_confidence: float = 0.5
     min_tracking_confidence: float = 0.5
-    flip_horizontal: bool = True                 # camera faces the participant
+    flip_horizontal: bool = True                 # as in the old repository; labels end up anatomically reversed
     timestamp: str = 'int(frame_index * 1000 / fps_container)'
+
+    def as_dict(self) -> dict:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class AssignParams:
+    """Distances are between hand centroids (mean of the 21 landmarks, x and y only), in image heights."""
+    # two detections closer than this (mean landmark distance) are one hand detected twice: in the S1 run of
+    # 2026-12-08 such distances form two groups with a gap at 0.10-0.15; inspected frames up to 0.130 showed one
+    # hand twice, from 0.166 two different hands (hand size, wrist to middle knuckle, is about 0.10)
+    duplicate_dist: float = 0.15
+    near_dist: float = 0.15          # one-hand frame, only one hand has a history: same hand if within this
+    jump_dist: float = 0.15          # check only: a slot moving farther than this between frames is a jump
 
     def as_dict(self) -> dict:
         return asdict(self)
@@ -61,7 +79,7 @@ def detect_video(video: Path, model: Path, params: DetectorParams = DetectorPara
 
     Returns a dict with
         det_xyz   (T, 2, 21, 3) float32  detection i of frame t (zeros where there is none)
-        det_label (T, 2) int8            0 = 'Left', 1 = 'Right', -1 = no detection
+        det_label (T, 2) int8            MediaPipe label of the mirrored frame: 0 = 'Left', 1 = 'Right', -1 = none
         det_score (T, 2) float32         handedness score (NaN where there is no detection)
         n_det     (T,) int8              number of detected hands
         width, height, fps_container
@@ -117,80 +135,79 @@ def detect_video(video: Path, model: Path, params: DetectorParams = DetectorPara
             'fps_container': float(fps)}
 
 
-def _dist(a: np.ndarray, b: np.ndarray) -> float:
-    return float(np.linalg.norm(a - b))
+def label_slot(label: int) -> int:
+    """Anatomical slot of a MediaPipe label of the mirrored frame ('Left' = right hand)."""
+    return RIGHT if label == 0 else LEFT
 
 
-def assign_hands(det_xyz: np.ndarray, det_label: np.ndarray, n_det: np.ndarray) -> dict:
-    """Assign detections to slots 0 ('Left') / 1 ('Right') by trajectory continuity (section 1.2, C11 option B).
+def _scale(width: int, height: int) -> np.ndarray:
+    """Multiplier that turns normalised (x, y, z) into image heights for x and y and drops z."""
+    return np.array([width / height, 1.0, 0.0], np.float32)
 
-    Each slot remembers the centroid (mean of the 21 landmarks) of the last hand it received; frames without a
-    hand keep it unchanged.
-    - Two hands with different labels: start from the labels; if both slots have a history, swap when swapping
-      gives the smaller summed centroid distance (frame marked `swapped`).
-    - Two hands with the same label (`collision`): both are kept. Both slots have a history: the assignment with
-      the smaller summed distance. One slot has a history: the hand closer to it goes there, the other hand to
-      the other slot. No history: the hand with the larger centroid x goes to slot 0, the side on which
-      MediaPipe puts its 'Left' hand in the mirrored image (99.0 % of the 32 153 frames with two differently
-      labelled hands in the S1 run of 2026-12-08).
-    - One hand: both slots have a history: the closer slot; otherwise MediaPipe's label (frame marked
-      `reassigned` when the slot differs from the label).
 
-    Returns raw (T, 2, 21, 3) float32, detected (T, 2) bool, swapped / reassigned / collision (T,) bool and
-    det_index (T, 2) int8 = which detection ended in each slot (-1 = none).
+def assign_hands(det_xyz: np.ndarray, det_label: np.ndarray, det_score: np.ndarray, n_det: np.ndarray,
+                 width: int, height: int, params: AssignParams = AssignParams()) -> dict:
+    """Put the detections into slot 0 = left hand and slot 1 = right hand (C12). Causal: uses frames <= t only.
+
+    - Two detections whose mean landmark distance is below duplicate_dist are one hand detected twice: keep the
+      one with the higher score and treat the frame as a one-hand frame (`duplicate`).
+    - Two hands: by position. The participant's right hand is on the left of the original image, i.e. it has
+      the larger x in the stored (mirrored) coordinates; the other hand is the left hand. `swapped` marks frames
+      where this contradicts MediaPipe's labels.
+    - One hand (the old continuity rule): if both hands have been seen, the hand whose last centroid is nearer;
+      if only one has, that hand when within near_dist of its last centroid, otherwise the other hand; if none
+      has, MediaPipe's label ('Left' of the mirrored frame = right hand). `reassigned` marks frames where the
+      slot contradicts the label.
+    Each slot remembers the centroid of the last hand it received; frames without that hand keep it.
+
+    Returns raw (T, 2, 21, 3) float32, detected (T, 2) bool, swapped / reassigned / collision / duplicate (T,)
+    bool and det_index (T, 2) int8 = which detection ended in each slot (-1 = none).
     """
+    sc = _scale(width, height)
     T = len(n_det)
     raw = np.zeros((T, 2, N_LM, 3), np.float32)
     det_index = np.full((T, 2), -1, np.int8)
-    swapped, reassigned, collision = (np.zeros(T, bool) for _ in range(3))
+    swapped, reassigned, duplicate = (np.zeros(T, bool) for _ in range(3))
+    collision = (n_det == 2) & (det_label[:, 0] == det_label[:, 1])
     last: list[np.ndarray | None] = [None, None]
+    dist = lambda a, b: float(np.linalg.norm((a - b) * sc))      # noqa: E731
 
     for t in range(T):
-        n = int(n_det[t])
-        if n == 2:
-            c = det_xyz[t, :2].mean(axis=1)                      # (2, 3) centroids
-            lab = det_label[t, :2]
-            if lab[0] != lab[1]:
-                order = (0, 1) if lab[0] == 0 else (1, 0)        # order[slot] = detection index
-                if last[0] is not None and last[1] is not None:
-                    keep = _dist(c[order[0]], last[0]) + _dist(c[order[1]], last[1])
-                    swap = _dist(c[order[1]], last[0]) + _dist(c[order[0]], last[1])
-                    if swap < keep:
-                        order = order[::-1]
-                        swapped[t] = True
+        idx = list(range(int(n_det[t])))
+        if len(idx) == 2 and np.linalg.norm((det_xyz[t, 0] - det_xyz[t, 1]) * sc, axis=-1).mean() \
+                < params.duplicate_dist:
+            duplicate[t] = True
+            idx = [0 if det_score[t, 0] >= det_score[t, 1] else 1]
+        if len(idx) == 2:
+            c = det_xyz[t, :2].mean(axis=1)
+            r = 0 if c[0, 0] > c[1, 0] else 1                      # larger stored x = right hand
+            swapped[t] = label_slot(int(det_label[t, r])) != RIGHT and det_label[t, 0] != det_label[t, 1]
+            for slot, i in ((RIGHT, r), (LEFT, 1 - r)):
+                raw[t, slot] = det_xyz[t, i]
+                det_index[t, slot] = i
+                last[slot] = c[i]
+        elif len(idx) == 1:
+            i = idx[0]
+            c0 = det_xyz[t, i].mean(axis=0)
+            by_label = label_slot(int(det_label[t, i]))
+            if last[LEFT] is not None and last[RIGHT] is not None:
+                slot = LEFT if dist(c0, last[LEFT]) <= dist(c0, last[RIGHT]) else RIGHT
+            elif last[LEFT] is not None or last[RIGHT] is not None:
+                k = LEFT if last[LEFT] is not None else RIGHT
+                slot = k if dist(c0, last[k]) < params.near_dist else 1 - k
             else:
-                collision[t] = True
-                if last[0] is not None and last[1] is not None:
-                    a = _dist(c[0], last[0]) + _dist(c[1], last[1])
-                    b = _dist(c[1], last[0]) + _dist(c[0], last[1])
-                    order = (1, 0) if b < a else (0, 1)
-                elif last[0] is not None or last[1] is not None:
-                    k = 0 if last[0] is not None else 1
-                    j = 1 if _dist(c[1], last[k]) < _dist(c[0], last[k]) else 0
-                    order = (j, 1 - j) if k == 0 else (1 - j, j)
-                else:
-                    order = (1, 0) if c[1, 0] > c[0, 0] else (0, 1)      # larger x -> slot 0 ('Left')
-            for s in (0, 1):
-                raw[t, s] = det_xyz[t, order[s]]
-                det_index[t, s] = order[s]
-                last[s] = c[order[s]]
-        elif n == 1:
-            src = int(det_label[t, 0])
-            c0 = det_xyz[t, 0].mean(axis=0)
-            if last[0] is not None and last[1] is not None:
-                target = 0 if _dist(c0, last[0]) <= _dist(c0, last[1]) else 1
-            else:
-                target = src                                     # no or one-sided history: trust the label
-            reassigned[t] = target != src
-            raw[t, target] = det_xyz[t, 0]
-            det_index[t, target] = 0
-            last[target] = c0
+                slot = by_label
+            reassigned[t] = slot != by_label
+            raw[t, slot] = det_xyz[t, i]
+            det_index[t, slot] = i
+            last[slot] = c0
     return {'raw': raw, 'detected': det_index >= 0, 'swapped': swapped, 'reassigned': reassigned,
-            'collision': collision, 'det_index': det_index}
+            'collision': collision, 'duplicate': duplicate, 'det_index': det_index}
 
 
 def assign_hands_old(det_xyz: np.ndarray, det_label: np.ndarray, n_det: np.ndarray) -> np.ndarray:
-    """The old repository's rule (option A), only to count the frames C11 changes. Returns (T, 2, 21, 3).
+    """The old repository's rule, only to count differences. Returns (T, 2, 21, 3) in the OLD slot order
+    (slot 0 = MediaPipe 'Left' = anatomical right hand); reverse the slot axis to compare with assign_hands.
 
     Detections are first written to the slot of their label, so a later detection overwrites an earlier one with
     the same label; then the continuity walk runs, in which a slot without a history counts as infinitely far.
@@ -201,14 +218,13 @@ def assign_hands_old(det_xyz: np.ndarray, det_label: np.ndarray, n_det: np.ndarr
         for i in range(int(n_det[t])):
             data[t, int(det_label[t, i])] = det_xyz[t, i]
     last: list[np.ndarray | None] = [None, None]
+    dist = lambda a, b: float(np.linalg.norm(a - b))              # noqa: E731
     for t in range(T):
         has0, has1 = bool(data[t, 0, 0].any()), bool(data[t, 1, 0].any())
         if has0 and has1:
             c0, c1 = data[t, 0].mean(axis=0), data[t, 1].mean(axis=0)
             if last[0] is not None and last[1] is not None:
-                keep = _dist(c0, last[0]) + _dist(c1, last[1])
-                swap = _dist(c1, last[0]) + _dist(c0, last[1])
-                if swap < keep:
+                if dist(c1, last[0]) + dist(c0, last[1]) < dist(c0, last[0]) + dist(c1, last[1]):
                     data[t, 0], data[t, 1] = data[t, 1].copy(), data[t, 0].copy()
                     c0, c1 = c1, c0
             last = [c0, c1]
@@ -218,8 +234,8 @@ def assign_hands_old(det_xyz: np.ndarray, det_label: np.ndarray, n_det: np.ndarr
             if last[0] is None and last[1] is None:
                 target = src
             else:
-                d0 = _dist(c, last[0]) if last[0] is not None else np.inf
-                d1 = _dist(c, last[1]) if last[1] is not None else np.inf
+                d0 = dist(c, last[0]) if last[0] is not None else np.inf
+                d1 = dist(c, last[1]) if last[1] is not None else np.inf
                 target = 0 if d0 <= d1 else 1
             if target != src:
                 data[t, target] = data[t, src].copy()
@@ -228,15 +244,33 @@ def assign_hands_old(det_xyz: np.ndarray, det_label: np.ndarray, n_det: np.ndarr
     return data
 
 
-def trial_summary(trial_id: str, det: dict, asg: dict, old: np.ndarray) -> dict:
-    """One summary row: detection rate per slot, counts of swapped / reassigned / collision frames and of frames
-    whose slots differ from the old rule."""
+def count_jumps(raw: np.ndarray, width: int, height: int, jump_dist: float) -> int:
+    """Frames in which a hand's centroid moves farther than jump_dist (image heights) from the previous frame
+    (hand present in both): a hand cannot move that far in 1/30 s, so this flags left/right errors and
+    detections of something else."""
+    sc = _scale(width, height)
+    det = raw[:, :, 0].any(-1)
+    c = raw.mean(axis=2) * sc
+    step = np.linalg.norm(np.diff(c, axis=0), axis=-1)
+    return int(((step > jump_dist) & det[1:] & det[:-1]).any(axis=1).sum())
+
+
+def trial_summary(trial_id: str, det: dict, asg: dict, params: AssignParams = AssignParams()) -> dict:
+    """One summary row: detection rate per hand, counts of flagged frames, frames that differ from the old rule
+    (after mapping its slots to anatomy), jump frames, and detections in the right 7 % of the original image
+    (where the experimenter stands in some videos)."""
     d = asg['detected']
     T = len(d)
+    old = assign_hands_old(det['det_xyz'], det['det_label'], det['n_det'])[:, ::-1]
+    valid = np.arange(2)[None, :] < det['n_det'][:, None]
+    raw_x = 1 - det['det_xyz'][:, :, :, 0].mean(axis=2)               # centroid x in the original image
     return {'trial_id': trial_id, 'n_frames': T, 'width': det['width'], 'height': det['height'],
             'fps_container': det['fps_container'],
-            'det_rate_left': d[:, 0].mean(), 'det_rate_right': d[:, 1].mean(),
+            'det_rate_left': d[:, LEFT].mean(), 'det_rate_right': d[:, RIGHT].mean(),
             'det_rate_both': (d[:, 0] & d[:, 1]).mean(), 'det_rate_none': (~d[:, 0] & ~d[:, 1]).mean(),
             'n_two_detections': int((det['n_det'] == 2).sum()), 'n_swapped': int(asg['swapped'].sum()),
             'n_reassigned': int(asg['reassigned'].sum()), 'n_collision': int(asg['collision'].sum()),
-            'n_differ_from_old_rule': int((asg['raw'] != old).reshape(T, -1).any(axis=1).sum())}
+            'n_duplicate': int(asg['duplicate'].sum()),
+            'n_differ_from_old_rule': int((asg['raw'] != old).reshape(T, -1).any(axis=1).sum()),
+            'n_jump': count_jumps(asg['raw'], det['width'], det['height'], params.jump_dist),
+            'n_edge_detections': int((valid & (raw_x > 0.93)).sum())}

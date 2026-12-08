@@ -1,5 +1,5 @@
 """S6: choose k_rel once per unit on all its trials, and draw offline labels and online posteriors of example
-units (method sections 4.2-4.4, decisions C03, C10).
+units (method sections 4.2-4.4, decisions CT7-1, CT6-2).
 
 For k: s, f_rel pruning and robust z + PCA 8 are fitted once on all trials of the unit (as in 4.3); K = 2..6,
 5 random trial folds (seed 0), held-out NLL per frame, Kneedle. The chosen k is used in every fold (S7).

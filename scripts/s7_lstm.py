@@ -1,4 +1,4 @@
-"""S7: Direct-LSTM, the causal sequence baseline (method sections 3.5, 4.6, decision C06).
+"""S7: Direct-LSTM, the causal sequence baseline (method sections 3.5, 4.6, decision CT10-1).
 
 Input q(t) = seq_raw / s (68; mirrored for units whose c hand is the left hand, S5); target y; network and training
 in bgclean/sequence.py. For test participant q (index qi in p1..p10) and seed r in {0, 1, 2}:

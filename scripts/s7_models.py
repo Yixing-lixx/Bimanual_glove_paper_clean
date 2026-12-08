@@ -1,5 +1,5 @@
 """S7: leave-one-trial-out evaluation of the six main models and Direct-GB (method sections 4.5-4.6, 5.1-5.2,
-decisions C02, C04, C05, C10).
+decisions CT9-1, CT9-2, CT9-3, CT6-2).
 
 Per unit, k = k_rel (S6). In each fold, on the training trials only: s, f_rel pruning, robust z + PCA 8 (z_rel),
 posture PCA 8 (z_post), a-wrist z-score -> 72-D state; rel ordered segmentation and equal-time T (both k_rel), their
@@ -8,7 +8,7 @@ online HMMs on z_rel, run in-sample on the training trials -> S_t; then
     Staged-T-Linear      ridge on [x, S_T, x (x) gamma_T]
     Staged-rel-Linear    ridge on [x, S_rel, x (x) gamma_rel]
     Direct-GMR           joint GMM on [PCA10(x), y]
-    Staged-T-GMR         the Direct-GMR mixture with phase-modulated weights from gamma_T (C05, kappa = 10)
+    Staged-T-GMR         the Direct-GMR mixture with phase-modulated weights from gamma_T (CT9-3, kappa = 10)
     Staged-rel-GMR       the same with gamma_rel
     Direct-GB            gradient boosting on x
 The held-out trial is predicted at the four tempos (S8 cache) and scored on frames with the assisted hand

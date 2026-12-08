@@ -15,7 +15,7 @@ BASES = [5, 9, 13, 17]
 CHAINS = [(0, 1, 2, 3, 4), (0, 5, 6, 7, 8), (0, 9, 10, 11, 12), (0, 13, 14, 15, 16), (0, 17, 18, 19, 20)]
 FOUR = [f * 3 + k for f in (1, 2, 3, 4) for k in (0, 1)]    # MCP and PIP of index..little in the (T, 15) angles
 CANDIDATES = ('opening', 'thumb_fingers', 'thumb_index', 'four_finger', 'total_bend')   # PCA1: per unit, later
-TARGET = 'thumb_fingers'                                     # y (decision C16)
+TARGET = 'thumb_fingers'                                     # y (decision CT11-1a)
 
 
 def unit(v: np.ndarray) -> np.ndarray:

@@ -1,4 +1,4 @@
-"""S10: statistics (method section 5.7; decisions C07, C17).
+"""S10: statistics (method section 5.7; decisions CT13-1, CT12-2a).
 
 Phase comparisons: per tempo, 4 comparisons (Staged-T and Staged-rel vs Direct, within Linear and within GMR).
 Per unit the paired difference (Staged - Direct) of R2 or RMSE; unit differences averaged within each participant;

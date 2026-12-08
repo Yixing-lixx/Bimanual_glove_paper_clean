@@ -1,9 +1,9 @@
-"""S2: trial selection and units (method section 1.1, decisions C01, C14, C15).
+"""S2: trial selection and units (method section 1.1, decisions CT4-1a, CT4-1b, CT4-2).
 
 Per group (participant x task):
   1. drop recordings shorter than half the group's median length (median over all recordings of the group);
   2. if more than MAX_TRIALS remain, keep the MAX_TRIALS with the highest share of frames in which both hands are
-     detected (S1 after C13), ties broken by the lower recording index.
+     detected (S1 after CT3-1), ties broken by the lower recording index.
 Each group gives two units, one per choice of the contralateral hand c: `<p>_<task>_cL` (c = anatomical left hand,
 slot 0) and `<p>_<task>_cR` (c = right hand, slot 1). Both units of a group use the same trials.
 """
@@ -14,7 +14,7 @@ import pandas as pd
 
 MAX_TRIALS = 15
 SHORT_FRACTION = 0.5
-HANDS = {'L': 0, 'R': 1}         # anatomical hand -> landmark slot (C12)
+HANDS = {'L': 0, 'R': 1}         # anatomical hand -> landmark slot (CT2-1b)
 
 
 def select_trials(summary: pd.DataFrame, max_trials: int = MAX_TRIALS,

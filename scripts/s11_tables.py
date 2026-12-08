@@ -55,7 +55,7 @@ def f3(x) -> str:
 
 def table1():
     d = pd.read_csv(RES / 'table1_dataset.csv')
-    # C19: the paper gives only the trials analysed per group, so the LaTeX table has no recorded-count column
+    # CT14-1: the paper gives only the trials analysed per group, so the LaTeX table has no recorded-count column
     # (n_recorded stays in the csv)
     t = pd.DataFrame({'Group': d.participant + '-' + d.task, 'Trials': d.n_trials,
                       'Duration (s)': [f'{a:.1f} ({b:.1f}--{c:.1f})' for a, b, c in
@@ -74,7 +74,7 @@ def table1():
 
 def table2():
     d = pd.read_csv(RES / 'table2_target_candidates.csv').set_index('candidate').reindex(list(CAND_TEX))
-    # C20: every candidate's median consistency is listed as it is; the reasons for y (mean consistency, units in
+    # CT11-1b: every candidate's median consistency is listed as it is; the reasons for y (mean consistency, units in
     # which y is more consistent than the candidate, GB R2, roughness) are columns of their own
     n = int(d.n_units.iloc[0])
     t = pd.DataFrame({'Candidate': [CAND_TEX[c] for c in d.index], '$C$ med.': d.consistency.map(f3),

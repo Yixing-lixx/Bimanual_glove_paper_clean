@@ -1,4 +1,4 @@
-"""S7: policies (method sections 4.5-4.6, decisions C02, C04, C05).
+"""S7: policies (method sections 4.5-4.6, decisions CT9-1, CT9-2, CT9-3).
 
 Learners
     Linear  ridge on z-scored inputs; alpha from {0.1, 1, 10, 100, 1e3, 1e4} by grouped 5-fold CV over the
@@ -6,16 +6,16 @@ Learners
     GMR     PCA 10 of x (centred, not whitened) fitted on the training frames; inputs and target z-scored
             (SD + 1e-6); full-covariance GMM on [PCA10(x), y], K = min(6, floor(N / (D + 2))), reg_covar 1e-3,
             300 EM iterations, k-means init, random_state 0; prediction = conditional expectation.
-            Staged-GMR (C05) reuses the fold's Direct-GMR mixture and only changes the component weights:
+            Staged-GMR (CT9-3) reuses the fold's Direct-GMR mixture and only changes the component weights:
                 w_{k|j} = (sum_n gamma_n(j) r_nk + kappa w_k) / (sum_n gamma_n(j) + kappa), kappa = 10 frames,
                 w_k(t) = sum_j gamma_t(j) w_{k|j},
             with r_nk the responsibilities of the training frames under the joint mixture (x and y) and gamma_n
             the in-sample online posteriors of the training frames.
     GB      HistGradientBoostingRegressor(150 iterations, learning rate 0.1, 15 leaves, L2 1.0, random_state 0);
-            Direct only (C04).
+            Direct only (CT9-2).
 Copied in function from the old repository (a7bbdc8: analysis/paper_models.py, analysis/regressor_grid.GMR,
 analysis/phase_regressors.ridge_alpha, Multifeature/regression._fit_joint_gmm / gmr_predict,
-requests/R02/r02_analysisB.regressor); Staged-GMR is new (C05).
+requests/R02/r02_analysisB.regressor); Staged-GMR is new (CT9-3).
 """
 
 from __future__ import annotations

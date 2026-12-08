@@ -1,4 +1,4 @@
-"""S7: the causal sequence baseline Direct-LSTM (method sections 3.5 and 4.6, decision C06).
+"""S7: the causal sequence baseline Direct-LSTM (method sections 3.5 and 4.6, decision CT10-1).
 
 Network: q(t) (68) -> Linear 68 -> 64 -> unidirectional LSTM (3 layers, hidden size 64, dropout 0.1 between layers,
 zero initial state) -> LayerNorm -> Linear 64 -> 1. No positional encoding and no clock; every output depends on the

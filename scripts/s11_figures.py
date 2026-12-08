@@ -1,7 +1,7 @@
 """S11: result figures A-F (tasks.md T14) as pdf and png, each with its data as csv, in results/figures/.
 
     A  target: (a, b) y of a typical unit, all trials over linearly normalised time and on the DBA template axis;
-       (c-f) the 6 candidate targets over the 38 units: consistency, Direct-GB R2, roughness, noise ceiling (C20)
+       (c-f) the 6 candidate targets over the 38 units: consistency, Direct-GB R2, roughness, noise ceiling (CT11-1b)
     B  segmentation example: rel and T labels of every trial of the typical unit, with y
     C  rel vs T over the 38 units: AMI(rel, T) per unit and online tracking rate (paired); no eta2 (CT12-2b)
     D  main result: original-tempo R2 of the 8 models (unit points and box)

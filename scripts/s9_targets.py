@@ -1,12 +1,12 @@
-"""S9 result two: target candidates per unit (method sections 3.6, 5.4; decision C16). Methods in bgclean/targets.py.
+"""S9 result two: target candidates per unit (method sections 3.6, 5.4; decision CT11-1a). Methods in bgclean/targets.py.
 
 Per unit, on all its trials (original tempo, assisted-hand-detected frames): PCA1 fitted, DBA alignment on the 6
 static f_rel features (s from all trials), consistency and roughness of the 6 candidates, noise ceiling (unfiltered
 candidates, G = 0.1852); then leave one trial out: Direct-GB on the fold's 72-D state (as S7) for each candidate,
 PCA1 refitted on the training trials. Check: the thumb-fingers row reproduces the S7 Direct-GB R2 (same state,
 learner and target).
-C16 / C20: the target stays y whatever the result; the paper keeps the target section and reports every statistic
-as it is (C20 replaces the C16 rule that y must have the highest median consistency).
+CT11-1a / CT11-1b: the target stays y whatever the result; the paper keeps the target section and reports every statistic
+as it is (CT11-1b replaces the CT11-1a rule that y must have the highest median consistency).
 
 Input:  <BG_OUT>/s2/units.csv, <BG_OUT>/s3/<trial>.npz (cand, ang_off, cand_raw, ang_raw, det),
         <BG_OUT>/s8/<unit>.npz (original-tempo feature parts), <BG_OUT>/s7/units.csv (identity check)
@@ -16,7 +16,7 @@ Output: <BG_OUT>/s9/targets/units.csv          unit x candidate: consistency, ro
                                                trial ids, template length, PCA1 axis
         results/table2_target_candidates.csv   median over the 38 units per candidate; for consistency and GB R2 also
                                                the mean, the units where the candidate is highest and the units where
-                                               y is higher than the candidate (C20)
+                                               y is higher than the candidate (CT11-1b)
         <BG_OUT>/s9/targets/params.json
 
 Run:  python scripts/s9_targets.py

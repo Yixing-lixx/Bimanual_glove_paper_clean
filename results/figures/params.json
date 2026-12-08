@@ -1,7 +1,7 @@
 {
-  "typical_unit": "p6_cs_cR",
+  "typical_unit": "p3_bp_cL",
   "rule": "Direct-Linear original-tempo R2 closest to the 38-unit median",
-  "example_trial": "p6_cs_08",
+  "example_trial": "p3_bp_01",
   "example_rule": "median per-trial Staged-T-Linear R2 of the typical unit",
   "palette": {
     "structures": {

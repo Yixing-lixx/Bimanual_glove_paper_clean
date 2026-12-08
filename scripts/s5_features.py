@@ -1,5 +1,5 @@
 """S5: cache the s-independent feature parts of every kept trial for both choices of c, and check the fold
-transforms once per unit on all its trials (method sections 3.2-3.5, decisions C03, C09, C10).
+transforms once per unit on all its trials (method sections 3.2-3.5, decisions CT7-1, CT6-1, CT6-2).
 
 Input:  <BG_OUT>/s3/<trial_id>.npz (causal keypoints P, width), <BG_OUT>/s2/trials.csv, units.csv
 Output: <BG_OUT>/s5/<trial_id>.npz   for c in {0 (left), 1 (right)}: c<c>_<key> for key in features.PART_KEYS

@@ -1,6 +1,6 @@
-"""S2: select the trials of each group and define the 38 units (method section 1.1, decisions C01, C14, C15).
+"""S2: select the trials of each group and define the 38 units (method section 1.1, decisions CT4-1a, CT4-1b, CT4-2).
 
-Input:  <BG_OUT>/s1/summary.csv (S1 after C13: frame counts and detection rates per recording)
+Input:  <BG_OUT>/s1/summary.csv (S1 after CT3-1: frame counts and detection rates per recording)
 Output: <BG_OUT>/s2/trials.csv          one row per recording: participant, task, index, n_frames, duration,
                                         detection rates, group median, kept, reason
         <BG_OUT>/s2/units.csv           one row per unit (<p>_<task>_cL / _cR): c / a hand and slot, trial list
@@ -41,9 +41,9 @@ def main():
     args.results.mkdir(parents=True, exist_ok=True)
     table.to_csv(args.results / 'table1_dataset.csv', index=False)
     json.dump({'input': str(s1), 'max_trials': args.max_trials, 'short_fraction': args.short_fraction,
-               'rule': 'C14: drop recordings shorter than short_fraction x group median (median over all '
+               'rule': 'CT4-1b: drop recordings shorter than short_fraction x group median (median over all '
                        'recordings); if more than max_trials remain keep those with the highest det_rate_both, '
-                       'ties to the lower index', 'units': 'C15: <p>_<task>_cL / _cR, slot 0 = left, 1 = right'},
+                       'ties to the lower index', 'units': 'CT4-2: <p>_<task>_cL / _cR, slot 0 = left, 1 = right'},
               open(out / 'params.json', 'w'), indent=2)
 
     k = trials[trials.kept]

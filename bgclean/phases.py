@@ -1,4 +1,4 @@
-"""S6: phases (method sections 4.2-4.4, decisions C03, C10).
+"""S6: phases (method sections 4.2-4.4, decisions CT7-1, CT6-2).
 
 Two phase definitions, both with k = k_rel and the same online estimator input z_rel:
     rel  ordered segmentation of [z_rel, phi] (left-to-right HMM with diagonal Gaussian emissions, fitted by

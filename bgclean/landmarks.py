@@ -1,6 +1,6 @@
-"""S1: hand landmark extraction and anatomical left/right assignment (method section 1.2, decision C12).
+"""S1: hand landmark extraction and anatomical left/right assignment (method section 1.2, decision CT2-1b).
 
-Anatomy (C12): in the original MP4 the participant faces the camera, so the image LEFT shows the participant's
+Anatomy (CT2-1b): in the original MP4 the participant faces the camera, so the image LEFT shows the participant's
 anatomical RIGHT hand. Left / right always mean anatomical left / right, from here to the online console.
 
 detect_video runs MediaPipe Hand Landmarker (tasks API, VIDEO mode, a new detector per video) on every frame,
@@ -11,9 +11,11 @@ coordinates the anatomical right hand has the LARGER x. MediaPipe's label of the
 reversed ('Left' = right hand); it is kept only as raw data.
 
 exclude_detections drops detections inside a participant's exclusion band at the right edge of the original
-image, where the experimenter stands (decision C13, EXCLUDE_X_MIN); it runs before the assignment.
-For participants in MASK_X_MIN (decision C18) detect_video blacks out that band of every original frame before
-MediaPipe sees it, so the experimenter's hand cannot take one of MediaPipe's two hand slots.
+image, where the experimenter stands (decision CT3-1, EXCLUDE_X_MIN), and, in single trials, detections in a
+frame range and image box checked by eye (decision CT3-3, EXCLUDE_BOXES); it runs before the assignment.
+For participants in MASK_X_MIN (decisions CT3-2a, CT3-2b) detect_video blacks out that band of every original frame before
+MediaPipe sees it, so the experimenter's hand cannot take one of MediaPipe's two hand slots; in single trials the
+mask starts at a later frame (decision CT3-3, MASK_FIRST_FRAME).
 assign_hands puts the detections into slot 0 = left hand, slot 1 = right hand (rule in its docstring).
 assign_hands_old re-implements the old repository's continuity rule, whose slot 0 was MediaPipe's 'Left'
 (= anatomical right hand); it is used only to count how many frames differ from the old result.
@@ -33,7 +35,7 @@ LABELS = ('Left', 'Right')          # MediaPipe label codes 0 / 1 (mirrored fram
 LEFT, RIGHT = 0, 1                  # anatomical slots
 MODEL_SHA256 = 'fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1'
 
-# C13: the experimenter's hand, resting at the right edge of the original image, is detected in some videos.
+# CT3-1: the experimenter's hand, resting at the right edge of the original image, is detected in some videos.
 # Per participant, detections whose centroid x in the ORIGINAL image (1 - mean stored x) exceeds this bound are
 # dropped before the assignment. Chosen on the S1 run of 2026-12-08 (steps.md, S1 record, T3): every detection
 # beyond 0.90 in these participants was the experimenter's hand on inspection, the participants' own hands
@@ -41,10 +43,33 @@ MODEL_SHA256 = 'fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1
 # p2 is not listed: its only detections beyond 0.90 (p2_bp_09, 2 frames) are the participant's own left hand.
 EXCLUDE_X_MIN = {'p1': 0.90, 'p3': 0.90, 'p5': 0.90, 'p8': 0.90, 'p9': 0.90, 'p10': 0.90}
 
-# C18: for these participants every ORIGINAL (unflipped) frame has the columns x >= bound * width set to black
-# before mirroring and detection. Only p5, where the experimenter's hand took a MediaPipe slot often enough to
-# hide the participant's hand (T3: right hand of p5 bp missed in 41 % of frames). The C13 band stays as a fallback.
-MASK_X_MIN = {'p5': 0.90}
+# CT3-2a / CT3-2b: for these participants every ORIGINAL (unflipped) frame has the columns x >= bound * width set to
+# black before mirroring and detection, so the experimenter's hand cannot take one of MediaPipe's two slots.
+# CT3-2a did p5 (T3.a: right hand of p5 bp missed in 41 % of frames); CT3-2b extends it to every participant with a
+# CT3-1 band, i.e. everyone with the experimenter in view (p2's edge detections are its own hand, no band).
+# The CT3-1 band stays as a fallback.
+MASK_X_MIN = {p: 0.90 for p in ('p1', 'p3', 'p5', 'p8', 'p9', 'p10')}
+
+# CT3-3: single-trial corrections of what was found wrong by eye after the CT3-2b mask (T3.b check, 2026-12-08).
+# EXCLUDE_BOXES, per trial (first frame, last frame, x_min, wrist_y_max): in frames first..last, detections whose
+# centroid x in the ORIGINAL image exceeds x_min and whose wrist y (fraction of the image height, from the top) is
+# below wrist_y_max are dropped before the assignment, like the CT3-1 band.
+# - p3_bp_06 frames 94-120: the experimenter's hand where the mask does not reach it (left-hand slot, centroid
+#   x 0.817-0.875, wrist y 0.18-0.20). Every detection with centroid x > 0.82, and every detection with centroid
+#   x > 0.78 and wrist y < 0.30, was inspected; this was the only experimenter's hand. No keypoint of the
+#   participant's own hands in this trial lies in the box (x > 0.78 and y < 0.37).
+EXCLUDE_BOXES = {'p3_bp_06': ((94, 120, 0.78, 0.30),)}
+
+# MASK_FIRST_FRAME, per trial: the CT3-2b mask starts at this frame instead of frame 0.
+# - p9_bp_04 from frame 40, the first frame with the experimenter's hand in the band in the unmasked detection (all
+#   88 band detections of p9 lie in frames 40-127 of this trial). Masked from frame 0, MediaPipe's VIDEO-mode
+#   tracking took another path and fitted the participant's left hand gripping the jar with keypoints stretched up
+#   the forearm in frames 0-61 (wrist y 0.24-0.30 instead of 0.45-0.55; palm length / palm width > 3 in 50 frames),
+#   replacing correct fits in frames 0-25. With the mask from frame 40, frames 0-39 equal the unmasked detection and
+#   the left hand is found in 113 of 128 frames, all correct on inspection (frames 0-59 gripping the jar, from 61 on
+#   open after the hand-over); no detection is excluded. No other trial gained more than 10 frames with
+#   palm length / palm width > 3 under the mask.
+MASK_FIRST_FRAME = {'p9_bp_04': 40}
 
 
 def mask_column(width: int, x_min: float) -> int:
@@ -97,11 +122,11 @@ def check_model(path: Path) -> str:
 
 
 def detect_video(video: Path, model: Path, params: DetectorParams = DetectorParams(),
-                 mask_x_min: float | None = None) -> dict:
+                 mask_x_min: float | None = None, mask_first_frame: int = 0) -> dict:
     """Run MediaPipe on every frame of one video and return the raw detections in MediaPipe's order.
 
-    mask_x_min (C18): if given, the columns x >= mask_x_min * width of each original frame are set to black
-    before the frame is mirrored and passed to MediaPipe.
+    mask_x_min (CT3-2a): if given, the columns x >= mask_x_min * width of each original frame are set to black
+    before the frame is mirrored and passed to MediaPipe, from frame mask_first_frame on (CT3-3, MASK_FIRST_FRAME).
 
     Returns a dict with
         det_xyz   (T, 2, 21, 3) float32  detection i of frame t (zeros where there is none)
@@ -110,6 +135,7 @@ def detect_video(video: Path, model: Path, params: DetectorParams = DetectorPara
         n_det     (T,) int8              number of detected hands
         width, height, fps_container
         mask_x_min                       the mask bound used (NaN = no mask)
+        mask_first_frame                 first masked frame
     """
     import mediapipe as mp
     from mediapipe.tasks.python import BaseOptions, vision
@@ -133,7 +159,7 @@ def detect_video(video: Path, model: Path, params: DetectorParams = DetectorPara
                 break
             if width is None:
                 height, width = bgr.shape[:2]
-            if mask_x_min is not None:
+            if mask_x_min is not None and t >= mask_first_frame:
                 bgr[:, mask_column(width, mask_x_min):] = 0
             rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
             if params.flip_horizontal:
@@ -161,7 +187,8 @@ def detect_video(video: Path, model: Path, params: DetectorParams = DetectorPara
         raise IOError(f'no decodable frames in {video}')
     return {'det_xyz': np.stack(xyz), 'det_label': np.stack(label), 'det_score': np.stack(score),
             'n_det': np.asarray(n_det, np.int8), 'width': int(width), 'height': int(height),
-            'fps_container': float(fps), 'mask_x_min': float('nan') if mask_x_min is None else float(mask_x_min)}
+            'fps_container': float(fps), 'mask_x_min': float('nan') if mask_x_min is None else float(mask_x_min),
+            'mask_first_frame': int(mask_first_frame)}
 
 
 def label_slot(label: int) -> int:
@@ -175,8 +202,9 @@ def _scale(width: int, height: int) -> np.ndarray:
 
 
 def exclude_detections(det_xyz: np.ndarray, det_label: np.ndarray, det_score: np.ndarray, n_det: np.ndarray,
-                       x_min: float | None) -> dict:
-    """Drop detections whose centroid x in the original image is above x_min (C13); None keeps everything.
+                       x_min: float | None, boxes: tuple = ()) -> dict:
+    """Drop detections whose centroid x in the original image is above x_min (CT3-1; None keeps everything) or
+    that fall in one of `boxes` (CT3-3: (first frame, last frame, x_min, wrist_y_max), see EXCLUDE_BOXES).
 
     Returns the kept detections compacted to the front, in MediaPipe's order (det_xyz, det_label, det_score,
     n_det, same shapes as the input), `excluded` (T, 2) bool over the ORIGINAL detection positions, and
@@ -186,6 +214,9 @@ def exclude_detections(det_xyz: np.ndarray, det_label: np.ndarray, det_score: np
     valid = np.arange(2)[None, :] < n_det[:, None]
     raw_x = 1 - det_xyz[:, :, :, 0].mean(axis=2)
     excluded = valid & (raw_x > x_min) if x_min is not None else np.zeros((T, 2), bool)
+    frame = np.arange(T)[:, None]
+    for f0, f1, bx, by in boxes:
+        excluded |= valid & (frame >= f0) & (frame <= f1) & (raw_x > bx) & (det_xyz[:, :, 0, 1] < by)
     xyz = np.zeros_like(det_xyz)
     lab = np.full_like(det_label, -1)
     score = np.full_like(det_score, np.nan)
@@ -204,7 +235,7 @@ def exclude_detections(det_xyz: np.ndarray, det_label: np.ndarray, det_score: np
 
 def assign_hands(det_xyz: np.ndarray, det_label: np.ndarray, det_score: np.ndarray, n_det: np.ndarray,
                  width: int, height: int, params: AssignParams = AssignParams()) -> dict:
-    """Put the detections into slot 0 = left hand and slot 1 = right hand (C12). Causal: uses frames <= t only.
+    """Put the detections into slot 0 = left hand and slot 1 = right hand (CT2-1b). Causal: uses frames <= t only.
 
     - Two detections whose mean landmark distance is below duplicate_dist are one hand detected twice: keep the
       one with the higher score and treat the frame as a one-hand frame (`duplicate`).
@@ -262,10 +293,10 @@ def assign_hands(det_xyz: np.ndarray, det_label: np.ndarray, det_score: np.ndarr
             'collision': collision, 'duplicate': duplicate, 'det_index': det_index}
 
 
-def assign_trial(det: dict, x_min: float | None, params: AssignParams = AssignParams()) -> dict:
-    """C13 exclusion followed by the C12 assignment for one trial's raw detections (keys as detect_video).
+def assign_trial(det: dict, x_min: float | None, params: AssignParams = AssignParams(), boxes: tuple = ()) -> dict:
+    """CT3-1 / CT3-3 exclusion followed by the CT2-1b assignment for one trial's raw detections (keys as detect_video).
     det_index refers to the original MediaPipe order; `excluded` (T, 2) marks the dropped detections."""
-    kept = exclude_detections(det['det_xyz'], det['det_label'], det['det_score'], det['n_det'], x_min)
+    kept = exclude_detections(det['det_xyz'], det['det_label'], det['det_score'], det['n_det'], x_min, boxes)
     asg = assign_hands(kept['det_xyz'], kept['det_label'], kept['det_score'], kept['n_det'], det['width'],
                        det['height'], params)
     di = asg['det_index']
@@ -326,7 +357,7 @@ def count_jumps(raw: np.ndarray, width: int, height: int, jump_dist: float) -> i
 
 
 def trial_summary(trial_id: str, det: dict, asg: dict, params: AssignParams = AssignParams()) -> dict:
-    """One summary row: detection rate per hand, counts of flagged frames, detections dropped by C13, frames that
+    """One summary row: detection rate per hand, counts of flagged frames, detections dropped by CT3-1, frames that
     differ from the old rule (applied to all raw detections, slots mapped to anatomy), jump frames, and raw
     detections in the right 7 % of the original image (where the experimenter stands in some videos)."""
     d = asg['detected']

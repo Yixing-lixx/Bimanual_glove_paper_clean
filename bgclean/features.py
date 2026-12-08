@@ -1,4 +1,4 @@
-"""S5: features, state and the LSTM sequence (method sections 3.2-3.5, decisions C03, C09, C10).
+"""S5: features, state and the LSTM sequence (method sections 3.2-3.5, decisions CT7-1, CT6-1, CT6-2).
 
 Per trial and per choice of the contralateral hand c (slot 0 = left, 1 = right), from the causal keypoints p(t):
     post   (30)  c hand posture: 15 joint angles, 5 finger flexion sums, wrist image position (pixels), 4 grip
@@ -13,7 +13,7 @@ Distances and velocities in f_rel and q are divided by the scale s (median c han
 trials), so a trial is stored as s-independent parts (`trial_parts`, cached by scripts/s5_features.py) and
 assembled for a given s (`assemble`). Fold transforms (`StateTransform`) are fitted on training trials only.
 Copied in function from the old repository (a7bbdc8: analysis/paper_data.py, analysis/paper_models.py,
-requests/R02/r02_features.py, r02_data.Prep, r02_analysisB.history), not imported; F1 dynamics and z1 are gone (C03).
+requests/R02/r02_features.py, r02_data.Prep, r02_analysisB.history), not imported; F1 dynamics and z1 are gone (CT7-1).
 """
 
 from __future__ import annotations

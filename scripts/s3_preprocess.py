@@ -3,7 +3,7 @@
 For every kept trial (S2) and both hands: pixel coordinates, detection indicator, causal keypoints p(t) (inputs),
 offline keypoints p_off(t) (target only), the target y and the other target candidates from p_off, and the same
 candidates from the unfiltered pixel coordinates (for the noise ceiling, T11). Slot 0 = anatomical left hand,
-slot 1 = right hand (C12); a unit picks which slot is c.
+slot 1 = right hand (CT2-1b); a unit picks which slot is c.
 
 Input:  <BG_OUT>/s1/<trial_id>.npz (raw, detected, width, height), <BG_OUT>/s2/trials.csv (kept trials)
 Output: <BG_OUT>/s3/<trial_id>.npz

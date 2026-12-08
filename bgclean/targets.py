@@ -1,4 +1,4 @@
-"""S9 result two: choice of the regression target (method sections 3.6 and 5.4, decision C16).
+"""S9 result two: choice of the regression target (method sections 3.6 and 5.4, decision CT11-1a).
 
 Six candidates of the assisted hand, oriented so that larger = more open: opening, thumb-fingers (= y),
 thumb-index, four-finger (- mean MCP/PIP bend of index..little), total bend (- sum of the 15 bends), and PCA1 of the

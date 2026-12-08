@@ -14,7 +14,7 @@ Input:  <BG_OUT>/s2/units.csv, <BG_OUT>/s5/<trial>.npz, <BG_OUT>/s6/k.csv, <BG_O
         <BG_OUT>/s7/pred/<unit>.npz
 Output: <BG_OUT>/s9/segmentation/units.csv         per unit: k, AMI, tracking rel / T
         <BG_OUT>/s9/segmentation/labels/<unit>.npz rel and T labels, y and mask of every trial (figure B)
-        results/table3_segmentation.csv            median over units and units with rel > T
+        p/tables/table3_segmentation.csv           median over units and units with rel > T
         <BG_OUT>/s9/segmentation/params.json
 
 Run:  python scripts/s9_segmentation.py
@@ -93,9 +93,8 @@ def main():
     for kk, n in df.k.value_counts().sort_index().items():
         tab.loc[f'units_k{kk}', 'median'] = int(n)
     tab.loc['n_units', 'median'] = len(df)
-    res = C.REPO / 'results'
-    res.mkdir(exist_ok=True)
-    tab.round(6).to_csv(res / 'table3_segmentation.csv', index_label='quantity')  # 6 places: no double rounding in the LaTeX table
+    C.TABLES.mkdir(parents=True, exist_ok=True)
+    tab.round(6).to_csv(C.TABLES / 'table3_segmentation.csv', index_label='quantity')  # 6 places: no double rounding in the LaTeX table
     json.dump({'k': 'k_rel from out/s6/k.csv', 'T': 'equal-time bins with k = k_rel',
                'tracking': 'S7 leave-one-trial-out gates, original tempo, all frames'},
               open(out / 'params.json', 'w'), indent=2)

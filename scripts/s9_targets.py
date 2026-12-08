@@ -14,7 +14,7 @@ Output: <BG_OUT>/s9/targets/units.csv          unit x candidate: consistency, ro
                                                variance, noise SD, target SD, R2_max (robust / plain), R2, R2 / R2_max
         <BG_OUT>/s9/targets/aligned/<unit>.npz z-scored candidates of every trial on the DBA template axis (figure A),
                                                trial ids, template length, PCA1 axis
-        results/table2_target_candidates.csv   median over the 38 units per candidate; for consistency and GB R2 also
+        p/tables/table2_target_candidates.csv  median over the 38 units per candidate; for consistency and GB R2 also
                                                the mean, the units where the candidate is highest and the units where
                                                y is higher than the candidate (CT11-1b)
         <BG_OUT>/s9/targets/params.json
@@ -165,9 +165,8 @@ def main():
     tf = df[df.candidate == 'thumb_fingers'].set_index('unit').R2
     diff = float((tf - gb.reindex(tf.index)).abs().max())
     med = table(df, diff)
-    res = C.REPO / 'results'
-    res.mkdir(exist_ok=True)
-    med.round(6).to_csv(res / 'table2_target_candidates.csv')  # 6 places: the LaTeX table rounds to 3 (no double rounding)
+    C.TABLES.mkdir(parents=True, exist_ok=True)
+    med.round(6).to_csv(C.TABLES / 'table2_target_candidates.csv')  # 6 places: the LaTeX table rounds to 3 (no double rounding)
     json.dump({'candidates': list(TG.CANDS), 'align_features': list(TG.ALIGN), 'band': TG.BAND,
                'dba_iterations': TG.DBA_ITER, 'dba_tolerance': TG.DBA_TOL, 'noise_gain_G': G,
                'gb': 'as S7 Direct-GB', 'identity_thumb_fingers_vs_s7_direct_gb_maxdiff': diff},

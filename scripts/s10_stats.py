@@ -104,7 +104,7 @@ def seg_tests(seg: pd.DataFrame) -> pd.DataFrame:
 def main():
     argparse.ArgumentParser(description=__doc__.split('\n')[0]).parse_args()
     df = pd.read_csv(C.out_root() / 's7' / 'units.csv')
-    res = C.REPO / 'results'
+    res = C.RESULTS
     res.mkdir(exist_ok=True)
     ph = phase_tests(df)
     ph.round(6).to_csv(res / 'table5_stats.csv', index=False)

@@ -9,6 +9,9 @@ import os
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+RESULTS = REPO / 'results'                          # committed analysis results (statistics, S10)
+TABLES = REPO / 'p' / 'tables'                      # committed paper tables, csv + tex (CT14-2)
+FIGURES = REPO / 'p' / 'figures'                    # committed paper figures (CT14-2)
 
 FPS = 30.0                                          # nominal frame rate; every time quantity uses it
 PARTICIPANTS = [f'p{i}' for i in range(1, 11)]

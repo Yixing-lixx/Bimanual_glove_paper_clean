@@ -43,3 +43,4 @@
 - `out/s1/summary.csv`：每个试次的检出率与各类帧数（含 `n_excluded` 被 CT3-1 / CT3-3 排除的检测数、`mask_x_min`、`mask_first_frame`、`n_jump` 跳变帧、`n_edge_detections` 原始画面最右 7% 内的原始检测数）；`out/s1/run.log`：第一次完整运行的日志；`c13_*.jpg`：T3 的截图页；`summary_subset.csv`、`params_subset.json`：只跑部分视频时（如 T3.a 的 `--participants p5`）的汇总。
 - `out/_t3a/`：T3.b 重跑前 `out/` 的备份（只供对照 T3.a 与 T3.b，流程不读它）；`out/_t3b_run2/`：T3.b 第二遍（p9_bp_04 用排除框）的关键结果；`out/t3b_compare3.txt`、`out/t3b_units.csv`、`out/t3b_*.jpg`：T3.b 的对照输出和截图。
 - `out/_t14/`：T3.a 重跑前 `out/` 的备份（只供对照 T14 与 T3.a，流程不读它）；`out/t15_p5_units.csv`：p5 4 个单位逐模型逐节奏的前后 R²；`out/t15_new_frames.jpg`：p5_bp_cL 找回帧的抽样图。
+- 入库的图表（T14.a，CT14-2）：图在 `p/figures/`，表在 `p/tables/`（表 1–3 的 csv 由 S2、S9 写，其余由 `p/tables.py` 写）；统计结果 `results/table5_stats.csv`、`results/seg_stats.csv` 由 S10 写。

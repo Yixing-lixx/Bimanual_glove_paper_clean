@@ -45,8 +45,8 @@ Claude Code 每次启动都会读这个文件。开始任何工作前，还要�
 | `scripts/` | 每一步的运行入口，顶部 docstring 写 `Run:` 命令 |
 | `data/` | 原始视频的位置说明与提取出的关键点（不入库） |
 | `out/` | 运行结果（不入库） |
-| `results/` | 入库的分析结果（统计 `table5_stats.csv`、`seg_stats.csv` 等）；T14.a 之后图和表移到 `p/` |
-| `p/` | 作图与制表，只管可视化（CT14-2）：清单和样式在 `p/README.md`，T14.a 后代码与输出也在这里；不含统计方法 |
+| `results/` | 入库的统计结果：`table5_stats.csv`、`seg_stats.csv`（S10）；图和表在 `p/` |
+| `p/` | 作图与制表，只管可视化（CT14-2）：`style.py`、`figures.py`、`tables.py`，输出 `p/figures/`、`p/tables/`（入库）；清单和样式在 `p/README.md`；不含统计方法 |
 | `tests/` | 单元测试（`python tests/test_<名字>.py`） |
 | `glove_console/` | 在线控制台（CO1-1，O1 起从旧仓库搬入，策略核心用 bgclean）；会话数据 `glove_sessions/` 不入库 |
 

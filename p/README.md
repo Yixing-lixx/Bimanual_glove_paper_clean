@@ -1,19 +1,25 @@
 # p/：作图与制表（只管可视化）
 
-**更新于 2026-12-08（CT14-2）。** 本文件夹只放论文的图和表怎么画、怎么排版：每张图 / 表画什么、读哪个数据文件、用什么编码和样式、输出到哪里。**不涉及任何统计或分析方法**：数值（R²、中位数、p 值等）由分析脚本算好写进数据文件，这里只读取、排版和绘制，不重新计算。方法与统计见 `docs/方法详述(可复现).md`。
+**更新于 2026-12-08（CT14-2；T14.a 已搬迁）。** 本文件夹只放论文的图和表怎么画、怎么排版：每张图 / 表画什么、读哪个数据文件、用什么编码和样式、输出到哪里。**不涉及任何统计或分析方法**：数值（R²、中位数、p 值等）由分析脚本算好写进数据文件，这里只读取、排版和绘制，不重新计算。方法与统计见 `docs/方法详述(可复现).md`。
 
-计划的结构（T14.a 完成后）：
+结构（T14.a，2026-12-08）：
 
 | 路径 | 内容 |
 |---|---|
 | `p/README.md` | 本文件：图表清单、数据来源、样式规范 |
-| `p/style.py` | 全局样式：调色板、字体、尺寸、导出参数 |
-| `p/figures.py` | 画图 A–F（离线）和 O1–O3（在线，之后加） |
-| `p/tables.py` | 表 1–5、附表 S1 的 csv 排版和 LaTeX |
+| `p/style.py` | 全局样式：调色板、字体、尺寸、导出参数、模型和节奏的顺序与标签 |
+| `p/figures.py` | 画图 A–F（离线）；O1–O3（在线）之后加 |
+| `p/tables.py` | 表 1–5、附表 S1 的 LaTeX；表 4、附表 S1 的 csv |
 | `p/figures/` | 图：`<名字>.pdf`、`.png`、`_data.csv`（画图实际用到的数据）、`params.json`（典型单位等选择规则的结果） |
 | `p/tables/` | 表：`<名字>.csv`（显示用的数值）和 `.tex` |
 
-运行：`python p/figures.py`、`python p/tables.py`（读 `out/` 和 `results/` 里的分析结果，只写 `p/figures/`、`p/tables/`）。
+运行：`python p/figures.py`、`python p/tables.py`（读 `out/`、`results/` 和 `p/tables/` 里的数值，只写 `p/figures/`、`p/tables/`）。
+
+- 表 1–3 的 csv 由分析脚本写进 `p/tables/`：表 1 由 `scripts/s2_trials.py` 写，表 2 由 `scripts/s9_targets.py` 写，表 3 由 `scripts/s9_segmentation.py` 写。`p/tables.py` 只把它们排成 LaTeX。
+- 表 4、附表 S1 是 `p/tables.py` 从 S7 的逐单位结果汇总的中位数和计数。
+- 统计检验的结果留在 `results/`（`table5_stats.csv`、`seg_stats.csv`，由 `scripts/s10_stats.py` 写）；`p/tables.py` 只读，排版成 `p/tables/table5_stats.tex`。
+- 图 F 的示例试次按「典型单位里 Staged-T-Linear 逐试次 R² 的中位试次」挑选。逐试次 R² 由 `p/figures.py` 从 S7 存的预测算出（`bgclean.evaluation.r2_rmse`），只用来挑这个试次，不作为结果报告。
+- 路径常量在 `bgclean/config.py`：`RESULTS`、`TABLES`、`FIGURES`。
 
 ## 1 全局样式
 

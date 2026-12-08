@@ -17,19 +17,13 @@
 
 ## 待执行
 
-总目标：离线评估做完，产出 `results/` 里的表 1–5、图 A–F（清单在本节末尾）。中间数据放 `out/`（不入库）；最终表、图和它们的数据 csv 放 `results/`（入库，用户决定，2026-12-08）。
+**离线任务已全部完成（2026-12-08）；现在待执行的是下面的 O 系列。** 原总目标：离线评估做完，产出表 1–5、图 A–F（T14.a 起在 `p/tables/`、`p/figures/`）。中间数据放 `out/`（不入库）；最终表、图和它们的数据 csv 放 `results/`（入库，用户决定，2026-12-08）。
 
 通用要求（每个任务都适用）：
 - 方法以方法详述和 decisions.md 为准；旧代码只作参照（标出的旧文件在旧仓库 `a7bbdc8`），照抄时改成新命名（CT6-2）和解剖学左右（CT2-1b、CT4-2）。
 - 每做完一个任务：steps.md 对应步骤改状态并写「Sx 记录」（参数、出处文件、检查结果、与旧版对照）；方法详述对应章节按新决策改写；本页条目移到「已完成」；一次提交。
 - 能逐试次算、与折无关的量算一次缓存起来；按单位、按折的量在运行时算。每只手（L、R）都存，单位只是选哪只当 c。
 - 与旧版对照时记住：CT4-1a/CT4-1b、CT2-1b、CT3-1、CT9-3 都会让数字和旧版不同，对照只看量级和趋势。
-
-### T14.a 作图、制表搬进 p/（CT14-2·REPO；T14 的追加，在 T7.a 之后做，不改任何数值）
-- `scripts/s11_figures.py` → `p/figures.py`，`scripts/s11_tables.py` → `p/tables.py`，样式常量（颜色、字体、尺寸、`style()`）抽到 `p/style.py`；功能不变，图和表逐字节或逐像素与搬迁前一致（png 可能因元数据不同，核对数据 csv 和 pdf 文字即可）。
-- 输出位置：`results/figures/` → `p/figures/`；`results/table{1..4}_*`、`tableS1_*` 的 csv / tex → `p/tables/`；`results/table5_stats.tex` 的排版也移到 `p/tables/`。统计脚本 `scripts/s10_stats.py` 的输出（`results/table5_stats.csv`、`results/seg_stats.csv`）留在 `results/`，`p/tables.py` 只读它们。
-- `p/` 里不能有统计或分析计算：现在 `s11_tables.py` 里若有求中位数、计数这类汇总，可以保留（这是显示用的汇总），但检验、拟合、模型相关的计算不能放进来；发现的话移回分析脚本。
-- 更新 `p/README.md` 的「计划的结构」为实际结构；CLAUDE.md 第 3 节、`data/README.md`、tex 里引用图表路径的地方一并改。方法详述不用改（由 chat 统一更新，见 context.md）。
 
 ## 在线评估（O 系列，2026-12-08 写入；在 T3.b、T13.a、T7.a、T14.a 之后做）
 
@@ -108,6 +102,13 @@
   - 图 F 示例预测：一个留出试次的 y 与各模型 ŷ，加阶段后验；原始节奏与暂停各一。
 - 论文：按新结果更新 `docs/paper/methods_experiments.tex` 的数字和表；删去 Mirroring 段落和「三个参考基线」；按 CT6-2 改名；数据段的写法按 context.md 里用户最后定的措辞。
 - **结果**：表 1–5、附表 S1（csv + LaTeX）和图 A–F（pdf + png + 数据 csv）在 `results/`；论文 tex 按新结果和 CT6-2、CT2-1b、CT3-1、CT4-1b、CT4-2、CT11-1a 更新，CT4-1b 的数据段写法暂用 chat 建议并标 TODO，待用户定；图 A 按 CT11-1a 只画 y。见 steps.md「S11 记录」。
+
+#### T14.a 作图、制表搬进 p/（CT14-2·REPO；T14 的追加）（2026-12-08 完成）
+- `scripts/s11_figures.py` → `p/figures.py`，`scripts/s11_tables.py` → `p/tables.py`，样式常量（颜色、字体、尺寸、`style()`）抽到 `p/style.py`；功能不变，图和表逐字节或逐像素与搬迁前一致（png 可能因元数据不同，核对数据 csv 和 pdf 文字即可）。
+- 输出位置：`results/figures/` → `p/figures/`；`results/table{1..4}_*`、`tableS1_*` 的 csv / tex → `p/tables/`；`results/table5_stats.tex` 的排版也移到 `p/tables/`。统计脚本 `scripts/s10_stats.py` 的输出（`results/table5_stats.csv`、`results/seg_stats.csv`）留在 `results/`，`p/tables.py` 只读它们。
+- `p/` 里不能有统计或分析计算：现在 `s11_tables.py` 里若有求中位数、计数这类汇总，可以保留（这是显示用的汇总），但检验、拟合、模型相关的计算不能放进来；发现的话移回分析脚本。
+- 更新 `p/README.md` 的「计划的结构」为实际结构；CLAUDE.md 第 3 节、`data/README.md`、tex 里引用图表路径的地方一并改。方法详述不用改（由 chat 统一更新，见 context.md）。
+- **结果**：`p/style.py`、`p/figures.py`、`p/tables.py`，输出在 `p/figures/`、`p/tables/`；`results/` 只留 `table5_stats.csv`、`seg_stats.csv`。表 1–3 的 csv 仍由 S2、S9 生成，只改输出目录（记录的选择）。搬迁前后 csv、png、params.json 逐字节相同，tex 只改文件头，pdf 只差生成时间。`p/README.md`、CLAUDE.md 第 3 节、`data/README.md`、tex 注释里的路径已改。见 steps.md「S11 记录」末条。
 
 ### T10 Direct-LSTM（CT10-1·MODEL）（2026-12-08 完成）
 - 方法：论文 tex 的 Direct-LSTM 段；协议同方法详述 4.6 的 Transformer（预训练 8 人、验证 1 人、早停、n* ∈ {0, 25, 50, 100, 200}、3 个种子平均）。参照：旧 `analysis/paper_transformer.py`。

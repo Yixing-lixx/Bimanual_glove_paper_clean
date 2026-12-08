@@ -41,7 +41,7 @@
 
 | 项 | 当前约定 | 状态 |
 |---|---|---|
-| 试次数 | C14：先排除短试次，多于 15 个时按两手检出率保留 15 个；T4 后更新总数和每组范围（预计 279，11–15）。chat 建议写法：“Up to 15 trials per participant–task group were analysed (11–15); where more had been recorded, the 15 with the highest two-hand detection rates were retained.” 用户倾向只写「每人 15 次」。T14 暂用 chat 建议写法和 279，tex 里标 `% TODO(user, C14)` | **待用户定** |
+| 试次数 | C14 的规则不变；论文只写 “Up to 15 trials per participant--task group were analysed (11--15)”（C19） | 已定（C19），tex 已改 |
 | 目标 | 只有 y；旧的 openness / 开合二分类只作为候选或不出现 | 已定 |
 | 特征命名 | 只用 𝐟_rel、𝐳_rel、𝐳_post、𝐱_wr、rel（C10）；不出现 F1–F4、F2、z²、h、ω、f2 和 H / HW / T 旧命名 | 已定（C03、C10），tex 已改（T14） |
 | 状态 72 维 | 𝐳_post（c 手姿态 30 → PCA 8）+ 𝐱_wr（a 腕位置 2）+ 𝐳_rel（8），× 4 | 已定（C09、C10），tex 已改（T14） |
@@ -51,4 +51,4 @@
 | 目标选择一节 | 候选比较若仍选出 y 就保留，否则整节删去、只说明采用 y。T11：中位一致性 PCA1 0.751 > y 0.746，按规则整节删去；更新后的数字留作 tex 注释 | 已执行（T14）；判定边缘，待用户复核（context.md 未决问题） |
 | 分段比较 | 只报 rel 与 T 的 AMI、η²、在线追踪率；其检验只放仓库 | 已定（C17） |
 | 噪声上限的 G | 解析值 0.1852（steps.md「S3、S4 记录」）；目标候选一节删去后只出现在 tex 注释里 | 已执行（T14） |
-| 实验人员的手 | C13 排除了画面右边缘 x > 0.90 的检测；若用户决定涂黑后重跑检测，tex 数据段加一句说明 | 待用户定 |
+| 实验人员的手 | C13 排除画面右边缘 x > 0.90 的检测；C18 对 p5 涂黑后重跑检测，T15 在 tex 手部跟踪段加一句说明 | 已定（C18），待 T15 |

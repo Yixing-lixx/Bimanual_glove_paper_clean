@@ -30,11 +30,6 @@
 - 产出：并入 `out/s7/units.csv` 与 `pred/`；`out/s7/lstm_runs.csv`（每次运行的验证损失、n*）。
 - 核对：参数量 104 449；预训练和验证集不含测试参与者。
 
-### T13 统计（C07·STAT、C17·EVAL）
-- 阶段对比：每种节奏 4 个对比（Linear、GMR 各自的 Staged-T、Staged-rel 对 Direct），单位差值在参与者内平均 → 10 人双侧 Wilcoxon → Holm（每种节奏一族）；报告差值中位数、改善的参与者数和单位数、rank-biserial。Direct-GB、Direct-LSTM 只描述。
-- 分段比较：rel 与 T 的 η²、在线追踪率，同样做法，单独一族；只放在仓库里，不加进论文（C17）。
-- 产出：`results/table5_stats.csv`、`results/seg_stats.csv`。
-
 ### T14 图表与论文更新
 - 表：`results/` 下表 1–5（csv，另出一份 LaTeX 表格）。表 4 = 8 个模型 × 4 种节奏的 R²、RMSE 中位数，加上原始节奏下相对同学习器 Direct 的胜出单位数。附表：每折设定汇总。
 - 图（`results/figures/`，pdf + png，绘图前读 dataviz 规范）：
@@ -47,6 +42,12 @@
 - 论文：按新结果更新 `docs/paper/methods_experiments.tex` 的数字和表；删去 Mirroring 段落和「三个参考基线」；按 C10 改名；数据段的写法按 context.md 里用户最后定的措辞。
 
 ## 已完成
+
+### T13 统计（C07·STAT、C17·EVAL）（2026-12-08 完成）
+- 阶段对比：每种节奏 4 个对比（Linear、GMR 各自的 Staged-T、Staged-rel 对 Direct），单位差值在参与者内平均 → 10 人双侧 Wilcoxon → Holm（每种节奏一族）；报告差值中位数、改善的参与者数和单位数、rank-biserial。Direct-GB、Direct-LSTM 只描述。
+- 分段比较：rel 与 T 的 η²、在线追踪率，同样做法，单独一族；只放在仓库里，不加进论文（C17）。
+- 产出：`results/table5_stats.csv`、`results/seg_stats.csv`。
+- **结果**：R² 的 16 个阶段对比单位差中位数全为正，Holm 后只有局部节奏 Staged-T-GMR 显著（p_Holm 0.039）；RMSE 6 个显著；分段：η² T 更高（p 0.004），在线追踪率 rel 更高（10/10 人，p 0.002）。R² 与 RMSE 各自成族（记入 C07 执行细节）。出处 `results/table5_stats.csv`、`results/seg_stats.csv`，见 steps.md「S10 记录」。
 
 ### T12 分段比较 rel 与 T（C08·EVAL、C17·EVAL）（2026-12-08 完成）
 - 方法：方法详述 5.3 中与 rel、T 有关的部分。参照：旧 `analysis/paper_segmentation.py`。

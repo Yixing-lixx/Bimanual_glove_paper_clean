@@ -7,8 +7,8 @@ family = metric x tempo (4 tests). Reported: median unit difference, median part
 and units improved (R2 up / RMSE down), rank-biserial correlation of the participant means
 (r = (W+ - W-) / (W+ + W-), signed so that positive = Staged better). Direct-GB and Direct-LSTM are only described
 (medians), not tested.
-Segmentation (C17): rel vs T for eta2 and online tracking, the same procedure, one separate family of 2 tests;
-kept in the repository only.
+Segmentation (CT12-2a, CT12-2b): rel vs T for the online tracking rate only (eta2 dropped in T12.a), the same
+procedure, a separate family of 1 test (Holm p = p); kept in the repository only.
 
 Input:  <BG_OUT>/s7/units.csv, <BG_OUT>/s9/segmentation/units.csv
 Output: results/table5_stats.csv   phase comparisons (metric x tempo x comparison)
@@ -84,7 +84,7 @@ def phase_tests(df: pd.DataFrame) -> pd.DataFrame:
 
 def seg_tests(seg: pd.DataFrame) -> pd.DataFrame:
     rows = []
-    for name, a, b in (('eta2', 'eta2_rel', 'eta2_T'), ('tracking', 'track_rel', 'track_T')):
+    for name, a, b in (('tracking', 'track_rel', 'track_T'),):
         d = (seg[a] - seg[b]).reset_index(drop=True)
         rows.append({'quantity': name, 'comparison': 'rel vs T', 'median_rel': float(seg[a].median()),
                      'median_T': float(seg[b].median()),

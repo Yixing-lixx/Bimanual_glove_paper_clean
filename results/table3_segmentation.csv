@@ -1,10 +1,7 @@
 quantity,median,q25,q75
 AMI_rel_T,0.668685,0.615675,0.718532
-eta2_rel,0.538664,0.391801,0.671082
-eta2_T,0.63156,0.492053,0.736872
 track_rel,0.92542,0.893896,0.939672
 track_T,0.774069,0.709431,0.814871
-units_eta2_rel_gt_T,5.0,,
 units_track_rel_gt_T,37.0,,
 units_k3,17.0,,
 units_k4,18.0,,

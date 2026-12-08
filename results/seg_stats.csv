@@ -1,3 +1,2 @@
 quantity,comparison,median_rel,median_T,n_participants,n_units,median_unit_diff,median_participant_diff,participants_improved,units_improved,W,p,rank_biserial,p_holm
-eta2,rel vs T,0.538664,0.63156,10,38,-0.10784,-0.116122,1,5,1.0,0.003906,-0.963636,0.003906
-tracking,rel vs T,0.92542,0.774069,10,38,0.163583,0.150481,10,37,0.0,0.001953,1.0,0.003906
+tracking,rel vs T,0.92542,0.774069,10,38,0.163583,0.150481,10,37,0.0,0.001953,1.0,0.001953

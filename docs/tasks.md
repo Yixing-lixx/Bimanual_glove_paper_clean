@@ -28,11 +28,6 @@
 ### T0.a 代码、tex 和结果文件里的旧 C 编号换成新编号（不改功能、不重跑）
 - 2026-12-08 起决策按任务编号（如 C13 → CT3-1、C12 → CT2-1b），对照表在 decisions.md「旧编号对照」。把 `bgclean/`、`scripts/`、`tests/`、`docs/paper/methods_experiments.tex`（注释）、`results/` 里生成文件的说明文字（如 `params.json`、LaTeX 文件头）中的 C00–C27 换成新编号；生成文件的说明改脚本后随下一次生成更新即可。只改注释和说明，不改任何计算。在手头任务（T12.a、T3.b）的提交里一起做或单独一个提交都可以。
 
-### T12.a 分段比较去掉 η²（CT12-2b·EVAL；T12 的修改，先于 T3.b 做，不重跑模型）
-- `scripts/s9_segmentation.py`：不再计算、输出 η²（`eta2_rel`、`eta2_T`、`units_eta2_rel_gt_T`），只保留 AMI(rel, T) 和在线追踪率；`scripts/s10_stats.py` 的分段检验只剩在线追踪率一项（单独一族，只放仓库）；`scripts/s11_tables.py` 表 3 去掉 η² 一行；`scripts/s11_figures.py` 图 C 改为两栏：左栏 38 个单位的 AMI(rel, T) 分布（点 + 中位数），右栏在线追踪率 rel 与 T 的配对点（保持现样）。
-- tex 和方法详述 5.3 里凡提到 η² 的地方一并删去（tex 的 Methods / Experiments 现在没有 η²，确认即可）。
-- 改完重新生成 S9 分段比较、S10、S11 的输出；T3.b 之后会再生成一次。steps.md「S9 记录 · 分段比较」补一句 CT12-2b；本页 T12.a 移到「已完成」。
-
 ### T3.b 其余有实验人员干扰的参与者也涂黑后重跑（CT3-2b·KP；T3 的追加，接 T3.a）
 - 范围：p1、p3、p8、p9、p10 的全部视频（17 + 30 + 29 + 30 + 31 = 137 个），即 CT3-1 设了排除区域的其余 5 人（CT3-1 排除 p1 17、p3 18、p8 45、p9 88、p10 80 个检测）。p2、p4、p6、p7 不涂黑：p2 画面右缘的 10 个检测是参与者自己的手，其余三人没有右缘检测。p5 已在 T3.a 做过，不重跑。
 - 做法同 T3.a：`MASK_X_MIN` 加这 5 人（0.90），只对这些视频重跑 S1，再 `--reassign`；S2–S11 的脚本和参数不改（统计仍用 T13 的脚本，CT13-2 的改动在 T13.a 做），从 S2 重算到 S11，Direct-LSTM 30 次运行全部重跑。
@@ -157,6 +152,12 @@
 - 每个单位用全部试次拟合 rel 分段（k_rel）和同 k 的 T；AMI(rel, T)（逐试次，单位内平均）；η²（每个试次计分帧，rel 与同段数 T）；在线追踪率（从 `out/s7/pred/` 读 Staged-rel 与 Staged-T 门控的 argmax γ，与该试次离线标签比较，全部帧，原始节奏）。
 - 产出：`results/table3_segmentation.csv`、图 B、图 C 的数据。
 - **结果**：AMI(rel, T) 0.654；η² rel 0.539、同段数 T 0.628（rel 更高 5/38）；在线追踪率 Staged-rel 0.924、Staged-T 0.765（rel 更高 37/38）；与旧版 0.669 / 0.542 / 0.631 / 0.891 / 0.729 一致（`results/table3_segmentation.csv`）。
+
+#### T12.a 分段比较去掉 η²（CT12-2b·EVAL；T12 的修改）（2026-12-08 完成）
+- `scripts/s9_segmentation.py`：不再计算、输出 η²（`eta2_rel`、`eta2_T`、`units_eta2_rel_gt_T`），只保留 AMI(rel, T) 和在线追踪率；`scripts/s10_stats.py` 的分段检验只剩在线追踪率一项（单独一族，只放仓库）；`scripts/s11_tables.py` 表 3 去掉 η² 一行；`scripts/s11_figures.py` 图 C 改为两栏：左栏 38 个单位的 AMI(rel, T) 分布（点 + 中位数），右栏在线追踪率 rel 与 T 的配对点（保持现样）。
+- tex 和方法详述 5.3 里凡提到 η² 的地方一并删去（tex 的 Methods / Experiments 现在没有 η²，确认即可）。
+- 改完重新生成 S9 分段比较、S10、S11 的输出；T3.b 之后会再生成一次。steps.md「S9 记录 · 分段比较」补一句 CT12-2b；本页 T12.a 移到「已完成」。
+- **结果**：η² 从 S9 分段比较、分段检验、表 3、图 C 去掉；图 C 左栏改为 AMI(rel, T) 的分布。用 T3.a 的数据重新生成，AMI 0.669、追踪率 rel 0.925 / T 0.774（37 / 38）不变，追踪率检验 p = Holm p = 0.002。tex 本来就没有 η²；方法详述 5.3、5.7 删去 η²。T3.b 的结果用改后的脚本生成。见 steps.md「S9 记录 · 分段比较」末条。
 
 ### T11 目标候选（CT11-1a·TGT）（2026-12-08 完成）
 - 方法：方法详述 5.4。参照：旧 `analysis/target_candidates.py`、`analysis/target_ceiling.py`。

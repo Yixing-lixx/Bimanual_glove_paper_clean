@@ -3,7 +3,7 @@
     A  target: (a, b) y of a typical unit, all trials over linearly normalised time and on the DBA template axis;
        (c-f) the 6 candidate targets over the 38 units: consistency, Direct-GB R2, roughness, noise ceiling (C20)
     B  segmentation example: rel and T labels of every trial of the typical unit, with y
-    C  rel vs T over the 38 units: eta2 of y and online tracking rate (paired)
+    C  rel vs T over the 38 units: AMI(rel, T) per unit and online tracking rate (paired); no eta2 (CT12-2b)
     D  main result: original-tempo R2 of the 8 models (unit points and box)
     E  tempo robustness: median R2 and interquartile range of each model under the 4 tempos
     F  example prediction: one held-out trial of the typical unit, y and the Linear models' predictions with the
@@ -172,8 +172,16 @@ def fig_b(unit: str):
 def fig_c():
     seg = pd.read_csv(C.out_root() / 's9' / 'segmentation' / 'units.csv')
     fig, ax = plt.subplots(1, 2, figsize=(W1 * 1.25, 2.3))
-    for a, (q, title) in zip(ax, ((('eta2_T', 'eta2_rel'), 'η² of y (same segment count)'),
-                                  (('track_T', 'track_rel'), 'online tracking rate'))):
+    a = ax[0]                                   # AMI(rel, T): one value per unit, deterministic jitter
+    jit = np.random.default_rng(0).uniform(-0.15, 0.15, len(seg))
+    a.scatter(jit, seg.AMI_rel_T, s=14, color=STRUCT['Staged-rel'], edgecolor='white', linewidth=0.6, zorder=2)
+    a.plot([-0.25, 0.25], [seg.AMI_rel_T.median()] * 2, color=INK, lw=2.0, zorder=3)
+    a.annotate(f'{seg.AMI_rel_T.median():.2f}', (0.28, seg.AMI_rel_T.median()), va='center', fontsize=7, color=INK)
+    a.set_xticks([])
+    a.set_xlim(-0.5, 0.75)
+    a.set_ylim(0, 1)
+    a.set_title(f'AMI(rel, T) per unit\n{len(seg)} units')
+    for a, (q, title) in zip(ax[1:], ((('track_T', 'track_rel'), 'online tracking rate'),)):
         for _, r in seg.iterrows():
             a.plot([0, 1], [r[q[0]], r[q[1]]], color=AXIS, lw=0.6, zorder=1)
         for x, col, c in ((0, q[0], STRUCT['Staged-T']), (1, q[1], STRUCT['Staged-rel'])):
@@ -185,8 +193,8 @@ def fig_c():
         a.set_xticks([0, 1], ['T', 'rel'])
         a.set_xlim(-0.4, 1.55)
         a.set_title(f'{title}\nrel > T in {better}/{len(seg)} units')
-    save(fig, 'figC_segmentation_compare', seg[['unit', 'participant', 'task', 'c_hand', 'k', 'AMI_rel_T', 'eta2_rel',
-                                                 'eta2_T', 'track_rel', 'track_T']])
+    save(fig, 'figC_segmentation_compare', seg[['unit', 'participant', 'task', 'c_hand', 'k', 'AMI_rel_T', 'track_rel',
+                                                 'track_T']])
 
 
 def fig_d(units: pd.DataFrame):

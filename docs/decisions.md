@@ -186,6 +186,7 @@ C00 = CT0-1，C01 = CT4-1a，C02 = CT9-1，C03 = CT7-1，C04 = CT9-2，C05 = CT9
 - 决定：rel 与 T 的分段比较只报告 AMI(rel, T) 和在线追踪率（Staged-rel 与 Staged-T 门控）；η²（y 被分段解释的方差比）从表 3、图 C、分段检验和论文里去掉。分段检验（只放仓库，CT12-2a）只剩在线追踪率一项。
 - 原因：用户决定。
 - 日期 / 依据：2026-12-08；用户要求。去掉前的 η² 结果（T3.a：rel 0.539、T 0.632，rel 更高 5 / 38）留在 steps.md「S9 记录」和 git 历史里。
+- 执行结果（2026-12-08，T12.a）：`s9_segmentation.py`、`s10_stats.py`、`s11_tables.py`、`s11_figures.py` 不再算、不再显示 η²；图 C 左栏改为 AMI(rel, T) 的分布。T3.a 数据下 AMI 和追踪率不变，追踪率检验 p = Holm p = 0.002。
 
 ### CT13-1 · STAT · 本轮做统计检验
 - 决定：单位差值先在参与者内平均，再对 10 人做双侧 Wilcoxon 符号秩检验；Holm 校正按每种节奏 4 个对比（Linear、GMR 各自的 Staged-T、Staged-f2 对 Direct）；报告差值中位数、改善的参与者数和单位数、rank-biserial 效应量。参考基线只做描述，不进检验族。

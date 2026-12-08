@@ -95,13 +95,11 @@ def table3():
     n = int(d.loc['n_units', 'median'])
     t = pd.DataFrame([
         {'Quantity': 'AMI(rel, T)', 'rel': iqr('AMI_rel_T'), 'T': '', 'rel $>$ T (units)': ''},
-        {'Quantity': r'$\eta^2$ of $y$', 'rel': iqr('eta2_rel'), 'T': iqr('eta2_T'),
-         'rel $>$ T (units)': f"{int(d.loc['units_eta2_rel_gt_T', 'median'])} / {n}"},
         {'Quantity': 'Online tracking', 'rel': iqr('track_rel'), 'T': iqr('track_T'),
          'rel $>$ T (units)': f"{int(d.loc['units_track_rel_gt_T', 'median'])} / {n}"}])
     (RES / 'table3_segmentation.tex').write_text(tabular(
         t, 'lccc', 'Bimanual Segmentation (rel) versus Equal-Time Bins (T)', 'tab:segmentation',
-        'Median [interquartile range] over 38 units; $T$ has the same $k$ ($\\eta^2$: the same number of segments).'),
+        'Median [interquartile range] over 38 units; $T$ has the same $k$.'),
         encoding='utf-8')
 
 

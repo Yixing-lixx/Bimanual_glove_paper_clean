@@ -24,12 +24,6 @@
 - 能逐试次算、与折无关的量算一次缓存起来；按单位、按折的量在运行时算。每只手（L、R）都存，单位只是选哪只当 c。
 - 与旧版对照时记住：C01/C14、C12、C13、C05 都会让数字和旧版不同，对照只看量级和趋势。
 
-### T7 S6：阶段（C03·PHASE、C10·NAME）
-- 方法：方法详述 4.2–4.4（只做 rel 和 T）。参照：旧 `Multifeature/ordered_segmentation.py`、`analysis/paper_models.py` 的 k 选择、`Multifeature/cross_hand_test.py` 的 `OrderedHMMGate`。
-- k_rel：每个单位用全部试次选一次（K = 2–6，5 折种子 0，NLL，Kneedle）；有序分段在 [𝐳_rel, φ] 上；T 是同 k 的等时切分；在线 HMM 输入 𝐳_rel。
-- 产出：`out/s6/k.csv`（每个单位的 k_rel 与 NLL 曲线）；方法详述 4.2–4.4 改写。
-- 核对：k 的分布（旧版 k_f2 = 3/4/5 为 13/19/6 个单位，只作对照）；抽 3 个单位画离线标签和在线后验。
-
 ### T8 S8：评估协议与节奏扰动
 - 方法：方法详述 5.1、5.2、5.6。参照：旧 `analysis/paper_data.py` 的扰动、`Multifeature/time_warp_test.py`。
 - 留一试次折、评分掩码 m(t)、R² 和 RMSE（每个单位 × 模型 × 节奏，计分帧合并）；三种扰动的 σ 与 𝒲，扰动后从原始像素关键点重做因果预处理、特征、状态（用本折的 s 和变换），目标对 y 做 𝒲。种子 crc32("p|task|cL 或 cR") mod 2³¹，按试次顺序、每个试次内全局 / 局部 / 暂停的顺序抽取（单位改名后种子与旧版不同，记在文档里）。
@@ -76,6 +70,13 @@
 - 论文：按新结果更新 `docs/paper/methods_experiments.tex` 的数字和表；删去 Mirroring 段落和「三个参考基线」；按 C10 改名；数据段的写法按 context.md 里用户最后定的措辞。
 
 ## 已完成
+
+### T7 S6：阶段（C03·PHASE、C10·NAME）（2026-12-08 完成）
+- 方法：方法详述 4.2–4.4（只做 rel 和 T）。参照：旧 `Multifeature/ordered_segmentation.py`、`analysis/paper_models.py` 的 k 选择、`Multifeature/cross_hand_test.py` 的 `OrderedHMMGate`。
+- k_rel：每个单位用全部试次选一次（K = 2–6，5 折种子 0，NLL，Kneedle）；有序分段在 [𝐳_rel, φ] 上；T 是同 k 的等时切分；在线 HMM 输入 𝐳_rel。
+- 产出：`out/s6/k.csv`（每个单位的 k_rel 与 NLL 曲线）；方法详述 4.2–4.4 改写。
+- 核对：k 的分布（旧版 k_f2 = 3/4/5 为 13/19/6 个单位，只作对照）；抽 3 个单位画离线标签和在线后验。
+- **结果**：k_rel 为 3 / 4 / 5 的单位 18 / 17 / 3 个，29 / 38 与旧 k_f2 相同；38 个单位的留出 NLL 都单调下降；示例图 `out/s6/examples.png`。记录见 steps.md「S6 记录」。
 
 ### T6 S5：特征与状态（C03·PHASE、C09·FEAT、C10·NAME）（2026-12-08 完成）
 - 方法：方法详述 3.2–3.5（只保留 F1 的 30 个静态量作 c 手姿态）。参照：旧 `requests/R02/r02_features.py`、`analysis/paper_data.py` 的 assemble、`analysis/paper_models.py` 的 `State` / `state_x`。

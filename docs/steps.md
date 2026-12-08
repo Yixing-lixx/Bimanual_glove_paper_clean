@@ -14,7 +14,7 @@
 | S7 | 策略：{Direct, Staged-T, Staged-rel} × {Linear, GMR}（Staged-GMR 用新的权重调制）；基线 Direct-GB、Direct-LSTM | 4.5–4.6 | CT9-1·MODEL、CT9-2·MODEL、CT9-3·MODEL、CT10-1·MODEL、CT6-2·NAME | 已核对（2026-12-08，T9、T10） |
 | S8 | 评估协议：留一试次、评分掩码、R² / RMSE、节奏扰动（全局 ×1.5、局部 ×2.5、暂停 0.7 s） | 5.1、5.2、5.6 | | 已核对（2026-12-08，T8） |
 | S9 | 结果：目标候选表（一致性、Direct-GB R²、粗糙度、R²_max）；分段比较（只比 rel 与 T，AMI、在线追踪率）；阶段条件比较；节奏稳健性 | 5.3–5.6 | CT7-1·PHASE、CT12-1·EVAL、CT11-1a·TGT、CT12-2a·EVAL、CT12-2b·EVAL、CT11-1b·TGT | 已核对（2026-12-08，T11、T12；T3.a 重算；T12.a 去掉 η²） |
-| S10 | 统计检验：参与者内平均 → 10 人 Wilcoxon，Holm（每种节奏 4 个对比） | 5.7 | CT13-1·STAT、CT12-2a·EVAL、CT12-2b·EVAL | 已核对（2026-12-08，T13） |
+| S10 | 统计检验：参与者内平均 → 10 人 Wilcoxon，Holm（每种节奏 4 个对比）；只检验 R²，RMSE 只描述 | 5.7 | CT13-1·STAT、CT13-2·STAT、CT12-2a·EVAL、CT12-2b·EVAL | 已核对（2026-12-08，T13） |
 | S11 | 表 1–5、图 A–F 放 `results/`（入库），并按结果更新 `docs/paper/methods_experiments.tex` | — | CT14-1·DATA、CT11-1b·TGT | 已核对（2026-12-08，T14；T3.a 重算） |
 
 **T3.a（CT3-2a，2026-12-08）**：p5 涂黑后重跑 S1，S2–S11 全部重算（脚本和参数不变）。S6–S11 各记录里的数字是 T3.a 之前的；T3.a 之后的数字和变化见文末「T3.a 记录」。
@@ -286,6 +286,8 @@ R²（单位差中位数；改善的参与者 / 单位；p → Holm p；rank-bis
 
 - 读法：阶段条件对 Linear 的平均增益最大（R² +0.015 到 +0.031），但 10 个参与者里有 1–2 个明显变差，参与者层面检验不显著；对 GMR 的增益很小（+0.001 到 +0.005）但方向一致，RMSE 上多个对比显著。
 
+
+- **T13.a（CT13-2，2026-12-08）**：阶段对比只检验 R²，RMSE 只描述。`scripts/s10_stats.py` 加 `TESTED = ('R2',)`；`paired_test(..., test=False)` 只给中位数和改善数，RMSE 行的 W、p、p_holm、rank_biserial 留空。`scripts/s11_tables.py` 表 5 的注改为「R² 是唯一检验的指标，RMSE 差值在 csv 里描述」。`tests/test_stats.py` 加 `test_paired_test_descriptive`。用 T3.b 的数据重新生成：R² 的行（中位数、p、Holm p、W、效应量、改善数）和 RMSE 的描述列与改之前逐位相同（R² 本来就是单独一族），只是 RMSE 不再有 p；表 1–4、附表 S1 不变。Holm 后显著的 R² 对比是 5 个（见「T3.b 记录」）；上面 T13 时的 RMSE 结果只作记录。tex 统计段改为「R² 为事先定的检验指标，RMSE 描述性报告」。
 ## S7 记录 · Direct-LSTM（2026-12-08，T10）
 
 - 代码：`bgclean/sequence.py`（`build_lstm`、`pretrain`、`finetune`、`predict`），`scripts/s7_lstm.py`（协议、因果检查、汇总），测试 `tests/test_sequence.py`（参数量、因果性）。照抄旧 `analysis/paper_transformer.py` 的训练协议（旧仓库同一协议下也跑过 LSTM，`final/lstm_*`），网络按论文 tex 的 Direct-LSTM 段（CT10-1）。

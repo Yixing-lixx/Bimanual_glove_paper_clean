@@ -5,7 +5,7 @@
     Table 3  segmentation rel vs T                          results/table3_segmentation.csv (S9)       -> .tex
     Table 4  8 models x 4 tempos: median R2 and RMSE, units better than the same learner's Direct (original tempo)
                                                             results/table4_models.csv                  + .tex
-    Table 5  phase comparisons (Wilcoxon, Holm)             results/table5_stats.csv (S10)             -> .tex
+    Table 5  phase comparisons of R2 (Wilcoxon, Holm; CT13-2) results/table5_stats.csv (S10)           -> .tex
     Table S1 per-fold settings: k, kept f_rel columns, ridge alpha, GMR components, Direct-LSTM n* and epochs
                                                             results/tableS1_folds.csv                  + .tex
 Every number comes from this repository's result files named above (S7: out/s7/units.csv, folds.csv,
@@ -143,7 +143,8 @@ def table5():
         t, 'llccccc', 'Phase Conditioning versus Direct ($R^2$; Participant-Level Wilcoxon Tests)', 'tab:stats',
         '$\\Delta R^2$: median unit difference (Staged $-$ Direct). Two-sided Wilcoxon signed-rank tests on 10 '
         'participant means, Holm correction over the four comparisons per tempo; $r_{rb}$: rank-biserial '
-        'correlation. RMSE tests: results/table5\\_stats.csv.'), encoding='utf-8')
+        'correlation. $R^2$ is the only tested metric; RMSE differences are reported descriptively in '
+        'results/table5\\_stats.csv.'), encoding='utf-8')
 
 
 def table_s1():

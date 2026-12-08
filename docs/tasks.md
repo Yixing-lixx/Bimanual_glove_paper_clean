@@ -25,12 +25,6 @@
 - 能逐试次算、与折无关的量算一次缓存起来；按单位、按折的量在运行时算。每只手（L、R）都存，单位只是选哪只当 c。
 - 与旧版对照时记住：CT4-1a/CT4-1b、CT2-1b、CT3-1、CT9-3 都会让数字和旧版不同，对照只看量级和趋势。
 
-### T13.a 统计改为只检验 R²（CT13-2·STAT；T13 的修改，在 T3.b 之后做，不重跑模型）
-- `scripts/s10_stats.py`：阶段对比只对 R² 做 Wilcoxon + Holm（每种节奏一族 4 个）；RMSE 只给两模型中位数、单位差中位数和改善的参与者 / 单位数，不算 p。分段检验（CT12-2a）不变。重新生成 `results/table5_stats.csv`、`.tex`，以及 `s11_tables.py` 里引用它的部分。
-- tex：
-  - 统计段改为「R² 为预先指定的检验指标，RMSE 描述性报告」，删去「R² 与 RMSE 各自成族」。
-- 方法详述 5.7 同步；steps.md「S10 记录」补一段；本条放到「已完成」T13 下。
-
 ### T7.a 论文写明在线 HMM 的回退下限（CT7-2·PHASE；T7 的修改，不改代码、不重跑）
 - tex：
   - 在线 HMM 段（"with $a_{ij} = 0$ for $j < i$ and $a_{kk} = 1$"）改为写明转移矩阵在对数域加 10⁻¹² 的下限，使后验在观测证据极强时可以回到前面的阶段（离线分段仍严格单调，不改）。
@@ -132,6 +126,13 @@
 - 分段比较：rel 与 T 的 η²、在线追踪率，同样做法，单独一族；只放在仓库里，不加进论文（CT12-2a）。
 - 产出：`results/table5_stats.csv`、`results/seg_stats.csv`。
 - **结果**：R² 的 16 个阶段对比单位差中位数全为正，Holm 后只有局部节奏 Staged-T-GMR 显著（p_Holm 0.039）；RMSE 6 个显著；分段：η² T 更高（p 0.004），在线追踪率 rel 更高（10/10 人，p 0.002）。R² 与 RMSE 各自成族（记入 CT13-1 执行细节）。出处 `results/table5_stats.csv`、`results/seg_stats.csv`，见 steps.md「S10 记录」。
+
+#### T13.a 统计改为只检验 R²（CT13-2·STAT；T13 的修改）（2026-12-08 完成）
+- `scripts/s10_stats.py`：阶段对比只对 R² 做 Wilcoxon + Holm（每种节奏一族 4 个）；RMSE 只给两模型中位数、单位差中位数和改善的参与者 / 单位数，不算 p。分段检验（CT12-2a）不变。重新生成 `results/table5_stats.csv`、`.tex`，以及 `s11_tables.py` 里引用它的部分。
+- tex：
+  - 统计段改为「R² 为预先指定的检验指标，RMSE 描述性报告」，删去「R² 与 RMSE 各自成族」。
+- 方法详述 5.7 同步；steps.md「S10 记录」补一段；本条放到「已完成」T13 下。
+- **结果**：`s10_stats.py` 只对 R² 做 Wilcoxon + Holm，RMSE 行只有中位数和改善数（p 留空）；表 5 的注、tex 统计段、方法详述 5.7 同步。T3.b 数据下 R² 的结果与改之前逐位相同：Holm 后 5 / 16 显著（Staged-T-Linear 在原始、全局、暂停，暂停的 Staged-rel-Linear、Staged-T-GMR）。加单元测试 `test_paired_test_descriptive`。见 steps.md「S10 记录」末条。
 
 ### T12 分段比较 rel 与 T（CT12-1·EVAL、CT12-2a·EVAL）（2026-12-08 完成）
 - 方法：方法详述 5.3 中与 rel、T 有关的部分。参照：旧 `analysis/paper_segmentation.py`。

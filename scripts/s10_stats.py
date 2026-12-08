@@ -1,12 +1,13 @@
-"""S10: statistics (method section 5.7; decisions CT13-1, CT12-2a).
+"""S10: statistics (method section 5.7; decisions CT13-1, CT13-2, CT12-2a, CT12-2b).
 
 Phase comparisons: per tempo, 4 comparisons (Staged-T and Staged-rel vs Direct, within Linear and within GMR).
-Per unit the paired difference (Staged - Direct) of R2 or RMSE; unit differences averaged within each participant;
-two-sided Wilcoxon signed-rank test over the 10 participant means (exact distribution); Holm correction within each
-family = metric x tempo (4 tests). Reported: median unit difference, median participant difference, participants
-and units improved (R2 up / RMSE down), rank-biserial correlation of the participant means
-(r = (W+ - W-) / (W+ + W-), signed so that positive = Staged better). Direct-GB and Direct-LSTM are only described
-(medians), not tested.
+Per unit the paired difference (Staged - Direct); unit differences averaged within each participant.
+R2 is the only tested metric (CT13-2): two-sided Wilcoxon signed-rank test over the 10 participant means (exact
+distribution); Holm correction within each tempo (one family of 4 tests). Reported: median unit difference, median
+participant difference, participants and units improved, rank-biserial correlation of the participant means
+(r = (W+ - W-) / (W+ + W-), signed so that positive = Staged better).
+RMSE is descriptive only (CT13-2): the same medians and improved counts (RMSE down = improved); W, p, p_holm and
+rank_biserial are left empty. Direct-GB and Direct-LSTM are only described (medians), not tested.
 Segmentation (CT12-2a, CT12-2b): rel vs T for the online tracking rate only (eta2 dropped in T12.a), the same
 procedure, a separate family of 1 test (Holm p = p); kept in the repository only.
 
@@ -32,6 +33,7 @@ from bgclean import evaluation as EV  # noqa: E402
 COMPARISONS = [('Staged-T-Linear', 'Direct-Linear'), ('Staged-rel-Linear', 'Direct-Linear'),
                ('Staged-T-GMR', 'Direct-GMR'), ('Staged-rel-GMR', 'Direct-GMR')]
 METRICS = {'R2': 1, 'RMSE': -1}                 # +1: higher is better
+TESTED = ('R2',)                                # CT13-2: RMSE is descriptive only
 
 
 def holm(p: list[float]) -> list[float]:
@@ -54,15 +56,19 @@ def rank_biserial(d: np.ndarray) -> float:
     return float((r[d > 0].sum() - r[d < 0].sum()) / r.sum())
 
 
-def paired_test(unit_diff: pd.Series, participant: pd.Series, sign: int) -> dict:
-    """unit_diff = a - b per unit; sign +1 if larger is better. Wilcoxon on participant means of sign * diff."""
+def paired_test(unit_diff: pd.Series, participant: pd.Series, sign: int, test: bool = True) -> dict:
+    """unit_diff = a - b per unit; sign +1 if larger is better. Wilcoxon on participant means of sign * diff;
+    test=False gives only the descriptive part (W, p, rank_biserial NaN)."""
     from scipy.stats import wilcoxon
     g = (sign * unit_diff).groupby(participant).mean()
-    res = wilcoxon(g.values, alternative='two-sided', method='exact')
-    return {'n_participants': len(g), 'n_units': len(unit_diff),
-            'median_unit_diff': float(unit_diff.median()), 'median_participant_diff': float((sign * g).median()),
-            'participants_improved': int((g > 0).sum()), 'units_improved': int((sign * unit_diff > 0).sum()),
-            'W': float(res.statistic), 'p': float(res.pvalue), 'rank_biserial': rank_biserial(g.values)}
+    out = {'n_participants': len(g), 'n_units': len(unit_diff),
+           'median_unit_diff': float(unit_diff.median()), 'median_participant_diff': float((sign * g).median()),
+           'participants_improved': int((g > 0).sum()), 'units_improved': int((sign * unit_diff > 0).sum()),
+           'W': np.nan, 'p': np.nan, 'rank_biserial': np.nan}
+    if test:
+        res = wilcoxon(g.values, alternative='two-sided', method='exact')
+        out.update(W=float(res.statistic), p=float(res.pvalue), rank_biserial=rank_biserial(g.values))
+    return out
 
 
 def phase_tests(df: pd.DataFrame) -> pd.DataFrame:
@@ -75,8 +81,9 @@ def phase_tests(df: pd.DataFrame) -> pd.DataFrame:
                 d = (wide[a] - wide[b]).reset_index()
                 fam.append({'metric': metric, 'tempo': w, 'comparison': f'{a} vs {b}',
                             'median_a': float(wide[a].median()), 'median_b': float(wide[b].median()),
-                            **paired_test(d[0], d.participant, sign)})
-            for r, pa in zip(fam, holm([r['p'] for r in fam])):
+                            **paired_test(d[0], d.participant, sign, metric in TESTED)})
+            adj = holm([r['p'] for r in fam]) if metric in TESTED else [np.nan] * len(fam)
+            for r, pa in zip(fam, adj):
                 r['p_holm'] = pa
             rows += fam
     return pd.DataFrame(rows)

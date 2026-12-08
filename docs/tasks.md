@@ -16,11 +16,6 @@
 
 ## 待执行
 
-### T1 运行 S0（已实现，在本地跑一遍）
-- 命令：`.venv\Scripts\python scripts\s0_inventory.py`
-- 核对：286 个视频、19 组；1920×1080 的 17 个（p2 bp，除 9、10 号）；时长 1.33–12.47 s；解码帧数与文件头一致（会话环境的结果见 steps.md「S0 记录」）。不一致就停下报告。
-- 完成后：在 steps.md 的 S0 记录里补一行本地运行结果（Python / OpenCV 版本、是否一致）。
-
 ### T2 实现并运行 S1 关键点提取
 方法：方法详述 1.2；旧实现只作参照：`Multifeature/landmark_extractor.py`（`extract_landmarks`、`_parse_result`、`correct_handedness_by_continuity`）和 `Multifeature/pipeline.py`。
 
@@ -39,4 +34,7 @@
 
 ## 已完成
 
-（暂无）
+### T1 运行 S0（2026-12-08 完成）
+- 命令：`.venv\Scripts\python scripts\s0_inventory.py`
+- 核对：286 个视频、19 组；1920×1080 的 17 个（p2 bp，除 9、10 号）；时长 1.33–12.47 s；解码帧数与文件头一致（会话环境的结果见 steps.md「S0 记录」）。不一致就停下报告。
+- 结果：全部一致，并与旧关键点文件的逐视频帧数一致；记录见 steps.md「S0 记录」的本地运行一条。

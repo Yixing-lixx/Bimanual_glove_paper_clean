@@ -1,4 +1,4 @@
-"""Checks of the online console (O1–O6, O1.a): its safety behaviour with a simulated station, left / right, online =
+"""Checks of the online console (O1–O6, O7): its safety behaviour with a simulated station, left / right, online =
 offline (O3: every trial and unit), the session training flow (O4), the deployment bundles (O5) and the control
 page's timings (O6).
 
@@ -12,7 +12,7 @@ page's timings (O6).
                on the S1 landmarks of the given trials, both choices of c.
     policies   per-frame policies (online.Policy, every frame predicted) = the stored S7 leave-one-trial-out
                predictions (out/s7/pred, float32), for the given units and folds; criterion <= 1e-6. Direct-LSTM
-               (O1.a) with T10's fine-tuned weights of the fold (<BG_OUT>/s7/lstm_states, scripts/s7_lstm.py
+               (O7) with T10's fine-tuned weights of the fold (<BG_OUT>/s7/lstm_states, scripts/s7_lstm.py
                --states), streamed frame by frame on the CPU: = the whole trial through the same weights at once on
                the CPU (FP32, <= 1e-5), and within LSTM_TOL_T10 of T10's stored prediction, which the GPU computed
                with cuDNN's TF32 (the whole difference: the same weights on the GPU with TF32 give T10 bit for bit).
@@ -45,11 +45,11 @@ page's timings (O6).
                collection trials are every S1 recording of p2 (bare hands, MediaPipe wrist; paper_session), each
                unit trained through deploy.train with leave-one-trial-out = S2's trial set, S6's k and S7's pooled
                R2 / RMSE (original tempo) exactly, and the per-frame predictions of out/s7/pred; training workers
-               with 1 BLAS thread as S7 (--threads 2: as the console, R2 / RMSE equal to 1e-12). Direct-LSTM (O1.a)
+               with 1 BLAS thread as S7 (--threads 2: as the console, R2 / RMSE equal to 1e-12). Direct-LSTM (O7)
                is fine-tuned again from T10's pretrained weights (its own seeds and device, not T10's dropout
                draws): its leave-one-out R2 within LSTM_TRAIN_DR2 of T10's.
     deploy     the p1-p10 deployment bundles (O5, <BG_OUT>/deploy): format, a hand, S2's trials, S6's k, y range,
-               S7's R2 attached, Direct-LSTM from T10's pretraining of the unit's participant (O1.a), the 8 models
+               S7's R2 attached, Direct-LSTM from T10's pretraining of the unit's participant (O7), the 8 models
                run on the unit's first trial, and the control page loads them.
     latency    the control page's timings (O6): dry run with LATENCY_UNIT's deployment bundle, each of the 8 models
                on 3 of its videos played as a camera (1280 x 720, real time, frames dropped when the 2 detection
@@ -460,7 +460,7 @@ def _parts_trial(tid):
         for f in raw:
             tr.step(f)
         ref = DA.parts(tid, c)
-        for k in PART_KEYS:                                           # seq_raw: Direct-LSTM's sequence (O1.a)
+        for k in PART_KEYS:                                           # seq_raw: Direct-LSTM's sequence (O7)
             on = np.concatenate([r['parts'][k] for r in tr.rows])
             same = on.shape == ref[k].shape and np.array_equal(on, ref[k])
             rows.append({'trial_id': tid, 'c': c, 'part': k, 'frames': len(on), 'identical': same,

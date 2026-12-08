@@ -1,5 +1,5 @@
 """Frame-by-frame version of the offline pipeline: causal keypoints, feature parts, state, phase posteriors, the
-seven policies of bgclean.policy (decision CO1-1) and Direct-LSTM (O1.a, decision CO9-1c).
+seven policies of bgclean.policy (decision CO1-1) and Direct-LSTM (O7, decision CO9-1c).
 
 Every run-time quantity of frame t in bgclean (preprocess.causal_preprocess, features.trial_parts, the history of
 features.StateTransform, phases.OnlineHMM.proba) depends only on frames 0..t, so it is updated here one frame at a
@@ -7,7 +7,7 @@ time and equals the batch value at the same frame. Stateless steps call the bgcl
 the recursive ones (fill, trailing Hampel, EMA, Savitzky-Golay derivative, slow EMA, running z-score, causal phase,
 cross-correlation, lag history, forward filter) keep their state here, with the same arithmetic in the same order.
 Direct-LSTM steps its (h, c) state once per frame (bgclean.sequence.Stream), from zero at the trial start.
-glove_console/check_online.py compares the two (parts: bit for bit; policies: <= 1e-6, O3; Direct-LSTM: O1.a).
+glove_console/check_online.py compares the two (parts: bit for bit; policies: <= 1e-6, O3; Direct-LSTM: O7).
 
 The one look-ahead of the causal path is the leading fill (preprocess.causal_fill): frames before a hand is first
 detected take that first detection. Frames are therefore held back until both hands have been detected once and

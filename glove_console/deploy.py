@@ -1,5 +1,5 @@
 """Training of the console's policies (decision CO1-1): this repository's fold transforms and the seven models of
-bgclean.policy, fitted on all trials of a unit (a bundle) and evaluated leave one trial out, and Direct-LSTM (O1.a,
+bgclean.policy, fitted on all trials of a unit (a bundle) and evaluated leave one trial out, and Direct-LSTM (O7,
 CO9-1c).
 
 A bundle is bgclean.policy.fit_fold on every trial of the unit, with k chosen on all of them as in S6 (StateTransform

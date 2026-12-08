@@ -30,7 +30,7 @@
 
 ## 模型
 
-`bgclean.policy` 的 7 个模型（CT9-2、CT9-3、CT6-1、CT6-2）和 `bgclean.sequence` 的 Direct-LSTM（CT10-1；在线从 O1.a 起，CO9-1c），共 8 个：
+`bgclean.policy` 的 7 个模型（CT9-2、CT9-3、CT6-1、CT6-2）和 `bgclean.sequence` 的 Direct-LSTM（CT10-1；在线从 O7 起，CO9-1c），共 8 个：
 
 | 结构 | Linear | GMR | GB | LSTM |
 |---|---|---|---|---|
@@ -39,7 +39,7 @@
 | Staged-rel（两手关系分段，门控输入 𝐳_rel） | Staged-rel-Linear | Staged-rel-GMR | — | — |
 
 - 没有 Mirroring、Transformer、Staged-GB；在线 HMM 的转移概率下限 10⁻¹²（CT7-2）。
-- **Direct-LSTM**（O1.a）：从 T10 的预训练权重开始，在模型的 trial 上按 T10 微调一个测试折的做法微调。
+- **Direct-LSTM**（O7）：从 T10 的预训练权重开始，在模型的 trial 上按 T10 微调一个测试折的做法微调。
   - 用哪个人的预训练：p1–p10 的部署模型用该单位的参与者（T10 中他为测试人时的 3 次运行，预训练集不含他）；会话模型用 `config.LSTM_PRETRAINED`（p2，在线评估的参与者）。
   - 微调：q = seq_raw / s（s 取自这些 trial），全批、AdamW 3 × 10⁻⁴，每次运行用它自己的 n\*，torch 种子 100 r + 参与者序号。有 GPU 时在 GPU 上（与 T10 相同），否则在 CPU 上（2 个线程约 1.2 s 一步，p2 的 n\* 25 / 25 / 50 共约 2 分钟）。3 次运行的 ŷ 取平均。
   - 在线：CPU 逐帧运行，每个 trial 开始时 (h, c) 清零，积压的帧也逐帧喂进去，只对最新一帧输出 ŷ；c 为左手的单位先水平镜像（与 S5 相同）。
@@ -150,7 +150,7 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 
 ## 实时性能（O6，表 O2）
 
-实验电脑（XPS 15 9530，i7-13700H），控制页试运行，2 个检测线程，p2 bp 的录像当摄像头（1280×720，30 fps），每个模型 3 个 trial（`check_online latency`，结果在 `results/online/latency.csv`；2026-12-08 O1.a 后重测，8 个模型）：
+实验电脑（XPS 15 9530，i7-13700H），控制页试运行，2 个检测线程，p2 bp 的录像当摄像头（1280×720，30 fps），每个模型 3 个 trial（`check_online latency`，结果在 `results/online/latency.csv`；2026-12-08 O7 后重测，8 个模型）：
 
 | 环节 | 中位数（8 个模型的范围） |
 |---|---|
@@ -160,7 +160,7 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 | 拍到帧 → ŷ | 29.8–32.0 ms（p95 42–47 ms，最大 60–96 ms） |
 | 输出线程周期 | 20 ms（p95 ≤ 22 ms） |
 
-- 检测时间在 trial 之间可能在约 24 ms 和约 35 ms 两档间跳，与模型无关（O6 的测量里有，O1.a 后这次全在约 25 ms），所以各模型之间的差别主要是电脑状态。
+- 检测时间在 trial 之间可能在约 24 ms 和约 35 ms 两档间跳，与模型无关（O6 的测量里有，O7 后这次全在约 25 ms），所以各模型之间的差别主要是电脑状态。
 - 录像当摄像头没有摄像头曝光和传输的延迟，也没有色块追踪。用摄像头测：`check_online latency --camera 0 --seconds 15`，两只手要在画面里。
 
 ## 部署模型（p1–p10）

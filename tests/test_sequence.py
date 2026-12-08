@@ -1,4 +1,4 @@
-"""Tests of the Direct-LSTM baseline (S7): parameter count and causality; the online stream (O1.a) = the whole trial.
+"""Tests of the Direct-LSTM baseline (S7): parameter count and causality; the online stream (O7) = the whole trial.
 
 Run:  python -m unittest tests.test_sequence
 """

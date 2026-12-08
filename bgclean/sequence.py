@@ -144,7 +144,7 @@ def finetune(model, state: dict, own: list[tuple], xs_test: list[np.ndarray], de
 
 
 # ---------------------------------------------------------------------------
-# deployment (online console, O1.a, decision CO9-1c): T10's pretrained weights of a participant, fine-tuned on the
+# deployment (online console, O7, decision CO9-1c): T10's pretrained weights of a participant, fine-tuned on the
 # trials of a unit as T10 fine-tunes a test fold; predicted frame by frame online
 # ---------------------------------------------------------------------------
 

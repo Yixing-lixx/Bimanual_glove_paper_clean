@@ -25,7 +25,7 @@ Output: <BG_OUT>/s7/lstm/<q>_s<r>.npz / .json    predictions at every n of every
         <BG_OUT>/s7/units.csv                     Direct-LSTM rows merged in
         <BG_OUT>/s7/pred/<unit>.npz               key <trial>_<tempo>_pred_Direct-LSTM added
         <BG_OUT>/s7/lstm_params.json
---states (O1.a, decision CO9-1c): every run again, in the same order on the same device, keeping the weights the
+--states (O7, decision CO9-1c): every run again, in the same order on the same device, keeping the weights the
 console needs, which the runs above do not store. torch.manual_seed resets the generator and with it the cuDNN dropout
 state, so a run is replayed exactly; its predictions are compared with the stored ones bit for bit.
         <BG_OUT>/s7/lstm_states/<q>_s<r>.npz      pretrained weights ('pre|<name>'), standardisation (xm, xs, ym,
@@ -276,7 +276,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--workers', type=int, default=3)
     ap.add_argument('--summary', action='store_true', help='only summarise existing runs')
-    ap.add_argument('--states', action='store_true', help='replay the runs and keep the weights (O1.a)')
+    ap.add_argument('--states', action='store_true', help='replay the runs and keep the weights (O7)')
     ap.add_argument('--participants', nargs='*', default=PEOPLE)
     args = ap.parse_args()
     if args.states:

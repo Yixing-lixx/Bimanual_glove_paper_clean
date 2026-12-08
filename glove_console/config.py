@@ -4,7 +4,7 @@ The console drives one outlet of the 32-regulator station (github.com/kyrixn/gig
 voltage mode): a command is `valve,mV`, and the regulator's output is kPa = mV x 0.06 - 100.
 
 The policies are this repository's (bgclean.policy): {Direct, Staged-T, Staged-rel} x {Linear, GMR} and Direct-GB
-(CT9-2, CT9-3, CT6-1, CT6-2), and Direct-LSTM (bgclean.sequence, CT10-1; online since O1.a, CO9-1c); target y =
+(CT9-2, CT9-3, CT6-1, CT6-2), and Direct-LSTM (bgclean.sequence, CT10-1; online since O7, CO9-1c); target y =
 thumb-to-fingers distance of the assisted (a) hand / palm size (CT11-1a).
 Left / right are the participant's anatomical left / right everywhere (CT2-1b): landmark slot 0 = left hand,
 slot 1 = right hand, as in S1.

@@ -38,11 +38,6 @@
 旧控制台在旧仓库 `glove_console/`（a7bbdc8，三个网页：① 采集 ② 训练 ③ 控制，说明见其 README，在线决策 D13–D33）。照抄功能，不 import 旧仓库；凡涉及安全（气压上限、速率限制、急停、心跳、超压、丢失处理）的代码，搬过来后逐条核对行为不变。会话数据 `glove_sessions/` 不入库。
 
 
-### O8 去掉在线的实验人员排除带（CO2-1b·ONL）
-- 删去 O2 加的排除带：`console.py` 的 `band_x_min`、`vision.py` 的涂黑与丢弃调用和 `draw_band`、页面上的开关和输入、`meta.json` / `session.json` 里的字段（读旧会话时忽略该字段）。实时检测 = S1 的检测 + `Assigner`，不做任何排除。
-- `check_online vision` 只对 p2、p4、p6、p7（S1 也没有排除）的试次要求与 S1 逐位相同。
-- `bgclean.landmarks` 里离线用的排除和遮挡函数保留（S1 要用）。
-
 ### O9 控制页评估模式：只用 p2 cL 模型、随机抽模型、人工判定（CO9-2·ONL）
 - 控制页加「评估模式」开关。打开后：
   - 模型下拉只列 p2 的 cL 部署模型（O5）：任务 BP → `p2_bp_cL` 的 8 个模型，任务 BO → `p2_cs_cL` 的 8 个模型；页面上选任务，不选模型（下拉禁用）。色块偏移 0（CO9-1d，现有行为）。
@@ -63,6 +58,12 @@
 - PO1 延迟表 O2（`results/online/latency.csv` 已由 O6 生成，暂不整理）；PO2 手套表征分析（CPO2-1，只做正弦）；PO3 在线结果分析与图表；PO4 论文在线部分。试点由用户自己做。等用户做完实验、拿到视频后再写。
 
 ## 已完成
+
+### O8 去掉在线的实验人员排除带（CO2-1b·ONL）（2026-12-08 完成）
+- 删去 O2 加的排除带：`console.py` 的 `band_x_min`、`vision.py` 的涂黑与丢弃调用和 `draw_band`、页面上的开关和输入、`meta.json` / `session.json` 里的字段（读旧会话时忽略该字段）。实时检测 = S1 的检测 + `Assigner`，不做任何排除。
+- `check_online vision` 只对 p2、p4、p6、p7（S1 也没有排除）的试次要求与 S1 逐位相同。
+- `bgclean.landmarks` 里离线用的排除和遮挡函数保留（S1 要用）。
+- 结果：p2、p4、p6、p7 的 119 个试次实时检测与 S1 逐位相同；realtime（2 个检测线程，8 个模型）在这 16 个单位上与 O3 相同，Direct-LSTM 的 ΔR² 中位 −0.006；安全机制 18 / 18。见 steps.md「O8 记录」。
 
 ### T11.a 目标候选去掉关节角 PCA1、指标去掉 Direct-GB R²（CT11-2·TGT、CT11-1d·TGT）（2026-12-08 完成）
 - `bgclean/targets.py`：`CANDS` 去掉 `PCA1`，删 `fit_pca1`、`with_pca1` 和 docstring 里的 PCA1、R2。

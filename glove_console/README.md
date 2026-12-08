@@ -25,7 +25,7 @@
 - a 手 'L' / 'R' 是戴手套的手；c 手槽位 = `config.c_slot(a_hand)`（a = 右手时 c = 槽位 0，即左手）。对应的离线单位名是 `p2_bp_cL` 这种（c 手 = 左手）。
 - 旧控制台的会话没有 `slots`，槽位按 MediaPipe 在镜像画面上的标签，与解剖学相反。`session.py` 读旧会话时把两个槽位对调，并把 a 手标签翻过来（`session.legacy`、`landmarks`、`a_hand_of`）。
 - 画面左右翻转后像照镜子：参与者的右手在页面画面的右边。
-- **实验人员排除带**（CO2-1，默认关）：采集页和控制页的摄像头卡片里设置，边界是原始摄像头画面的 x（默认 0.90）。打开后与 S1 对有排除带的 6 个参与者的做法相同（CT3-1、CT3-2b）：检测前把原始画面 x ≥ 边界的竖带涂黑，质心落在竖带里的检测也丢掉。页面画面已翻转，竖带显示在画面左边缘（变暗）。每个 trial 固定，trial 中不能改；存进会话的 `session.json` 和 `console_last.json`，打开会话时沿用；`meta.json` 的 `camera.band_x_min` 记下每个 trial 用的值。S1 的逐试次修正（CT3-3）只在离线做。
+- **在线不排除实验人员的手**（CO2-1b，O8）：实验时实验人员不进入画面；实时检测 = S1 的检测 + `Assigner`，不涂黑、不丢检测。S1 对实验人员的手的处理（CT3-1 排除区域、CT3-2 涂黑、CT3-3 逐试次修正）只在离线做。O2 时加过的排除带已去掉；旧会话 `session.json`、`console_last.json` 里留下的 `band_x_min` 不再读。
 - **锁定对侧手**只看位置：排除离 a 腕色块近的检测，剩下唯一的候选放进 c 槽 `config.c_slot(a_hand)`，不用 MediaPipe 的左右标签，所以也按解剖学（`check_online hands`）。
 
 ## 模型
@@ -140,9 +140,9 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 ## 摄像头与检测
 
 - 摄像头的打开、交接、全黑判为被占用、Windows 节能节流的处理照抄旧控制台（D28–D30）。摄像头分辨率默认 1280×720，检测线程默认 2（CO9-1a）。
-- 检测用 S1 的代码：`bgclean.landmarks.make_detector`、`detect_frame`（VIDEO 模式）、`exclude_frame`、`Assigner`（逐帧版的 S1 分配，与批处理逐帧相同）。
+- 检测用 S1 的代码：`bgclean.landmarks.make_detector`、`detect_frame`（VIDEO 模式）、`Assigner`（逐帧版的 S1 分配，与批处理逐帧相同）。
 - 帧要等双手都出现过一次才处理（批处理会把首次检出往前填）；积压的帧只更新状态，只预测最新一帧（D29）。
-- 实验人员排除带见上面「左右手」。
+- 不排除实验人员的手，见上面「左右手」。
 - `camera` 参数也可以是视频文件路径（回放测试）。视频文件不丢帧：检测跟不上时输入队列会积压（最多 15 帧），所以回放时的延迟不代表实时延迟。
 - 「录像当摄像头」（`vision.HandTracker.emulate_camera = (W, H)`，只给核对用）：视频缩放到 W×H，按实时播放，检测跟不上时像摄像头一样丢帧。O6 的延迟就是这样测的（`check_online latency`）；它没有摄像头曝光和传输的延迟。
 - `frames.csv` 的 `detect_ms`：从拿到摄像头帧到得出关键点（检测线程的排队 + MediaPipe）；`latency_ms`：从拿到摄像头帧到得出 ŷ。
@@ -181,9 +181,9 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 .venv\Scripts\python -m glove_console.check_online safety                  # 安全机制，模拟稳压站
 .venv\Scripts\python -m glove_console.check_online parts p3_bp_02          # 逐帧特征 = 批处理（S5）
 .venv\Scripts\python -m glove_console.check_online policies p2_bp_cL --folds 0 3   # 在线策略 = S7 留一预测（含 Direct-LSTM）
-.venv\Scripts\python -m glove_console.check_online vision p5_bp_02         # 实时检测（1 线程 + S1 的排除带）= S1 关键点
+.venv\Scripts\python -m glove_console.check_online vision p2_bp_03         # 实时检测（1 线程，不排除）= S1 关键点（p2、p4、p6、p7）
 .venv\Scripts\python -m glove_console.check_online hands p2_bp_03          # 锁定对侧手、旧会话读取的左右
-.venv\Scripts\python -m glove_console.check_online realtime --all --workers 6   # 2 个检测线程对 R² 的影响（每个单位）
+.venv\Scripts\python -m glove_console.check_online realtime --all --workers 6   # 实时检测（2 线程，不排除）对 R² 的影响（每个单位）
 .venv\Scripts\python -m glove_console.check_online colour --workers 6     # 色块代替 a 手 p0：一致性与误差的代价
 .venv\Scripts\python -m glove_console.check_online session                # 合成色块会话：训练输入的重建 = 控制时的策略输入
 .venv\Scripts\python -m glove_console.check_online training --workers 6   # 会话训练流程 = S2、S6、S7（p2）

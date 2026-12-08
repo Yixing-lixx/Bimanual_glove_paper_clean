@@ -16,22 +16,24 @@ page's timings (O6).
                --states), streamed frame by frame on the CPU: = the whole trial through the same weights at once on
                the CPU (FP32, <= 1e-5), and within LSTM_TOL_T10 of T10's stored prediction, which the GPU computed
                with cuDNN's TF32 (the whole difference: the same weights on the GPU with TF32 give T10 bit for bit).
-    vision     the console's live detection (vision.HandTracker.run_file: every frame, one detector, the
-               participant's S1 band as the experimenter's band) = the S1 landmarks (out/s1 'raw'), bit for bit, on
-               the given trials; for a participant with a band also once without it (what the band changes). Trials
-               with an S1 per-trial fix (CT3-3) are run but not expected to match (the fix is offline only). (O2)
+    vision     the console's live detection (vision.HandTracker.run_file: every frame, one detector; nothing masked
+               or excluded, CO2-1b) = the S1 landmarks (out/s1 'raw'), bit for bit, on the trials of the
+               participants S1 does not mask (unmasked(): p2, p4, p6, p7). The other participants' trials are run
+               too and their agreement with S1 recorded (what S1's offline handling of the experimenter's hand
+               changes), without a criterion. (O2, O8)
     hands      left / right in the console (O2), on the S1 landmarks of the given trials: (1) the c-hand lock
                (wrist.locked_input, detections in a random order, the a wrist from a synthetic patch at the a hand's
                S1 wrist) and the colour-wrist input (wrist.WristInput) put the anatomical c hand in slot
                config.c_slot(a_hand), for a = L and a = R; (2) a trial written the old console's way (slots swapped,
                a hand named by MediaPipe's labels, no 'slots' in meta) reads back as the anatomical one
                (session.landmarks, a_hand_of, trial_row), and a new trial reads back unchanged.
-    realtime   what 2 detection threads (CO9-1a) change (O3): every trial of the given units re-detected with
-               vision.HandTracker.run_file (2 detectors, the participant's S1 band) and predicted by its fold's
+    realtime   what the live detection changes (O3, O8): every trial of the given units re-detected with
+               vision.HandTracker.run_file (2 detectors, CO9-1a; nothing masked, CO2-1b) and predicted by its fold's
                bundle (bgclean.policy.fit_fold without it, online.Policy); pooled R2 / RMSE (bgclean.evaluation) of
                the 8 models (Direct-LSTM: T10's fold weights) against the target y on the scoring mask, next to
                S7's predictions from the S1 (1-thread)
-               landmarks on the same frames; hand detection agreement with S1.
+               landmarks on the same frames; hand detection agreement with S1. For the unmasked participants the
+               difference is the 2 threads alone; for the others it also holds S1's masking of the experimenter.
     colour     the colour wrist (wrist.WristInput) on the S1 landmarks, units COLOUR_UNITS (the old console's four and
                p2's two of the online evaluation), all folds, 8 models: w = the a hand's own p0 (must give the
                MediaPipe predictions exactly, also with the slots swapped on 30 % of the two-hand frames), w = p0 + a
@@ -553,11 +555,11 @@ def _video(tid):
     return BC.video_root() / m.loc[tid, 'path']
 
 
-def _detect(tid, band, detectors):
+def _detect(tid, detectors):
     """Landmarks of a trial video through the console's detection (vision.HandTracker.run_file) and ms per frame."""
     from glove_console.vision import HandTracker
     frames = []
-    tr = HandTracker(log=lambda *a: None, band_x_min=band)
+    tr = HandTracker(log=lambda *a: None)
     t0 = time.perf_counter()
     tr.run_file(_video(tid), lambda f: frames.append(f['raw']), detectors)
     return np.stack(frames), 1000 * (time.perf_counter() - t0) / max(len(frames), 1)
@@ -567,38 +569,38 @@ def _det(raw):
     return raw.reshape(len(raw), 2, -1).any(2)
 
 
+def unmasked(p):
+    """S1 neither masks nor excludes anything for participant p (CT3-1, CT3-2b, CT3-3), so the live detection must
+    give S1's landmarks."""
+    from bgclean import landmarks as LM
+    fixed = {t.split('_')[0] for t in (*LM.EXCLUDE_BOXES, *LM.MASK_FIRST_FRAME)}
+    return p not in LM.MASK_X_MIN and p not in LM.EXCLUDE_X_MIN and p not in fixed
+
+
 def _vision_trial(job):
     _quiet()
-    from bgclean import landmarks as LM
-    tid, detectors, both_bands = job
+    tid, detectors = job
     p = tid.split('_')[0]
     ref, _ = _s1(tid)
-    s1_band = LM.MASK_X_MIN.get(p)
-    assert s1_band == LM.EXCLUDE_X_MIN.get(p), p                      # S1: the same bound for the mask and exclusion
-    fixed = tid in LM.EXCLUDE_BOXES or tid in LM.MASK_FIRST_FRAME
-    rows = []
-    for band in ([s1_band, None] if s1_band is not None and both_bands else [s1_band]):
-        got, ms = _detect(tid, band, detectors)
-        same_shape = got.shape == ref.shape
-        dg, dr = _det(got), _det(ref)
-        row = {'trial_id': tid, 'band_x_min': band, 's1_band': s1_band, 's1_fix': fixed, 'detectors': detectors,
-               'frames': len(got), 'frames_s1': len(ref),
-               'identical': bool(same_shape and np.array_equal(got, ref)),
-               'max_abs_diff': float(np.abs(got - ref).max()) if same_shape else np.nan,
-               'det_agree': float((dg == dr).mean()) if same_shape else np.nan,
-               'det_left': float(dg[:, 0].mean()), 'det_right': float(dg[:, 1].mean()),
-               'det_left_s1': float(dr[:, 0].mean()), 'det_right_s1': float(dr[:, 1].mean()),
-               'ms_per_frame': round(ms, 1)}
-        row['expected'] = band == s1_band and not fixed and detectors == 1
-        row['pass'] = row['identical'] if row['expected'] else True
-        rows.append(row)
-        print(tid, 'band', band, 'identical' if row['identical'] else f"differs (agree {row['det_agree']:.3f})",
-              flush=True)
-    return rows
+    got, ms = _detect(tid, detectors)
+    same_shape = got.shape == ref.shape
+    dg, dr = _det(got), _det(ref)
+    row = {'trial_id': tid, 's1_unmasked': unmasked(p), 'detectors': detectors,
+           'frames': len(got), 'frames_s1': len(ref),
+           'identical': bool(same_shape and np.array_equal(got, ref)),
+           'max_abs_diff': float(np.abs(got - ref).max()) if same_shape else np.nan,
+           'det_agree': float((dg == dr).mean()) if same_shape else np.nan,
+           'det_left': float(dg[:, 0].mean()), 'det_right': float(dg[:, 1].mean()),
+           'det_left_s1': float(dr[:, 0].mean()), 'det_right_s1': float(dr[:, 1].mean()),
+           'ms_per_frame': round(ms, 1)}
+    row['expected'] = row['s1_unmasked'] and detectors == 1
+    row['pass'] = row['identical'] if row['expected'] else True
+    print(tid, 'identical' if row['identical'] else f"differs (agree {row['det_agree']:.3f})", flush=True)
+    return row
 
 
-def check_vision(trials, detectors=1, workers=1, both_bands=True):
-    return [r for rows in _map(_vision_trial, [(t, detectors, both_bands) for t in trials], workers) for r in rows]
+def check_vision(trials, detectors=1, workers=1):
+    return list(_map(_vision_trial, [(t, detectors) for t in trials], workers))
 
 
 def check_hands(trials):
@@ -693,11 +695,9 @@ def _realtime_group(job):
     its fold's bundle; pooled R2 against the S1 (1-thread) predictions of S7 on the same frames."""
     _quiet()
     from bgclean import evaluation as EV
-    from bgclean import landmarks as LM
     from glove_console.deploy import lstm_available, paper_k, paper_unit
     units, detectors = job
-    p = units[0].split('_')[0]
-    band = LM.MASK_X_MIN.get(p)
+    s1_unmasked = unmasked(units[0].split('_')[0])
     live, ms = {}, []
     rows = []
     for unit in units:
@@ -710,7 +710,7 @@ def _realtime_group(job):
             for i, t in enumerate(trials):
                 tid = t['trial_id']
                 if tid not in live:
-                    live[tid], m_ = _detect(tid, band, detectors)
+                    live[tid], m_ = _detect(tid, detectors)
                     ms.append(m_)
                 ref, wh = _s1(tid)
                 agree.append((_det(live[tid]) == _det(ref)).sum())
@@ -728,7 +728,7 @@ def _realtime_group(job):
             y, y1, y2 = (np.concatenate(a) for a in acc[m])
             r1, e1 = EV.r2_rmse(y, y1)
             r2, e2 = EV.r2_rmse(y, y2)
-            rows.append({'unit': unit, 'model': m, 'detectors': detectors, 'frames': len(y),
+            rows.append({'unit': unit, 'model': m, 'detectors': detectors, 's1_unmasked': s1_unmasked, 'frames': len(y),
                          'det_agree': float(np.sum(agree) / n_frames), 'R2_1thread': r1, f'R2_{detectors}threads': r2,
                          'dR2': r2 - r1, 'RMSE_1thread': e1, f'RMSE_{detectors}threads': e2,
                          'ms_per_frame_detect': round(float(np.mean(ms)), 1),
@@ -1374,8 +1374,8 @@ def main():
         rows = check_policies(all_units() if a.all else a.items or ['p2_bp_cL'], a.folds, a.workers)
     elif a.check == 'vision':
         import pandas as pd_
-        trials = list(pd_.read_csv(BC.out_root() / 's0' / 'manifest.csv').trial_id) if a.all else a.items or ['p5_bp_02']
-        rows = check_vision(trials, a.detectors or 1, a.workers, both_bands=not a.all)
+        trials = list(pd_.read_csv(BC.out_root() / 's0' / 'manifest.csv').trial_id) if a.all else a.items or ['p2_bp_03']
+        rows = check_vision(trials, a.detectors or 1, a.workers)
     elif a.check == 'hands':
         rows = check_hands(kept_trials() if a.all else a.items or ['p2_bp_03'])
     elif a.check == 'realtime':

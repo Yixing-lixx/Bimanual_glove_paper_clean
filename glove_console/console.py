@@ -17,10 +17,9 @@ taken as the wrist; flagged, not blocked).
 
 Left / right are anatomical (CT2-1b): the camera's landmarks are in S1's slots (slot 0 = left hand,
 vision.HandTracker), a_hand 'L' / 'R' is the participant's left / right hand, and the c hand is slot
-config.c_slot(a_hand). Trials are written with meta 'slots': 'anatomical' (session.py). The experimenter's band
-(p['band_x_min'], x in the original camera image; None = off, the default; task O2): blacked out before detection
-and its detections dropped, as S1 does for the participants with a band (vision.HandTracker); fixed per trial,
-kept in session.json and console_last.json, recorded in meta['camera'] and shaded on the preview.
+config.c_slot(a_hand). Trials are written with meta 'slots': 'anatomical' (session.py). No experimenter band
+online (CO2-1b, task O8): the experimenter stays out of view; a 'band_x_min' left in an old session.json or
+console_last.json is ignored.
 
 Threads: camera (vision.HandTracker, frames in order) -> policy (online.Policy, one frame at a time, so a slow
 frame delays but never skips) -> latest command u in [0, 1]. The output stage runs at 50 Hz on its own: it maps
@@ -76,7 +75,7 @@ from glove_console import config as C
 from glove_console import recorder as R
 from glove_console import session as SS
 from glove_console import wrist as W
-from glove_console.vision import HandTracker, draw_band, jpeg, preview, probe_cameras
+from glove_console.vision import HandTracker, jpeg, preview, probe_cameras
 
 DEFAULTS = {
     'subject': '', 'notes': '', 'collect_mode': 'patch',
@@ -87,7 +86,6 @@ DEFAULTS = {
     'margin': 15.0, 'record': True, 'record_video': False, 'record_tests': False,
     'camera': '0', 'cam_w': 1280, 'cam_h': 720, 'detectors': 2,
     'a_wrist': 'hand', 'lock_c_hand': False, 'wrist_dx': 0.0, 'wrist_dy': 0.0,
-    'band_x_min': None,                                               # experimenter's band (original x), None = off
     'test_kind': 'manual', 'test_level': 0.3, 'test_period': 4.0, 'test_duration': 20.0,
 }
 LIVE_KEYS = {'notes', 'p_max', 'p_min', 'invert', 'y_lo', 'y_hi', 'rate', 'smooth_tau', 'lost_ms', 'lost_action',
@@ -95,7 +93,6 @@ LIVE_KEYS = {'notes', 'p_max', 'p_min', 'invert', 'y_lo', 'y_hi', 'rate', 'smoot
 ACTIVE = ('countdown', 'trial', 'test', 'ending')
 ROLES = ('collect', 'control')
 RELIABLE_R2 = 0.3                                                     # below: the model is flagged unreliable
-BAND_RANGE = (0.5, 0.99)                                              # allowed band_x_min (original-image x)
 CAM_RETRY_S = 3.0                                                     # camera index not open: try again after
 CAM_RELEASE_S = 10.0                                                  # no tab of this page this long: release it
 CAM_GRACE_S = 30.0                                                    # after start: open before a tab connects
@@ -114,7 +111,6 @@ class Console:
         last = SS.last_camera()                                       # the camera index; size and detectors: defaults
         if last.get('camera') is not None:
             self.p['camera'] = str(last['camera'])
-        self.p['band_x_min'] = last.get('band_x_min')                 # the last band set (None = off)
         self.session = None
         self.reg = None
         self.cam = HandTracker(log=self.log, detect=False)            # MediaPipe only in trials (D29)
@@ -209,8 +205,6 @@ class Console:
             cam = i.get('camera') or {}
             if not self.cam.running and cam.get('camera') is not None:  # the keeper opens the session's camera
                 self.p['camera'] = str(cam['camera'])
-            if 'band_x_min' in i:                                     # the session's experimenter band (O2)
-                self.p['band_x_min'] = i['band_x_min']
         f = SS.colours_file(name)
         if self.role == 'collect':
             if f.exists():                                            # continuing: the colours of this session
@@ -430,9 +424,6 @@ class Console:
             if res is not None and res['union'] is not None:
                 W.dim(img, W.full(res['union'], img.shape))
             p0 = None if a_mp is None else a_mp[0, :2] * wh
-            band = self.p['band_x_min']
-            if band is not None:
-                draw_band(img, band)
             jpg = preview(None, draw_raw, c, img=img, draw=None if res is None else (lambda im: W.draw(im, res, w, p0)))
             with self.lock:
                 self.jpeg, self.jpeg_seq = jpg, self.jpeg_seq + 1
@@ -519,8 +510,7 @@ class Console:
         """MediaPipe for the frames captured from t_perf on (a fresh detection run, vision.HandTracker)."""
         with self.lock:
             self.det_hist.clear()
-            band = self.p['band_x_min']
-        self.cam.detect_from(t_perf, band)
+        self.cam.detect_from(t_perf)
 
     def wrist_info(self):
         with self.lock:
@@ -802,8 +792,7 @@ class Console:
                 'test': {k: p[k] for k in ('test_kind', 'test_level', 'test_period', 'test_duration')} if kind == 'test' else None,
                 'station': reg and {'port': reg.port, 'sim': reg.sim, 'outlet': C.OUTLET},
                 'camera': {'source': str(self.cam.source), 'wh': list(self.cam.wh) if self.cam.wh else None,
-                           'detectors': self.cam.detectors, 'backend': self.cam.backend,
-                           'band_x_min': p['band_x_min']},
+                           'detectors': self.cam.detectors, 'backend': self.cam.backend},
                 'wh': list(self.cam.wh) if self.cam.wh else None, 'fps': C.FPS,
                 'a_wrist': {'source': p['a_wrist'] if self.role == 'control' else 'hand',
                             'offset': [p['wrist_dx'], p['wrist_dy']], 'offset_src': self.offset_src,
@@ -929,10 +918,6 @@ class Console:
                     raise RuntimeError(f'a_wrist 只能是 hand / colour，不是 {v}')
                 elif k == 'collect_mode' and v not in ('bare', 'patch'):
                     raise RuntimeError(f'collect_mode 只能是 bare / patch，不是 {v}')
-                elif k == 'band_x_min':
-                    v = None if v in (None, '', False) else float(v)
-                    if v is not None and not BAND_RANGE[0] <= v <= BAND_RANGE[1]:
-                        raise RuntimeError(f'排除带的边界要在 {BAND_RANGE[0]}–{BAND_RANGE[1]} 之间，不是 {v}')
                 elif k in ('task', 'a_hand') and self.role == 'control' and self.bundle is not None:
                     raise RuntimeError('任务和 a 手由加载的模型决定')
                 elif isinstance(DEFAULTS[k], bool):
@@ -944,12 +929,6 @@ class Console:
                 self.p[k] = v
             if 'collect_mode' in d:
                 self.wrist_hist.clear()
-            band, session = self.p['band_x_min'], self.session
-        if 'band_x_min' in d:                                         # kept for the session and the next start
-            SS.save_camera(band_x_min=band)
-            if session:
-                SS.update_info(session, band_x_min=band)
-            self.log('[camera] 实验人员排除带：' + ('关' if band is None else f'原始画面 x ≥ {band:.2f}（页面画面的左边缘）'))
 
     # ------------------------------------------------------------------ policy thread
 
@@ -1119,7 +1098,7 @@ class Console:
                 'camera': {'running': self.cam.running, 'source': str(self.cam.source), 'wh': self.cam.wh,
                            'fps': round(self.cam.fps, 1), 'backlog': self.cam.backlog, 'dropped': self.cam.dropped,
                            'detectors': self.cam.detectors, 'backend': self.cam.backend,
-                           'detecting': self.cam.detecting, 'band_x_min': self.p['band_x_min'],
+                           'detecting': self.cam.detecting,
                            'error': None if self.cam.running or self.cam_opening else self.cam.error,
                            'selected': str(self.p['camera']), 'opening': self.cam_opening, 'note': self.cam_note,
                            'cameras': self.cameras, 'probing': self.probing,

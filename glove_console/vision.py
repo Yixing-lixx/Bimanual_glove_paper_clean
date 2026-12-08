@@ -3,17 +3,14 @@
 Same extraction as the training data (bgclean.landmarks, S1): the frame is mirrored horizontally (camera opposite
 the participant), MediaPipe Hand Landmarker in VIDEO mode (2 hands, detection and tracking confidence 0.5,
 timestamp = frame x 1000 / fps, frame counted from the start of the detection run), one detection call per frame
-(landmarks.detect_frame); the optional band of the experimenter's side; and the anatomical assignment of S1
-(landmarks.Assigner, CT2-1b: slot 0 = left hand, slot 1 = right hand, by image position when two hands are seen,
-by continuity when one is), which only looks back and runs here one frame at a time with a new Assigner per
-detection run.
+(landmarks.detect_frame); and the anatomical assignment of S1 (landmarks.Assigner, CT2-1b: slot 0 = left hand,
+slot 1 = right hand, by image position when two hands are seen, by continuity when one is), which only looks back
+and runs here one frame at a time with a new Assigner per detection run.
 
-The experimenter's band (task O2; off by default): band_x_min = x in the ORIGINAL camera image (before the
-mirroring; the left edge of the pages' mirrored preview), as S1 does it for the participants with a band
-(landmarks.MASK_X_MIN and EXCLUDE_X_MIN, both 0.90; CT3-1, CT3-2b): the columns x >= band_x_min of each frame are
-blacked out before detection (landmarks.mask_column), and detections whose centroid lies beyond it are dropped
-(landmarks.exclude_frame). It is fixed per detection run (detect_from(t, band_x_min); run_file: the constructor's).
-S1's per-trial fixes (CT3-3: EXCLUDE_BOXES, MASK_FIRST_FRAME) are offline only.
+Nothing is masked or excluded online (CO2-1b, task O8): the experimenter stays out of the camera's view. S1's
+handling of the experimenter's hand (CT3-1 exclusion, CT3-2 mask, CT3-3 per-trial fixes; landmarks.MASK_X_MIN,
+EXCLUDE_X_MIN, EXCLUDE_BOXES, MASK_FIRST_FRAME) is offline only, so the live landmarks equal S1's for the
+participants S1 does not mask (p2, p4, p6, p7; check_online.py vision).
 
 A frame is handed on, in order, as
 {'idx', 't' (capture time), 'raw' (2, 21, 3), 'detections' (the kept detections, MediaPipe order), 'bgr' (as
@@ -170,10 +167,8 @@ class HandTracker:
     emulate_camera = None       # (W, H): a video file played as a camera (O6): resized to W x H, paced in real time,
                                 # frames dropped when the detectors fall behind (DETECT_QUEUE), as from a camera
 
-    def __init__(self, log=print, detect=True, band_x_min=None):
+    def __init__(self, log=print, detect=True):
         self.log = log
-        self.band_x_min = band_x_min                                  # run_file's band (original-image x), None = off
-        self.det_band = band_x_min                                    # the band of the current detection run
         self.stop_evt = threading.Event()
         self.thread = None
         self.source, self.wh, self.fps, self.backlog, self.dropped, self.detectors = None, None, 0.0, 0, 0, 0
@@ -195,13 +190,11 @@ class HandTracker:
         """A detection run is on (its frames may start a little later, at its t)."""
         return self.det_t0 is not None
 
-    def detect_from(self, t_perf, band_x_min=None):
-        """Start a detection run for the frames captured at or after t_perf (time.perf_counter()), with the
-        experimenter's band band_x_min (original-image x; None = off) for all of its frames."""
+    def detect_from(self, t_perf):
+        """Start a detection run for the frames captured at or after t_perf (time.perf_counter())."""
         with self.det_lock:
             self.det_run += 1
             self.det_t0, self.det_first, run = t_perf, None, self.det_run
-            self.det_band = None if band_x_min is None else float(band_x_min)
         for q in self._inq:                                           # create the detectors now, not at t
             try:
                 q.put_nowait(('new', run))
@@ -270,12 +263,11 @@ class HandTracker:
         self.log(f'[camera] {source}: {self.wh[0]}×{self.wh[1]}, {backend}, {n} detector(s)')
 
         inq = [queue.Queue(maxsize=DETECT_QUEUE if live else 15) for _ in range(n)]
-        done, cond = {}, threading.Condition()                        # idx -> (time, image, (k, result, band), flag, run)
+        done, cond = {}, threading.Condition()                        # idx -> (time, image, result, flag, run)
         with self.det_lock:
             if self.always:                                           # one run from frame 0: k = idx, as before
                 self.det_run += 1
                 self.det_t0, self.det_first = -1.0, None
-                self.det_band = self.band_x_min
             else:
                 self.det_t0 = None
         self._inq = inq
@@ -296,11 +288,10 @@ class HandTracker:
                             det, run = LM.make_detector(model), r
                         if item[0] == 'new':
                             continue
-                    idx, t, bgr, k, _, band = item
-                    col = None if band is None else LM.mask_column(bgr.shape[1], band)
-                    res = LM.detect_frame(det, bgr, int(k * 1000 / fps_src), mask_col=col)
+                    idx, t, bgr, k, _ = item
+                    res = LM.detect_frame(det, bgr, int(k * 1000 / fps_src))
                     with cond:
-                        done[idx] = (t, bgr, (k, res, band), 'ok', run)
+                        done[idx] = (t, bgr, res, 'ok', run)
                         cond.notify_all()
             except Exception as e:                                    # without it the emitter waits forever
                 self._fail(f'手部检测出错：{e!r}')
@@ -327,8 +318,7 @@ class HandTracker:
                     asg, asg_run = LM.Assigner(W, Hh), run
                 raw, detections = np.zeros((2, 21, 3), np.float32), []
                 if found is not None:                                 # lost / not detected: the causal fill holds
-                    k, (xyz, lab, score, n), band = found
-                    xyz, lab, score, n, _, _ = LM.exclude_frame(xyz, lab, score, n, band, k)
+                    xyz, lab, score, n = found
                     raw = asg.step(xyz, lab, score, n)[0]
                     detections = [xyz[i] for i in range(n)]
                 ticks = (ticks + [t])[-30:]
@@ -364,14 +354,14 @@ class HandTracker:
                 on = self.det_t0 is not None and t >= self.det_t0
                 if on and self.det_first is None:
                     self.det_first = idx
-                run, k, band = self.det_run, (idx - self.det_first if on else None), self.det_band
+                run, k = self.det_run, (idx - self.det_first if on else None)
             if not on:                                                # no detection run: preview and colours only
                 with cond:
                     done[idx] = (t, bgr, None, 'off', run)
                     cond.notify_all()
             elif live:
                 try:
-                    inq[k % n].put_nowait((idx, t, bgr, k, run, band))
+                    inq[k % n].put_nowait((idx, t, bgr, k, run))
                 except queue.Full:                                    # detectors behind: frame lost
                     self.dropped += 1
                     with cond:
@@ -380,7 +370,7 @@ class HandTracker:
             else:
                 while not self.stop_evt.is_set():                     # bounded, so a dead detector cannot hang it
                     try:
-                        inq[k % n].put((idx, t, bgr, k, run, band), timeout=0.2)
+                        inq[k % n].put((idx, t, bgr, k, run), timeout=0.2)
                         break
                     except queue.Full:
                         pass
@@ -424,18 +414,6 @@ def preview(bgr, raw, c, width=640, img=None, draw=None):
     if draw is not None:
         draw(img)
     return jpeg(img, width)
-
-
-def draw_band(img, band_x_min):
-    """Shade the experimenter's band on the MIRRORED frame (in place): original x >= band_x_min is mirrored x <=
-    1 - band_x_min, the left edge of the preview."""
-    w = img.shape[1]
-    x1 = int(np.floor((1 - band_x_min) * w))
-    if x1 > 0:
-        img[:, :x1] = (img[:, :x1] * 0.35).astype(img.dtype)
-        cv2.line(img, (x1, 0), (x1, img.shape[0] - 1), (0, 200, 255), 2, cv2.LINE_AA)
-        cv2.putText(img, 'band', (4, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 200, 255), 2, cv2.LINE_AA)
-    return img
 
 
 def jpeg(img, width=640):

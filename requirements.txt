@@ -9,7 +9,9 @@ matplotlib==3.10.8
 opencv-contrib-python==5.0.0.93
 mediapipe==1.0.1
 # baseline results used the CUDA 12.1 build: install it first with
-#   pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu121
+#   pip install torch==2.5.1
+# the glove console's serial link to the pressure-regulator station (glove_console/regulator.py: import serial)
+pyserial==3.5 --index-url https://download.pytorch.org/whl/cu121
 # The glove console needs torch too (Direct-LSTM, O1.a): the CPU build is enough to run it; fine-tuning uses the GPU
 # when there is one.
 torch==2.5.1

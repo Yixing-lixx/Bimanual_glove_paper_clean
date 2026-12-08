@@ -5,8 +5,8 @@ static f_rel features (s from all trials), consistency and roughness of the 6 ca
 candidates, G = 0.1852); then leave one trial out: Direct-GB on the fold's 72-D state (as S7) for each candidate,
 PCA1 refitted on the training trials. Check: the thumb-fingers row reproduces the S7 Direct-GB R2 (same state,
 learner and target).
-C16: the target stays y whatever the result; the table only decides whether the paper keeps the target section
-(y must have the highest median consistency).
+C16 / C20: the target stays y whatever the result; the paper keeps the target section and reports every statistic
+as it is (C20 replaces the C16 rule that y must have the highest median consistency).
 
 Input:  <BG_OUT>/s2/units.csv, <BG_OUT>/s3/<trial>.npz (cand, ang_off, cand_raw, ang_raw, det),
         <BG_OUT>/s8/<unit>.npz (original-tempo feature parts), <BG_OUT>/s7/units.csv (identity check)
@@ -14,8 +14,9 @@ Output: <BG_OUT>/s9/targets/units.csv          unit x candidate: consistency, ro
                                                variance, noise SD, target SD, R2_max (robust / plain), R2, R2 / R2_max
         <BG_OUT>/s9/targets/aligned/<unit>.npz z-scored candidates of every trial on the DBA template axis (figure A),
                                                trial ids, template length, PCA1 axis
-        results/table2_target_candidates.csv   median over the 38 units per candidate, mean consistency, units where
-                                               the candidate is the most consistent, units where y is more consistent
+        results/table2_target_candidates.csv   median over the 38 units per candidate; for consistency and GB R2 also
+                                               the mean, the units where the candidate is highest and the units where
+                                               y is higher than the candidate (C20)
         <BG_OUT>/s9/targets/params.json
 
 Run:  python scripts/s9_targets.py
@@ -123,17 +124,21 @@ def unit_job(row: dict) -> list[dict]:
 
 
 def table(df: pd.DataFrame, diff: float) -> pd.DataFrame:
-    """Median over units per candidate, plus the mean consistency, the units where the candidate has the highest
-    consistency and the units where y (thumb_fingers) has a higher consistency than the candidate."""
+    """Median over units per candidate, plus, for consistency and for the Direct-GB R2: the mean over units, the units
+    where the candidate has the highest value and the units where y (thumb_fingers) has a higher value than the
+    candidate."""
     cols = ['consistency', 'R2', 'roughness', 'R2_ceiling', 'R2_ceiling_nonrobust', 'noise_sd_target', 'target_sd',
             'R2_share_of_ceiling', 'corr_with_opening']
     med = df.groupby('candidate')[cols].median().reindex(TG.CANDS)
     med.insert(0, 'n_units', df.groupby('candidate').unit.nunique().reindex(TG.CANDS))
-    med['consistency_mean'] = df.groupby('candidate').consistency.mean().reindex(TG.CANDS)
-    best = df.loc[df.groupby('unit').consistency.idxmax()].candidate.value_counts().reindex(TG.CANDS).fillna(0)
-    med['units_highest_consistency'] = best.astype(int)
-    w = df.pivot_table(index='unit', columns='candidate', values='consistency')
-    med['units_y_more_consistent'] = [int((w['thumb_fingers'] > w[c]).sum()) for c in TG.CANDS]
+    for col, mean_name, best_name, y_name in (('consistency', 'consistency_mean', 'units_highest_consistency',
+                                               'units_y_more_consistent'),
+                                              ('R2', 'R2_mean', 'units_highest_R2', 'units_y_higher_R2')):
+        med[mean_name] = df.groupby('candidate')[col].mean().reindex(TG.CANDS)
+        best = df.loc[df.groupby('unit')[col].idxmax()].candidate.value_counts().reindex(TG.CANDS).fillna(0)
+        med[best_name] = best.astype(int)
+        w = df.pivot_table(index='unit', columns='candidate', values=col)
+        med[y_name] = [int((w['thumb_fingers'] > w[c]).sum()) for c in TG.CANDS]
     return med
 
 
@@ -162,7 +167,7 @@ def main():
     med = table(df, diff)
     res = C.REPO / 'results'
     res.mkdir(exist_ok=True)
-    med.round(4).to_csv(res / 'table2_target_candidates.csv')
+    med.round(6).to_csv(res / 'table2_target_candidates.csv')  # 6 places: the LaTeX table rounds to 3 (no double rounding)
     json.dump({'candidates': list(TG.CANDS), 'align_features': list(TG.ALIGN), 'band': TG.BAND,
                'dba_iterations': TG.DBA_ITER, 'dba_tolerance': TG.DBA_TOL, 'noise_gain_G': G,
                'gb': 'as S7 Direct-GB', 'identity_thumb_fingers_vs_s7_direct_gb_maxdiff': diff},

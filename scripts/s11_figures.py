@@ -1,7 +1,7 @@
 """S11: result figures A-F (tasks.md T14) as pdf and png, each with its data as csv, in results/figures/.
 
-    A  target y of a typical unit: all trials over linearly normalised time, and on the DBA template axis (C16: the
-       candidate comparison is not in the paper, so only y is drawn)
+    A  target: (a, b) y of a typical unit, all trials over linearly normalised time and on the DBA template axis;
+       (c-f) the 6 candidate targets over the 38 units: consistency, Direct-GB R2, roughness, noise ceiling (C20)
     B  segmentation example: rel and T labels of every trial of the typical unit, with y
     C  rel vs T over the 38 units: eta2 of y and online tracking rate (paired)
     D  main result: original-tempo R2 of the 8 models (unit points and box)
@@ -46,6 +46,9 @@ MODELS = ['Direct-Linear', 'Staged-T-Linear', 'Staged-rel-Linear', 'Direct-GMR',
           'Direct-GB', 'Direct-LSTM']
 TEMPO_LABEL = {'none': 'Original', 'global': 'Global ×1.5', 'local': 'Local ×2.5', 'pause': 'Pause 0.7 s'}
 W1, W2 = 3.5, 7.16                                   # IEEE single and double column widths (in)
+CAND_ORDER = ['thumb_fingers', 'four_finger', 'PCA1', 'total_bend', 'thumb_index', 'opening']      # as table 2
+CAND_LABEL = {'thumb_fingers': 'y', 'four_finger': 'four-finger flex.', 'PCA1': 'joint PCA1',
+              'total_bend': 'total bend', 'thumb_index': 'thumb–index', 'opening': 'openness'}
 
 
 def style():
@@ -87,7 +90,10 @@ def fig_a(unit: str):
         al = z['aligned'][:, :, list(z['candidates']).index('thumb_fingers')].astype(float)
     yall = np.concatenate([y[m] for y, m in zip(ys, ms)])
     al = al * (yall.std() + 1e-12) + yall.mean()
-    fig, ax = plt.subplots(1, 2, figsize=(W2, 2.2), sharey=True)
+    fig = plt.figure(figsize=(W2, 4.6))
+    gs = fig.add_gridspec(2, 4, height_ratios=(1.0, 1.0), hspace=0.75, wspace=0.45)
+    ax = [fig.add_subplot(gs[0, :2])]
+    ax.append(fig.add_subplot(gs[0, 2:], sharey=ax[0]))
     rows = []
     for tid, y, m in zip(ids, ys, ms):
         t = np.arange(len(y)) / (len(y) - 1)
@@ -105,6 +111,21 @@ def fig_a(unit: str):
     ax[0].set(xlabel='normalised time', ylabel='y (palm lengths)', title=f'(a) {unit}: {len(ids)} trials, linear time')
     ax[1].set(xlabel='DBA template axis (normalised)', title='(b) aligned on bimanual relation (DBA)')
     ax[1].legend(loc='upper left')
+    # (c-f) candidates over the 38 units: y highlighted, the others in neutral grey; bar = median
+    cand = pd.read_csv(C.out_root() / 's9' / 'targets' / 'units.csv')
+    for j, (col, title) in enumerate((('consistency', '(c) consistency C'), ('R2', '(d) Direct-GB R²'),
+                                      ('roughness', '(e) roughness'), ('R2_ceiling', '(f) noise ceiling R²max'))):
+        a = fig.add_subplot(gs[1, j])
+        for i, c in enumerate(CAND_ORDER):
+            v = cand.loc[cand.candidate == c, col].to_numpy()
+            x = i + np.random.default_rng(i).uniform(-0.18, 0.18, len(v))
+            a.scatter(x, v, s=6, color=STRUCT['Direct'] if c == 'thumb_fingers' else INK2,
+                      alpha=0.8 if c == 'thumb_fingers' else 0.45, linewidth=0, zorder=2)
+            a.plot([i - 0.3, i + 0.3], [np.median(v)] * 2, color=INK, lw=1.6, zorder=3)
+            rows += [{'panel': col, 'trial_id': u, 'x': c, 'y': w}
+                     for u, w in zip(cand.loc[cand.candidate == c, 'unit'], v)]
+        a.set_xticks(range(len(CAND_ORDER)), [CAND_LABEL[c] for c in CAND_ORDER], rotation=60, ha='right')
+        a.set_title(title)
     save(fig, 'figA_target', pd.DataFrame(rows))
 
 

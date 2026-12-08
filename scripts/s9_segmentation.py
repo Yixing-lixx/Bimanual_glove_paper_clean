@@ -113,7 +113,7 @@ def main():
     tab.loc['n_units', 'median'] = len(df)
     res = C.REPO / 'results'
     res.mkdir(exist_ok=True)
-    tab.round(4).to_csv(res / 'table3_segmentation.csv', index_label='quantity')
+    tab.round(6).to_csv(res / 'table3_segmentation.csv', index_label='quantity')  # 6 places: no double rounding in the LaTeX table
     json.dump({'k': 'k_rel from out/s6/k.csv', 'min_scored_frames_eta2': MIN_FRAMES,
                'eta2_T': 'equal-time bins with the number of rel segments present in the trial',
                'tracking': 'S7 leave-one-trial-out gates, original tempo, all frames'},

@@ -1,7 +1,8 @@
 """S1: extract hand landmarks from every trial video and assign them to the anatomical left / right hand.
 
-Method section 1.2 with decisions C12 (assignment) and C13 (experimenter's hand: per-participant exclusion band
-at the right edge of the original image, applied before the assignment). Videos are processed one after another, each with a new MediaPipe
+Method section 1.2 with decisions C12 (assignment), C13 (experimenter's hand: per-participant exclusion band
+at the right edge of the original image, applied before the assignment) and C18 (for p5 that band is blacked out
+in every frame before detection, MASK_X_MIN in bgclean/landmarks.py). Videos are processed one after another, each with a new MediaPipe
 detector. Left / right are anatomical: in the original MP4 the image left shows the participant's right hand.
 
 Input:  <BG_OUT>/s0/manifest.csv, the videos under BG_VIDEO_ROOT, data/hand_landmarker.task (sha256 checked)
@@ -12,7 +13,8 @@ Output: <BG_OUT>/s1/<trial_id>.npz   raw (T,2,21,3) float32, slot 0 = left hand,
                                      det_index (T,2) int8 (detection that ended in each slot, -1 = none);
                                      MediaPipe's raw detections in its own order: det_xyz (T,2,21,3),
                                      det_label (T,2) int8 (label of the mirrored frame: 0 'Left', 1 'Right',
-                                     -1 none), det_score (T,2), n_det (T,); width, height, fps_container, trial_id
+                                     -1 none), det_score (T,2), n_det (T,); width, height, fps_container, trial_id,
+                                     mask_x_min (C18 mask bound used for the detections, NaN = none)
         <BG_OUT>/s1/summary.csv      one row per trial: detection rate per hand, both / none rates, counts of
                                      flagged frames, frames that differ from the old rule, jump frames, and
                                      detections near the right edge of the original image
@@ -21,9 +23,13 @@ Output: <BG_OUT>/s1/<trial_id>.npz   raw (T,2,21,3) float32, slot 0 = left hand,
 Run:  python scripts/s1_landmarks.py                       (all 286 videos; BG_VIDEO_ROOT set)
       python scripts/s1_landmarks.py --trials p3_bp_01     (a subset, for testing)
       python scripts/s1_landmarks.py --resume              (skip trials whose npz already exists)
+      python scripts/s1_landmarks.py --participants p5     (only these participants' videos, e.g. after a change of
+                                                            MASK_X_MIN; then --reassign over all trials rebuilds
+                                                            summary.csv and params.json)
       python scripts/s1_landmarks.py --reassign            (keep the saved MediaPipe detections, redo only the
                                                             hand assignment; MediaPipe is deterministic, so the
-                                                            result equals a full run)
+                                                            result equals a full run; stops if a saved mask bound
+                                                            differs from MASK_X_MIN)
 """
 
 import argparse
@@ -43,8 +49,8 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from bgclean import config as C  # noqa: E402
-from bgclean.landmarks import (EXCLUDE_X_MIN, AssignParams, DetectorParams, assign_trial,  # noqa: E402
-                               check_model, detect_video, trial_summary)
+from bgclean.landmarks import (EXCLUDE_X_MIN, MASK_X_MIN, AssignParams, DetectorParams,  # noqa: E402
+                               assign_trial, check_model, detect_video, trial_summary)
 
 DET_KEYS = ('det_xyz', 'det_label', 'det_score', 'n_det')
 
@@ -52,8 +58,13 @@ DET_KEYS = ('det_xyz', 'det_label', 'det_score', 'n_det')
 def load_detections(npz: Path) -> dict:
     with np.load(npz) as z:
         det = {k: z[k] for k in DET_KEYS}
-        det.update(width=int(z['width']), height=int(z['height']), fps_container=float(z['fps_container']))
+        det.update(width=int(z['width']), height=int(z['height']), fps_container=float(z['fps_container']),
+                   mask_x_min=float(z['mask_x_min']) if 'mask_x_min' in z.files else float('nan'))
     return det
+
+
+def same_mask(saved: float, wanted: float | None) -> bool:
+    return np.isnan(saved) if wanted is None else (not np.isnan(saved) and abs(saved - wanted) < 1e-12)
 
 
 def assign(trial_id: str, det: dict, params: AssignParams, use_exclusion: bool) -> dict:
@@ -68,7 +79,10 @@ def main():
     ap.add_argument('--resume', action='store_true', help='skip trials whose npz already exists')
     ap.add_argument('--reassign', action='store_true',
                     help='reuse the MediaPipe detections saved in each npz and redo only the hand assignment')
+    ap.add_argument('--participants', nargs='*', help='only the videos of these participants')
     ap.add_argument('--no-exclusion', action='store_true', help='skip the C13 exclusion bands (for comparison)')
+    ap.add_argument('--no-mask', action='store_true', help='detect without the C18 mask (for comparison)')
+    ap.add_argument('--mask-x-min', type=float, help='override the C18 bound of the masked participants (testing)')
     args = ap.parse_args()
     if args.resume and args.reassign:
         raise SystemExit('--resume and --reassign exclude each other')
@@ -83,6 +97,10 @@ def main():
         if unknown:
             raise SystemExit(f'unknown trial ids: {sorted(unknown)}')
         m = m[m.trial_id.isin(args.trials)]
+    if args.participants:
+        m = m[m.trial_id.str.split('_').str[0].isin(args.participants)]
+    masks = {} if args.no_mask else {q: (args.mask_x_min or b) for q, b in MASK_X_MIN.items()}
+    subset = bool(args.trials or args.participants)
     sha = check_model(args.model)
     dparams, aparams = DetectorParams(), AssignParams()
 
@@ -95,7 +113,11 @@ def main():
             asg = assign(r.trial_id, det, aparams, not args.no_exclusion)
         else:
             ts = time.time()
-            det = load_detections(npz) if args.reassign else detect_video(root / r.path, args.model, dparams)
+            want = masks.get(r.trial_id.split('_')[0])
+            det = load_detections(npz) if args.reassign else detect_video(root / r.path, args.model, dparams, want)
+            if args.reassign and not same_mask(det['mask_x_min'], want):
+                raise SystemExit(f'{r.trial_id}: saved detections used mask {det["mask_x_min"]}, MASK_X_MIN says '
+                                 f'{want}; rerun the detection of this participant (--participants)')
             T = len(det['n_det'])
             if T != r.n_frames or det['width'] != r.width or det['height'] != r.height:
                 raise RuntimeError(f'{r.trial_id}: {T} frames {det["width"]}x{det["height"]}, manifest says '
@@ -104,11 +126,11 @@ def main():
             np.savez_compressed(npz, trial_id=r.trial_id, **asg, **det)
             if not args.reassign:
                 print(f'[{i}/{len(m)}] {r.trial_id}: {T} frames in {time.time() - ts:.1f} s', flush=True)
-        rows.append(trial_summary(r.trial_id, det, asg, aparams))
+        rows.append(trial_summary(r.trial_id, det, asg, aparams) | {'mask_x_min': det['mask_x_min']})
 
     s = pd.DataFrame(rows)
-    s.to_csv(out / ('summary.csv' if not args.trials else 'summary_subset.csv'), index=False)
-    params_path = out / ('params.json' if not args.trials else 'params_subset.json')
+    s.to_csv(out / ('summary.csv' if not subset else 'summary_subset.csv'), index=False)
+    params_path = out / ('params.json' if not subset else 'params_subset.json')
     mode = 'reassign' if args.reassign else ('resume' if args.resume else 'full')
     detection_seconds = round(time.time() - t0, 1)
     if args.reassign and params_path.exists():              # keep the timing of the run that made the detections
@@ -119,10 +141,13 @@ def main():
                'exclusion': {'rule': 'C13: drop detections whose centroid x in the original image exceeds the '
                                      'participant bound, before the assignment',
                              'x_min_original_image': {} if args.no_exclusion else EXCLUDE_X_MIN},
+               'mask': {'rule': 'C18: columns x >= bound * width of every original frame set to black before '
+                                'mirroring and detection', 'x_min_original_image': masks},
                'slots': {'0': 'anatomical left hand', '1': 'anatomical right hand'},
                'coordinates': 'MediaPipe image landmarks of the horizontally mirrored frame',
                'model': str(args.model), 'model_sha256': sha, 'video_root': str(root),
-               'manifest': str(manifest_path), 'n_trials': len(m), 'trials': args.trials or 'all',
+               'manifest': str(manifest_path), 'n_trials': len(m),
+               'trials': args.trials or (f'participants {args.participants}' if args.participants else 'all'),
                'python': platform.python_version(), 'mediapipe': mp.__version__, 'opencv': cv2.__version__,
                'numpy': np.__version__, 'platform': platform.platform(),
                'run_seconds': round(time.time() - t0, 1)},

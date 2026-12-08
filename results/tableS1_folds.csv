@@ -1,14 +1,14 @@
 setting,value
 Units / folds,38 / 558
-Phase count k (units),"3: 18, 4: 17, 5: 3"
-Kept f_rel columns (folds),16--20 (median 17)
-"Ridge alpha, Direct-Linear (folds)","0.1: 7, 10: 4, 100: 271, 1000: 253, 10000: 23"
-"Ridge alpha, Staged-T-Linear (folds)","10: 3, 100: 13, 1000: 390, 10000: 152"
-"Ridge alpha, Staged-rel-Linear (folds)","10: 1, 100: 31, 1000: 374, 10000: 152"
+Phase count k (units),"3: 17, 4: 18, 5: 3"
+Kept f_rel columns (folds),16--20 (median 18)
+"Ridge alpha, Direct-Linear (folds)","0.1: 7, 10: 4, 100: 268, 1000: 257, 10000: 22"
+"Ridge alpha, Staged-T-Linear (folds)","10: 3, 100: 13, 1000: 395, 10000: 147"
+"Ridge alpha, Staged-rel-Linear (folds)","10: 1, 100: 32, 1000: 384, 10000: 141"
 GMR components K (folds),6: 558
 GMR EM converged / max iterations,558/558 / 90
 "Staged-GMR identity check, max |diff|",1.1e-15
 Direct-LSTM runs,30 (10 participants x 3 seeds)
-Direct-LSTM fine-tuning steps n* (runs),"25: 15, 50: 9, 100: 6"
-Direct-LSTM pretraining epochs (best epoch),26--100 (median 44.5; best 1--75)
+Direct-LSTM fine-tuning steps n* (runs),"25: 13, 50: 12, 100: 3, 200: 2"
+Direct-LSTM pretraining epochs (best epoch),26--88 (median 43; best 1--63)
 Direct-LSTM parameters,104449

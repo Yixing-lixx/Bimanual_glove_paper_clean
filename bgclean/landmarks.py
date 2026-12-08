@@ -12,6 +12,8 @@ reversed ('Left' = right hand); it is kept only as raw data.
 
 exclude_detections drops detections inside a participant's exclusion band at the right edge of the original
 image, where the experimenter stands (decision C13, EXCLUDE_X_MIN); it runs before the assignment.
+For participants in MASK_X_MIN (decision C18) detect_video blacks out that band of every original frame before
+MediaPipe sees it, so the experimenter's hand cannot take one of MediaPipe's two hand slots.
 assign_hands puts the detections into slot 0 = left hand, slot 1 = right hand (rule in its docstring).
 assign_hands_old re-implements the old repository's continuity rule, whose slot 0 was MediaPipe's 'Left'
 (= anatomical right hand); it is used only to count how many frames differ from the old result.
@@ -38,6 +40,16 @@ MODEL_SHA256 = 'fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1
 # reached at most 0.86 apart from 4 frames of p3_bp_06 (experimenter's hand entering, 0.86-0.89, kept).
 # p2 is not listed: its only detections beyond 0.90 (p2_bp_09, 2 frames) are the participant's own left hand.
 EXCLUDE_X_MIN = {'p1': 0.90, 'p3': 0.90, 'p5': 0.90, 'p8': 0.90, 'p9': 0.90, 'p10': 0.90}
+
+# C18: for these participants every ORIGINAL (unflipped) frame has the columns x >= bound * width set to black
+# before mirroring and detection. Only p5, where the experimenter's hand took a MediaPipe slot often enough to
+# hide the participant's hand (T3: right hand of p5 bp missed in 41 % of frames). The C13 band stays as a fallback.
+MASK_X_MIN = {'p5': 0.90}
+
+
+def mask_column(width: int, x_min: float) -> int:
+    """First masked column of an original frame of this width: columns c >= x_min * width are blacked out."""
+    return int(np.ceil(x_min * width - 1e-9))
 
 
 @dataclass(frozen=True)
@@ -84,8 +96,12 @@ def check_model(path: Path) -> str:
     return digest
 
 
-def detect_video(video: Path, model: Path, params: DetectorParams = DetectorParams()) -> dict:
+def detect_video(video: Path, model: Path, params: DetectorParams = DetectorParams(),
+                 mask_x_min: float | None = None) -> dict:
     """Run MediaPipe on every frame of one video and return the raw detections in MediaPipe's order.
+
+    mask_x_min (C18): if given, the columns x >= mask_x_min * width of each original frame are set to black
+    before the frame is mirrored and passed to MediaPipe.
 
     Returns a dict with
         det_xyz   (T, 2, 21, 3) float32  detection i of frame t (zeros where there is none)
@@ -93,6 +109,7 @@ def detect_video(video: Path, model: Path, params: DetectorParams = DetectorPara
         det_score (T, 2) float32         handedness score (NaN where there is no detection)
         n_det     (T,) int8              number of detected hands
         width, height, fps_container
+        mask_x_min                       the mask bound used (NaN = no mask)
     """
     import mediapipe as mp
     from mediapipe.tasks.python import BaseOptions, vision
@@ -116,6 +133,8 @@ def detect_video(video: Path, model: Path, params: DetectorParams = DetectorPara
                 break
             if width is None:
                 height, width = bgr.shape[:2]
+            if mask_x_min is not None:
+                bgr[:, mask_column(width, mask_x_min):] = 0
             rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
             if params.flip_horizontal:
                 rgb = cv2.flip(rgb, 1)
@@ -142,7 +161,7 @@ def detect_video(video: Path, model: Path, params: DetectorParams = DetectorPara
         raise IOError(f'no decodable frames in {video}')
     return {'det_xyz': np.stack(xyz), 'det_label': np.stack(label), 'det_score': np.stack(score),
             'n_det': np.asarray(n_det, np.int8), 'width': int(width), 'height': int(height),
-            'fps_container': float(fps)}
+            'fps_container': float(fps), 'mask_x_min': float('nan') if mask_x_min is None else float(mask_x_min)}
 
 
 def label_slot(label: int) -> int:

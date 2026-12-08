@@ -55,28 +55,37 @@ def f3(x) -> str:
 
 def table1():
     d = pd.read_csv(RES / 'table1_dataset.csv')
-    t = pd.DataFrame({'Group': d.participant + '-' + d.task, 'Rec.': d.n_recorded, 'Used': d.n_trials,
+    # C19: the paper gives only the trials analysed per group, so the LaTeX table has no recorded-count column
+    # (n_recorded stays in the csv)
+    t = pd.DataFrame({'Group': d.participant + '-' + d.task, 'Trials': d.n_trials,
                       'Duration (s)': [f'{a:.1f} ({b:.1f}--{c:.1f})' for a, b, c in
                                        zip(d.duration_median_s, d.duration_min_s, d.duration_max_s)],
                       'Frames': d.n_frames, 'Det. L / R / both': [f'{a:.2f} / {b:.2f} / {c:.2f}' for a, b, c in
                                                                  zip(d.det_rate_left, d.det_rate_right,
                                                                      d.det_rate_both)]})
-    tot = pd.DataFrame([{'Group': 'Total', 'Rec.': d.n_recorded.sum(), 'Used': d.n_trials.sum(), 'Duration (s)': '',
+    tot = pd.DataFrame([{'Group': 'Total', 'Trials': d.n_trials.sum(), 'Duration (s)': '',
                          'Frames': d.n_frames.sum(), 'Det. L / R / both': ''}])
     t = pd.concat([t, tot], ignore_index=True)
     (RES / 'table1_dataset.tex').write_text(tabular(
-        t, 'lrrlrl', 'Demonstration Data per Participant--Task Group', 'tab:dataset',
+        t, 'lrlrl', 'Demonstration Data per Participant--Task Group', 'tab:dataset',
         'Duration: median (range). Det.: share of frames with the anatomical left / right / both hands detected.'),
         encoding='utf-8')
 
 
 def table2():
     d = pd.read_csv(RES / 'table2_target_candidates.csv').set_index('candidate').reindex(list(CAND_TEX))
-    t = pd.DataFrame({'Candidate': [CAND_TEX[c] for c in d.index], '$C$': d.consistency.map(f3),
-                      'GB $R^2$': d.R2.map(f3), 'Rough.': d.roughness.map(f3), r'$R^2_{\max}$': d.R2_ceiling.map(f3),
-                      'Most consistent (units)': d.units_highest_consistency})
+    # C20: every candidate's median consistency is listed as it is; the reasons for y (mean consistency, units in
+    # which y is more consistent than the candidate, GB R2, roughness) are columns of their own
+    n = int(d.n_units.iloc[0])
+    t = pd.DataFrame({'Candidate': [CAND_TEX[c] for c in d.index], '$C$ med.': d.consistency.map(f3),
+                      '$C$ mean': d.consistency_mean.map(f3), 'GB $R^2$': d.R2.map(f3),
+                      'Rough.': d.roughness.map(f3), r'$R^2_{\max}$': d.R2_ceiling.map(f3),
+                      '$y$ more cons.': ['--' if c == 'thumb_fingers' else f'{int(v)}/{n}'
+                                         for c, v in d.units_y_more_consistent.items()]})
     (RES / 'table2_target_candidates.tex').write_text(tabular(
-        t, 'lccccc', 'Comparison of Candidate Regression Targets (38-Unit Medians)', 'tab:target_candidates'),
+        t, 'lcccccc', 'Comparison of Candidate Regression Targets (38 Units)', 'tab:target_candidates',
+        'Medians over the 38 units except $C$ mean. $y$ more cons.: units in which the thumb--four-finger distance '
+        'has a higher consistency $C$ than the candidate. Rough.: roughness; GB $R^2$: Direct-GB, original tempo.'),
         encoding='utf-8')
 
 

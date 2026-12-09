@@ -1,4 +1,5 @@
-"""S11: paper figures A-F (tasks.md T14, T14.a) as pdf and png, each with its data as csv, in p/figures/.
+"""S11: paper figures A-F (tasks.md T14, T14.a) and online figure O1 (PO2) as pdf and png, each with its data as
+csv, in p/figures/.
 
     A  target: (a, b) y of a typical unit, all trials over linearly normalised time and on the DBA template axis;
        (c-e) the 5 candidate targets over the 38 units: consistency, roughness, noise ceiling (CT11-1d, CT11-2)
@@ -8,16 +9,20 @@
     E  tempo robustness: median R2 and interquartile range of each model under the 4 tempos
     F  example prediction: one held-out trial of the typical unit, y and the Linear models' predictions with the
        Direct-LSTM and the phase posteriors; original tempo and pause
+    O1 glove characterisation (PO2, CPO2-2): (a) cycles 2-4 of the example sine test of each amplitude, command and
+       measured pressure; (b) the cycle profile, mean and range of the measured pressure over all used cycles
 Typical unit: the unit whose original-tempo Direct-Linear R2 is closest to the median over the 38 units; example
 trial (F): the unit's trial with the median per-trial Staged-T-Linear R2. Palette, fonts and sizes: p/style.py.
 Tasks, units and trials are shown as BP / BO, 'P3-BP-cL', 'P3-BP-01' (CT14-3, p/style.py); the data csv keep the
 internal ids (bp / cs, 'p3_bp_cL') and add the display name as label / unit_label / task_label.
 Presentation only (CT14-2): every value is read from the analysis outputs below.
 
-Input:  <BG_OUT>/s7/units.csv, pred/, <BG_OUT>/s8/<unit>.npz, <BG_OUT>/s9/targets/aligned/, <BG_OUT>/s9/segmentation/
-Output: p/figures/fig{A..F}_*.pdf / .png / _data.csv, p/figures/params.json
+Input:  <BG_OUT>/s7/units.csv, pred/, <BG_OUT>/s8/<unit>.npz, <BG_OUT>/s9/targets/aligned/, <BG_OUT>/s9/segmentation/;
+        O1: <BG_OUT>/po2/traces.csv, profile.csv (scripts/po2_glove_char.py)
+Output: p/figures/fig{A..F}_*.pdf / .png / _data.csv, p/figures/params.json; p/figures/figO1_glove_sine.*
 
-Run:  python p/figures.py
+Run:  python p/figures.py            (every figure; O1 when scripts/po2_glove_char.py has run)
+      python p/figures.py O1         (only figure O1)
 """
 
 import argparse
@@ -290,9 +295,59 @@ def fig_f(units: pd.DataFrame, unit: str) -> str:
     return tid
 
 
+AMP_COLOR = {100.0: RAMP[4], 50.0: RAMP[1]}         # O1: amplitude is ordinal, the blue ramp (dark = higher)
+
+
+def amp_color(hi: float) -> str:
+    return AMP_COLOR.get(float(hi), RAMP[2])
+
+
+def fig_o1():
+    """Glove characterisation (PO2): example traces of each amplitude and the cycle profile; values from
+    scripts/po2_glove_char.py."""
+    src = C.out_root() / 'po2'
+    tr = pd.read_csv(src / 'traces.csv')
+    pr = pd.read_csv(src / 'profile.csv')
+    amps = [a for a in sorted(tr.hi_kpa.unique(), reverse=True) if a in AMP_COLOR]
+    tr, pr = tr[tr.hi_kpa.isin(amps)], pr[pr.hi_kpa.isin(amps)]
+    fig, ax = plt.subplots(1, 2, figsize=(W2, 2.4), sharey=True, gridspec_kw={'width_ratios': [2.1, 1]})
+    dash = (0, (4, 2))
+    for hi in amps:
+        col = amp_color(hi)
+        lab = f'0–{hi:g} kPa'
+        c = tr[(tr.hi_kpa == hi) & (tr.signal == 'command')]
+        m = tr[(tr.hi_kpa == hi) & (tr.signal == 'measured')]
+        ax[0].plot(c.t_s, c.kpa, color=INK2, lw=0.9, ls=dash, zorder=2)
+        ax[0].plot(m.t_s, m.kpa, color=col, lw=1.4, zorder=3, label=f'measured, {lab}')
+        p = pr[pr.hi_kpa == hi]
+        ax[1].fill_between(p.t_in_cycle_s, p.meas_min_kpa, p.meas_max_kpa, color=col, alpha=0.25, lw=0, zorder=1)
+        ax[1].plot(p.t_in_cycle_s, p.cmd_kpa, color=INK2, lw=0.9, ls=dash, zorder=2)
+        ax[1].plot(p.t_in_cycle_s, p.meas_mean_kpa, color=col, lw=1.4, zorder=3)
+    ax[0].plot([], [], color=INK2, lw=0.9, ls=dash, label='command')
+    ax[0].set_xlabel('time (s)')
+    ax[0].set_ylabel('pressure (kPa)')
+    ax[0].set_title('(a) Sine command, period 4 s: cycles 2–4 of one test per amplitude')
+    ax[1].set_xlabel('time within the cycle (s)')
+    n = sorted({int(v) for v in pr.cycles})
+    ax[1].set_title(f"(b) One cycle: mean and range of {' / '.join(map(str, n))} cycles")
+    top = max(tr.kpa.max(), pr.meas_max_kpa.max())
+    ax[0].set_ylim(0, np.ceil((top + 22) / 10) * 10)
+    ax[1].set_xlim(0, pr.t_in_cycle_s.max())
+    ax[0].legend(loc='upper left', ncol=3)
+    fig.tight_layout(w_pad=1.0)
+    data = pd.concat([tr.assign(panel='a'), pr.assign(panel='b')], ignore_index=True)
+    save(fig, 'figO1_glove_sine', data)
+
+
 def main():
-    argparse.ArgumentParser(description=__doc__.split('\n')[0]).parse_args()
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('figs', nargs='*', choices=['O1'], help='only these figures (default: all)')
+    a = ap.parse_args()
     style()
+    if a.figs:
+        fig_o1()
+        print('->', sorted(p.name for p in FIG.glob('figO1*')))
+        return
     units = pd.read_csv(C.out_root() / 's7' / 'units.csv')
     unit = typical_unit(units)
     fig_a(unit)
@@ -307,6 +362,8 @@ def main():
                'example_rule': 'median per-trial Staged-T-Linear R2 of the typical unit',
                'palette': {'structures': STRUCT, 'baselines': {k: v[0] for k, v in BASE.items()}, 'phases': RAMP}},
               open(FIG / 'params.json', 'w'), indent=2)
+    if (C.out_root() / 'po2' / 'traces.csv').exists():
+        fig_o1()
     print('typical unit', unit, 'example trial', tid, '->', sorted(p.name for p in FIG.glob('*.png')))
 
 

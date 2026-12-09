@@ -8,6 +8,8 @@
     Table 5  phase comparisons of R2 (Wilcoxon, Holm; CT13-2) results/table5_stats.csv (S10)  -> p/tables/ .tex
     Table S1 per-fold settings: k, kept f_rel columns, ridge alpha, GMR components, Direct-LSTM n* and epochs
                                                             p/tables/tableS1_folds.csv                   + .tex
+    Table O1 glove characterisation, sine 0-50 and 0-100 kPa (PO2, CPO2-2)
+                                                            results/online/glove_char.csv (PO2) -> p/tables/ .csv + .tex
 Tasks are shown as BP / BO and groups as 'P3-BP' (CT14-3, p/style.py); the csv keep bp / cs.
 Every number comes from this repository's result files named above (S7: out/s7/units.csv, folds.csv,
 lstm_runs.csv). Presentation only (CT14-2): tables 4 and S1 are medians and counts of S7's per-unit results;
@@ -17,7 +19,8 @@ Input:  p/tables/table1-3 csv (written by S2, S9), results/table5_stats.csv (S10
         lstm_runs.csv
 Output: p/tables/table1_dataset.tex ... table5_stats.tex, table4_models.csv, tableS1_folds.csv / .tex
 
-Run:  python p/tables.py
+Run:  python p/tables.py            (every table; O1 when scripts/po2_glove_char.py has run)
+      python p/tables.py O1         (only table O1)
 """
 
 import argparse
@@ -180,14 +183,64 @@ def table_s1():
                                                    'tab:folds'), encoding='utf-8')
 
 
+O1_AMPS = (50.0, 100.0)                              # the amplitudes of figure O1 (CPO2-2)
+
+
+def table_o1():
+    """Glove characterisation: median [min, max] per amplitude, as computed by scripts/po2_glove_char.py; per-test
+    values (reading at rest, cross-correlation delay, RMSE, ADC rate) over the tests, the rest over the cycles."""
+    d = pd.read_csv(C.RESULTS / 'online' / 'glove_char.csv')
+    d = d[d.hi_kpa.isin(O1_AMPS) & (d.lo_kpa == 0)].sort_values('hi_kpa')
+
+    def mr(r, col, fmt, scale=1.0):
+        v, lo, hi = (r[c] * scale for c in (col, col + '_min', col + '_max'))
+        return f'{v:{fmt}} [{lo:{fmt}}, {hi:{fmt}}]'
+
+    rows = [('Tests / cycles', lambda r: f'{int(r.tests)} / {int(r.cycles)}'),
+            ('Reading at rest (kPa)', lambda r: mr(r, 'rest_kpa', '.1f')),
+            ('Delay, cross-correlation (ms)', lambda r: mr(r, 'delay_s', '.0f', 1000)),
+            ('Delay at 10 % rise, onset (ms)', lambda r: mr(r, 'onset_delay_s', '.0f', 1000)),
+            ('Delay at 50 % rise (ms)', lambda r: mr(r, 'rise_delay_s', '.0f', 1000)),
+            ('Delay at 90 % fall, release (ms)', lambda r: mr(r, 'release_delay_s', '.0f', 1000)),
+            ('Delay at 50 % fall (ms)', lambda r: mr(r, 'fall_delay_s', '.0f', 1000)),
+            ('Peak (kPa)', lambda r: mr(r, 'peak_kpa', '.1f')),
+            ('Overshoot over command (kPa)', lambda r: mr(r, 'overshoot_kpa', '.1f')),
+            ('Overshoot over rest + amplitude (% of amplitude)', lambda r: mr(r, 'overshoot_rest_pct', '.1f')),
+            ('Gain (measured / commanded swing)', lambda r: mr(r, 'gain', '.3f')),
+            ('Tracking RMSE (kPa)', lambda r: mr(r, 'rmse_kpa', '.1f')),
+            ('Tracking RMSE, rest reading removed (kPa)', lambda r: mr(r, 'rmse_rest_kpa', '.1f')),
+            ('ADC rate (Hz)', lambda r: mr(r, 'adc_hz', '.1f'))]
+    t = pd.DataFrame({'Metric': [name for name, _ in rows],
+                      **{f'0–{r.hi_kpa:g} kPa': [f(r) for _, f in rows] for _, r in d.iterrows()}})
+    t.to_csv(TAB / 'tableO1_glove.csv', index=False)
+    tex = t.copy()
+    tex.columns = ['Metric'] + [c.replace('–', '--') for c in tex.columns[1:]]
+    tex['Metric'] = tex.Metric.str.replace('%', r'\%', regex=False)
+    (TAB / 'tableO1_glove.tex').write_text(tabular(
+        tex, 'l' + 'c' * (len(tex.columns) - 1), 'Glove Pressure Tracking of Sinusoidal Commands (Period 4 s)',
+        'tab:glove', 'Median [min, max]; delay, reading at rest, RMSE and ADC rate over the tests, the other rows over '
+        'the cycles after the first. Delays: command crossing a level of its range to the measured pressure crossing '
+        'the same level of its own swing. Measured pressure timed at the arrival of each ADC reply.'),
+        encoding='utf-8')
+    return t
+
+
 def main():
-    argparse.ArgumentParser(description=__doc__.split('\n')[0]).parse_args()
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('tables', nargs='*', choices=['O1'], help='only these tables (default: all)')
+    a = ap.parse_args()
+    if a.tables:
+        pd.set_option('display.width', 250)
+        print(table_o1().to_string(index=False))
+        return
     table1()
     table2()
     table3()
     df = table4()
     table5()
     table_s1()
+    if (C.RESULTS / 'online' / 'glove_char.csv').exists():
+        table_o1()
     pd.set_option('display.width', 250)
     print(df.round(3).to_string(index=False))
     print('written:', sorted(p.name for p in TAB.glob('table*')))

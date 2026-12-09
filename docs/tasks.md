@@ -46,9 +46,15 @@
 - 记录：steps.md「T14.c 记录」，方法详述第 8 节该行改为完成，context 一句；本条移到「已完成」；一次提交。
 
 ### 之后再做（PO，不是现在的任务）
-- PO1 延迟表 O2（`results/online/latency.csv` 已由 O6 生成，暂不整理）；PO2 手套表征分析（CPO2-1，只做正弦）；PO3 在线结果分析与图表；PO4 论文在线部分。试点由用户自己做。等用户做完实验、拿到视频后再写。
+- PO1 延迟表 O2（`results/online/latency.csv` 已由 O6 生成，暂不整理）；PO3 在线结果分析与图表；PO4 论文在线部分。试点由用户自己做。等用户做完实验、拿到视频后再写。PO2 手套表征已由用户直接要求做完（2026-12-09，见「已完成」）。
 
 ## 已完成
+
+### PO2 手套表征：正弦气压跟随（CPO2-1·ONL、CPO2-2·ONL）（2026-12-09 完成；用户在 Code 里直接要求）
+- 用户在真实稳压站上录了 0–50、0–100 kPa、周期 4 s 的正弦手套测试（`glove_sessions/20261209_p2/`、`20261209_p2test2/`），要延迟、超调等结果和手套表征一节的图。
+- 做了：`glove_console/glove_char.py`（指标）、`scripts/po2_glove_char.py`（→ `results/online/glove_char*.csv`）、`tests/test_glove_char.py`（3 / 3）、图 O1（`p/figures.py O1`）、表 O1（`p/tables.py O1`）。指标定义见 CPO2-2，数字见 steps.md「PO2 记录」。
+- 结果：0–50、0–100 kPa 正弦（周期 4 s）各 2 次、13 个周期：互相关延迟 122 / 137 ms，开始充气（上升 10 %）262 / 277 ms，中段 76–135 ms；指令 0 kPa 时读数约 11 kPa，峰 − 指令最高 14.6 / 19.1 kPa，扣掉静止读数后超调为幅值的 10.0 / 9.1 %，增益 1.10 / 1.06；RMSE 13.8 / 18.7 kPa（去掉静止读数 5.1 / 10.6）。
+- 待用户确认：静止读数约 11 kPa 是传感器零点还是真实气压（论文报哪种超调）；0–100 kPa 跑完的两次当时超压余量是多少（`meta.json` 没记 margin）；论文 tex 的手套表征一段（仍写阶跃、三角、方波、上升下降时间、迟滞）等 PO4 改。
 
 ### O12 控制页直接做评估，不用先去采集页建会话；补 pyserial（CO12-1·ONL）（2026-12-08 完成）
 - 报错 `No module named 'serial'`：`requirements.txt` 漏了 pyserial（chat 已补 `pyserial==3.5`）。在用户的 `.venv` 里装上；`regulator.py` 导入失败时页面提示改成「缺少 pyserial：.venv\Scripts\pip install pyserial」。运行手册的环境一节补这一条。

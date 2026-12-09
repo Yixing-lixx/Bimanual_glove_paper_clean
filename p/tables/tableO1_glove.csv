@@ -1,0 +1,15 @@
+Metric,0–50 kPa,0–100 kPa
+Tests / cycles,2 / 13,2 / 13
+Reading at rest (kPa),"10.9 [9.3, 12.5]","11.0 [9.7, 12.3]"
+"Delay, cross-correlation (ms)","122 [115, 129]","137 [134, 140]"
+"Delay at 10 % rise, onset (ms)","262 [223, 276]","277 [253, 289]"
+Delay at 50 % rise (ms),"118 [85, 128]","135 [120, 144]"
+"Delay at 90 % fall, release (ms)","176 [168, 185]","137 [127, 154]"
+Delay at 50 % fall (ms),"83 [55, 102]","76 [62, 80]"
+Peak (kPa),"64.6 [64.2, 68.1]","119.1 [118.5, 121.8]"
+Overshoot over command (kPa),"14.6 [14.2, 18.1]","19.1 [18.5, 21.8]"
+Overshoot over rest + amplitude (% of amplitude),"10.0 [8.8, 11.5]","9.1 [8.4, 9.7]"
+Gain (measured / commanded swing),"1.099 [1.097, 1.116]","1.064 [1.054, 1.073]"
+Tracking RMSE (kPa),"13.8 [12.6, 15.1]","18.7 [17.9, 19.5]"
+"Tracking RMSE, rest reading removed (kPa)","5.1 [4.9, 5.4]","10.6 [10.3, 10.9]"
+ADC rate (Hz),"33.9 [33.4, 34.3]","33.6 [33.6, 33.6]"

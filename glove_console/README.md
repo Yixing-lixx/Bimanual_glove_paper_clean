@@ -219,6 +219,7 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 .venv\Scripts\python -m glove_console.check_online glovetest              # O13：手套测试（模拟稳压站）：adc.csv、output.csv、速率限制、慢稳压站、急停、心跳
 .venv\Scripts\python -m unittest tests.test_glove_eval_mode              # 评估模式的规则（整场实验：名额、终止、改标记、可复现）
 .venv\Scripts\python -m unittest tests.test_glove_test_plan              # 手套测试的周期列表、分段、波形和最大斜率
+.venv\Scripts\python scripts/po2_glove_char.py                            # PO2：分析录好的正弦手套测试（延迟、超调、增益、RMSE），glove_char.py
 ```
 
 - `--all`：parts、hands 跑 279 个试次，vision 跑 286 个，policies、realtime 跑 38 个单位；`--workers N` 用 N 个进程，每个进程 1 个 BLAS / OpenMP 线程。

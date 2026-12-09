@@ -17,7 +17,7 @@
 
 ## 待执行
 
-**现在的任务（2026-12-09 09:04）：T14.c。做完就停。**（T14.c 已完成，2026-12-09；现在没有待执行的任务） O12、O13 已完成；PO2 已做，PO1、PO3、PO4 之后再做。
+**现在的任务（2026-12-09 10:14）：PO3。做完就停。** T14.c、PO2 已完成；PO1、PO4 之后再做。
 
 通用要求（每个任务都适用）：
 - 方法以方法详述和 decisions.md 为准；旧代码只作参照（标出的旧文件在旧仓库 `a7bbdc8`），照抄时改成新命名（CT6-2）和解剖学左右（CT2-1b、CT4-2）。
@@ -29,8 +29,19 @@
 
 （无）
 
+### PO3 在线评估结果：成功率表和图（CO9-1a、CO9-1c、CO9-1d、CO9-2；用户已做完评估，2026-12-09）
+- 输入：用户电脑上评估模式的会话（`glove_sessions/<日期>_p2/`，`eval_log.csv`、`eval_state.json`、各加压 trial 的 `meta.json`、`frames.csv`、`output.csv`）。脚本参数 `--session`（可多个），默认找所有有 `eval_log.csv` 的会话；先列出找到的会话和每个任务的计数试次数给用户确认。
+- 先核对：`eval_log.csv`、`eval_state.json`、`meta.json` 的 `eval` 三处的模型和标记一致；每个模型每任务计数试次 ≤ 10；终止规则（前 5 个计数试次 0 成功）和记录一致；不一致的列出来，不自己改。
+- 输出（只做描述，不做检验，CO9-1a）：
+  - `results/online/eval_trials.csv`：每个加压 trial 一行：会话、trial、任务（BP / BO）、抽取序号、模型、标记、时长、急停与结束原因、色块（a 腕）丢失帧占比、c 手未检出帧占比、指令气压的中位和最高、实测最高。
+  - `results/online/eval_summary.csv`：任务 × 模型：成功数、计数试次、成功率、是否终止、「不算」次数、急停次数、色块丢失占比中位数。
+  - 表 O3 `p/tables/tableO3_eval.csv` / `.tex`：8 个模型（行，按 Direct / Staged-T / Staged-rel × Linear / GMR、Direct-GB、Direct-LSTM 的固定顺序）× BP、BO（列），格子写 `成功 / 计数`，终止的标出；另列急停次数。
+  - 图 O3 `p/figures/figO3_success.*`：每个任务一栏，8 个模型的成功率（点或条），每个点旁写 `k/n`，终止的用空心标出；颜色、形状按 `p/style.py`（CT14-2）；图里写明「success = BP: object passed and placed, no drop, no help; BO: cap unscrewed and removed, no help」和「n = counted pressurised trials; terminated = 0 successes in the first 5」，说明都画在图里（T14.c 的原则）。
+- 失败模式：控制台只记了成功 / 失败 / 不算，没有失败模式字段；`meta.json` 的备注如果写了就原样列进 `eval_trials.csv`，不从数据推断失败原因。
+- 记录：steps.md「PO3 记录」（会话、计数、核对结果、主要数字和出处），方法详述 7.2 的结果和第 8 节、`p/README.md` 的在线图表、context；本条移到「已完成」；一次提交（会话数据不入库）。
+
 ### 之后再做（PO，不是现在的任务）
-- PO1 延迟表 O2（`results/online/latency.csv` 已由 O6 生成，暂不整理）；PO3 在线结果分析与图表；PO4 论文在线部分。试点由用户自己做。等用户做完实验、拿到视频后再写。PO2 手套表征已由用户直接要求做完（2026-12-09，见「已完成」）。
+- PO1 延迟表 O2（`results/online/latency.csv` 已由 O6 生成，暂不整理）；PO4 论文在线部分（PO3 已排队，见上）。试点由用户自己做。等用户做完实验、拿到视频后再写。PO2 手套表征已由用户直接要求做完（2026-12-09，见「已完成」）。
 
 ## 已完成
 

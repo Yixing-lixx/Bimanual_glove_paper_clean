@@ -18,10 +18,10 @@ Figure inputs (p/figures.py), from the formal sessions:
           a margin in c-hand lengths does not cover when the c hand is seen edge-on), clipped to the frame; --aspect
           grows it to a width / height. Written as png crops of the video (not mirrored) and the overlay points in
           crop px; p/figures.py draws the overlay.
-  O6, O7  the command pressure of the counted trials of one model per task with 10 / 10 successes (--model-bp /
-          --model-bo; default: the only one, or every candidate for the drafts), aligned at the trial's close time
-          ('close') or over the trial's duration ('norm'); the median over trials on a grid, drawn where at least half
-          of the trials have data.
+  O6, O7  the command pressure of the counted trials of the models of a task with 10 / 10 successes (--model-bp /
+          --model-bo, one or more; default: every one), aligned at the trial's close time ('close') or over the
+          trial's duration ('norm'); the median over trials on a grid, drawn where at least half of the trials have
+          data.
 Figures O4-O7 stay drafts (written to <BG_OUT>/po3/drafts/ by p/figures.py) until --confirmed: the user has checked
 the example frames and crop and chosen the models and the alignment (tasks.md PO3).
 
@@ -34,8 +34,7 @@ Output: results/online/eval_trials.csv     one row per pressurised evaluation tr
         example_<task>_<k>.png, commands_<task>.csv, commands_<task>_median.csv
 
 Run:  python scripts/po3_eval.py
-      python scripts/po3_eval.py --session 20261209_p2test2 --model-bp Direct-Linear --model-bo Staged-T-GMR \
-          --align close --confirmed
+      python scripts/po3_eval.py --align norm --confirmed        (the choices of 2026-12-09, CPO3-1b)
 """
 
 import argparse
@@ -191,8 +190,8 @@ def main():
                     help="frame times of figures O4, O5: 'first' (tasks.md) or 'grasp' (eval_results docstring)")
     ap.add_argument('--margin', type=float, default=0.15, help='crop margin, share of the frame height')
     ap.add_argument('--aspect', type=float, help='crop width / height (default: as the box)')
-    ap.add_argument('--model-bp', help='model of figure O6 (a 10 / 10 model of BP)')
-    ap.add_argument('--model-bo', help='model of figure O7 (a 10 / 10 model of BO)')
+    ap.add_argument('--model-bp', nargs='+', help='models of figure O6 (10 / 10 models of BP; default: every one)')
+    ap.add_argument('--model-bo', nargs='+', help='models of figure O7 (10 / 10 models of BO; default: every one)')
     ap.add_argument('--align', choices=('close', 'norm'), default='close', help='time axis of figures O6, O7')
     ap.add_argument('--confirmed', action='store_true', help='the user confirmed frames, crop, models and alignment')
     a = ap.parse_args()
@@ -258,12 +257,12 @@ def main():
               + f", box {ex['box_px']}")
         full = paper[(paper.task == task) & (paper.success == E.QUOTA) & (paper.counted == E.QUOTA)]
         cands = [m for m in MODELS if m in set(full.model)]
-        chosen = getattr(a, f'model_{tl.lower()}') or (cands[0] if len(cands) == 1 else None)
-        if chosen is not None and chosen not in cands:
-            raise SystemExit(f'{chosen} is not a 10 / 10 model of {tl}: {cands}')
-        none = commands(root, trials, task, [chosen] if chosen else cands, out) if cands else {}
-        params['commands'][task] = {'candidates': cands, 'model': chosen, 'no_close': none}
-        print(f'10 / 10 models {tl}: {cands or "none"}; chosen {chosen}' + (f'; no close time {none}' if none else ''))
+        chosen = getattr(a, f'model_{tl.lower()}') or cands
+        if set(chosen) - set(cands):
+            raise SystemExit(f'{sorted(set(chosen) - set(cands))}: not a 10 / 10 model of {tl} ({cands})')
+        none = commands(root, trials, task, chosen, out) if chosen else {}
+        params['commands'][task] = {'candidates': cands, 'models': chosen, 'no_close': none}
+        print(f'10 / 10 models {tl}: {cands or "none"}; drawn {chosen}' + (f'; no close time {none}' if none else ''))
     json.dump(params, open(out / 'params.json', 'w', encoding='utf-8'), indent=2, ensure_ascii=False)
     pd.set_option('display.width', 250)
     print(paper[['task_label', 'model', 'success', 'counted', 'terminated', 'void', 'estop', 'patch_lost_median',

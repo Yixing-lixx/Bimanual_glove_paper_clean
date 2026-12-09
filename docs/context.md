@@ -1,8 +1,8 @@
 # 当前进展
 
-**更新于 2026-12-09（离线任务全部完成，含 T14.b；在线任务 O1–O13 全部完成；PO2 手套表征已做；T14.c 已做；PO3 已做，图 O4–O7 草图等用户确认；PO1、PO4 之后再做）。**
+**更新于 2026-12-09（离线任务全部完成，含 T14.b；在线任务 O1–O13 全部完成；PO2 手套表征已做；T14.c 已做；PO3 已做；PO1、PO4 之后再做）。**
 
-**PO3（CO9-1c、CO9-1d、CO9-2、CPO3-1a，2026-12-09）**：在线评估结果，只做描述。会话 `20261209_p2test2`（完整的一轮，137 次抽取，BP 65、BO 70 个计数试次，p_max 60 kPa）；`eval_log.csv`、`eval_state.json`、各试次 `meta.json` 三处一致，只多一个倒计时中取消、0 帧的文件夹。成功 / 计数：BP Direct-Linear 10 / 10、Staged-T-Linear 8 / 10、Staged-rel-Linear 10 / 10、三个 GMR 0 / 5 终止、Direct-GB 6 / 10、Direct-LSTM 9 / 10；BO Direct-Linear 2 / 10、Staged-T-Linear 和 Staged-rel-Linear 0 / 5 终止、Direct-GMR 9 / 10、Staged-T-GMR 10 / 10、Staged-rel-GMR 10 / 10、Direct-GB 1 / 10、Direct-LSTM 9 / 10；没有急停。较早的部分会话 `20261209_p2`（只有 BP、p_max 100）不进论文。表 O3 `p/tables/tableO3_eval.*`、图 O3 `p/figures/figO3_success.*`、结果 `results/online/eval_*.csv`。图 O4–O7 只出了草图（`out/po3/drafts/`，不入库），等用户确认：正式会话、O4 / O5 的帧时刻（默认规则把 ② 放到闭合前的短暂越线上，另备「最长闭合段」规则）和裁切、O6 / O7 的模型（BP Direct-Linear / Staged-rel-Linear，BO Staged-T-GMR / Staged-rel-GMR）和时间轴。见 steps.md「PO3 记录」、tasks.md「PO3 定稿」。
+**PO3（CO9-1c、CO9-1d、CO9-2、CPO3-1a、CPO3-1b，2026-12-09）**：在线评估结果，只做描述。会话 `20261209_p2test2`（完整的一轮，137 次抽取，BP 65、BO 70 个计数试次，p_max 60 kPa）；`eval_log.csv`、`eval_state.json`、各试次 `meta.json` 三处一致，只多一个倒计时中取消、0 帧的文件夹。成功 / 计数：BP Direct-Linear 10 / 10、Staged-T-Linear 8 / 10、Staged-rel-Linear 10 / 10、三个 GMR 0 / 5 终止、Direct-GB 6 / 10、Direct-LSTM 9 / 10；BO Direct-Linear 2 / 10、Staged-T-Linear 和 Staged-rel-Linear 0 / 5 终止、Direct-GMR 9 / 10、Staged-T-GMR 10 / 10、Staged-rel-GMR 10 / 10、Direct-GB 1 / 10、Direct-LSTM 9 / 10；没有急停。较早的部分会话 `20261209_p2`（只有 BP、p_max 100）不进论文。表 O3 `p/tables/tableO3_eval.*`、图 O3 `p/figures/figO3_success.*`、结果 `results/online/eval_*.csv`。图 O4、O5（在线示例：BP Direct-Linear、BO Staged-rel-GMR 各一个试次，4 张裁到手部的视频帧 + ŷ 和气压曲线，默认帧时刻）、图 O6、O7（两个 10 / 10 模型各 10 个试次的指令气压，时间按试次时长归一化）按用户的选择定稿（CPO3-1b）。见 steps.md「PO3 记录」。
 
 **PO2（CPO2-1、CPO2-2a，2026-12-09，用户直接要求）**：用户在真实稳压站上录的正弦手套测试。0–50、0–100 kPa 正弦（周期 4 s）各 2 次、13 个周期：互相关延迟 122 / 137 ms，开始充气（上升 10 %）262 / 277 ms，中段 76–135 ms；指令 0 kPa 时手套里约 11 kPa（真实气压，用户确认），循环中最低 9.4 / 13.0 kPa；峰 64.6 / 119.1 kPa，比指令最高高 14.6 / 19.1 kPa（幅值的 29 / 19 %）；增益 1.10 / 1.06；RMSE 13.8 / 18.7 kPa。图 O1 `p/figures/figO1_glove_sine.*`、表 O1 `p/tables/tableO1_glove.*`、结果 `results/online/glove_char*.csv`。实测 ADC 约 34 Hz（设定 50）。用户确认指令 0 kPa 时的约 11 kPa 是真实气压（CPO2-2b），论文报原始的超调和 RMSE。见 steps.md「PO2 记录」。
 
@@ -125,7 +125,7 @@ S0、S1 已核对（T1–T3，2026-12-08）。S1 按 CT2-1b：左右一律指解
 4. 2026-12-08 已定：Staged-GMR 保持 CT9-3（共享 GMM + 阶段权重），不改成每段一个 GMR。
 5. 在线（CO1-1、CO9-2）：tasks.md 的 O1–O13，只到复刻旧控制台为止；全部完成（O11 运行手册 `docs/运行手册.md`，O12 控制页直接做评估，O13 手套测试，2026-12-09）。在线结果的分析和图表 PO1–PO4 之后再做（等用户做完实验、拿到视频）。第一次实验前：在浏览器里打开控制页看一下评估卡片和手套测试卡片（JS 只做过语法检查），用真实摄像头和稳压站试运行，看手套测试时 ADC 实际能到多少 Hz。
 6. 待用户确认：T3.a 里目标候选一节 R² 的写法（见未决问题）。
-7. 待用户确认：PO3 定稿——正式会话、图 O4 / O5 的帧时刻和裁切、图 O6 / O7 的模型和时间轴（tasks.md「PO3 定稿」）；确认后用 `--confirmed` 重跑，图写进 `p/figures/`。之后 PO1（表 O2）、PO4（论文在线部分）。
+7. 在线：PO3 已做（2026-12-09）；之后 PO1（表 O2）、PO4（论文在线部分）。
 
 ## 2026-12-08 连续执行 T9–T14 的记录
 

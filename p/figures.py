@@ -16,11 +16,11 @@ its data as csv, in p/figures/.
     O4, O5 online example, BP / BO: (a) 3-4 video frames of one trial cropped to the hands, with the c hand
        (MediaPipe) and the a-wrist patch as the control page drew them; (b) y-hat (left axis) and the command and
        measured pressure (right axis) over the trial, the frame times marked
-    O6, O7 the command pressure of the 10 counted trials of a 10 / 10 model, BP / BO, aligned at the start of
-       closing or over the trial's duration, with the median
+    O6, O7 the command pressure of the 10 counted trials of each chosen 10 / 10 model (one panel each), BP / BO,
+       aligned at the start of closing or over the trial's duration, with the median
     O4-O7 are drafts in <BG_OUT>/po3/drafts/ (not in the repository: the frames show the participant's hands) until
-    scripts/po3_eval.py has run with --confirmed (tasks.md PO3); the drafts of O6, O7 show every 10 / 10 model with
-    both time axes.
+    scripts/po3_eval.py has run with --confirmed (tasks.md PO3); the drafts of O6, O7 show each model with both time
+    axes.
 Typical unit: the unit whose original-tempo Direct-Linear R2 is closest to the median over the 38 units; example
 trial (F): the unit's trial with the median per-trial Staged-T-Linear R2. Palette, fonts and sizes: p/style.py.
 Tasks, units and trials are shown as BP / BO, 'P3-BP-cL', 'P3-BP-01' (CT14-3, p/style.py); the data csv keep the
@@ -507,11 +507,15 @@ def fig_online_example(task: str, draft: bool):
     tr = pd.read_csv(PO3 / f'example_{task}_trace.csv')
     n = len(fr)
     w, h = fr.x1[0] - fr.x0[0], fr.y1[0] - fr.y0[0]
-    img_h = W2 / n * h / w
-    fig = plt.figure(figsize=(W2, img_h + 2.35))
-    gs = fig.add_gridspec(2, n, height_ratios=[img_h, 1.75], hspace=0.5, wspace=0.03)
+    # layout in inches (user, 2026-12-09: larger frames, flatter plot): the frames span the whole width, the plot
+    # keeps room for its two y labels
+    gap, plot_h, bottom, mid, top = 0.05, 1.2, 0.75, 0.62, 0.42
+    fw = (W2 - (n - 1) * gap) / n
+    img_h = fw * h / w
+    H = bottom + plot_h + mid + img_h + top
+    fig = plt.figure(figsize=(W2, H))
     for k, r in fr.iterrows():
-        ax = fig.add_subplot(gs[0, k])
+        ax = fig.add_axes([k * (fw + gap) / W2, (bottom + plot_h + mid) / H, fw / W2, img_h / H])
         img = mpimg.imread(PO3 / r.file)
         ax.imshow(img)                                   # png of the video, RGB (cv2 wrote it from BGR)
         o = ov[ov.k == r.k]
@@ -538,7 +542,7 @@ def fig_online_example(task: str, draft: bool):
                       label='a wrist (colour patch)')]
     if (ov.part == 'a').any():
         leg.insert(1, plt.Line2D([], [], color=HAND_COLOR['a'], lw=1.2, label='a hand (MediaPipe, when found)'))
-    ax = fig.add_subplot(gs[1, :])
+    ax = fig.add_axes([0.55 / W2, bottom / H, (W2 - 1.15) / W2, plot_h / H])
     y = tr[tr.signal == 'y_hat']
     col = color_of(par['model'])
     ax.plot(y.t_s, y.value, color=col, lw=1.3, label=f"ŷ, {par['model']}")
@@ -558,18 +562,24 @@ def fig_online_example(task: str, draft: bool):
     ax2.set_ylim(0, top * 1.22)
     yl = ax.get_ylim()
     ax.set_ylim(yl[0], yl[1] + (yl[1] - yl[0]) * 0.22)
-    for _, r in fr.iterrows():
+    t_end = max(y.t_s.max(), c.t_s.max())
+    ts = fr.t_frame_s.values
+    near = np.diff(ts) < 0.03 * t_end                    # labels of frames this close are pushed apart
+    shift = np.zeros(len(ts))
+    shift[1:][near] += 5
+    shift[:-1][near] -= 5
+    for (_, r), dx in zip(fr.iterrows(), shift):
         ax.axvline(r.t_frame_s, color=INK2, lw=0.8, ls=(0, (3, 2)), zorder=1)
-        ax.annotate(circled(r.k), (r.t_frame_s, 1.0), xycoords=('data', 'axes fraction'), xytext=(0, 2),
+        ax.annotate(circled(r.k), (r.t_frame_s, 1.0), xycoords=('data', 'axes fraction'), xytext=(dx, 2),
                     textcoords='offset points', ha='center', va='bottom', fontsize=8, color=INK)
-    ax.set_xlim(0, max(y.t_s.max(), c.t_s.max()))
+    ax.set_xlim(0, t_end)
     defs = event_text(fr.set_index('k').event)
     ax.set_title(f"(b) {task_label(task)}, {par['model']}, one successful trial ({par['duration_s']:.1f} s)\n{defs}",
                  fontsize=7, loc='left', pad=12)
     h1, l1 = ax.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()
     ax.legend(h1 + h2 + leg, l1 + l2 + [x.get_label() for x in leg], loc='upper center', ncol=3, fontsize=6.5,
-              bbox_to_anchor=(0.5, -0.22))
+              bbox_to_anchor=(0.5, -0.3))
     name = {'bp': 'figO4_online_example_bp', 'cs': 'figO5_online_example_bo'}[task]
     data = pd.concat([tr.assign(part='trace'), fr.assign(part='frame'), ov.rename(columns={'part': 'overlay'})
                       .assign(part='overlay')], ignore_index=True).assign(task=task, task_label=task_label(task),
@@ -578,7 +588,8 @@ def fig_online_example(task: str, draft: bool):
     return name
 
 
-def commands_panel(ax, cm: pd.DataFrame, md: pd.DataFrame, model: str, align: str, p_max: float, task: str):
+def commands_panel(ax, cm: pd.DataFrame, md: pd.DataFrame, model: str, align: str, p_max: float, task: str,
+                   tag: str = ''):
     col = color_of(model)
     x = 't_rel_s' if align == 'close' else 't_norm'
     d = cm[cm.model == model]
@@ -597,7 +608,7 @@ def commands_panel(ax, cm: pd.DataFrame, md: pd.DataFrame, model: str, align: st
         how = 'time normalised to each trial (go to stop)'
     n = d.trial.nunique()
     k = int((d.drop_duplicates('trial')['mark'] == 'success').sum())
-    ax.set_title(f'{task_label(task)}, {model}: n = {n} trials, {k} successful\n{how}; p_max {p_max:g} kPa',
+    ax.set_title(f'{tag}{task_label(task)}, {model}: n = {n} trials, {k} successful\n{how}; p_max {p_max:g} kPa',
                  fontsize=7, loc='left')
     ax.set_ylabel('command pressure (kPa)')
     ax.set_ylim(0, p_max * 1.08)
@@ -609,15 +620,15 @@ def commands_panel(ax, cm: pd.DataFrame, md: pd.DataFrame, model: str, align: st
 
 
 def fig_commands(task: str, draft: bool):
-    """Figure O6 (BP) / O7 (BO): the command pressure of the counted trials of a 10 / 10 model, overlaid."""
+    """Figure O6 (BP) / O7 (BO): the command pressure of the counted trials of each chosen 10 / 10 model, overlaid,
+    one panel per model."""
     par = po3_params()
     cm = pd.read_csv(PO3 / f'commands_{task}.csv')
     md = pd.read_csv(PO3 / f'commands_{task}_median.csv')
     p_max = par['example'][task]['p_max_kpa']
     name = {'bp': 'figO6_commands_bp', 'cs': 'figO7_commands_bo'}[task]
-    chosen = par['commands'][task]['model']
-    if draft:                                        # every candidate model x both alignments, for the user to choose
-        models = [chosen] if chosen else par['commands'][task]['candidates']
+    models = par['commands'][task]['models']
+    if draft:                                        # every chosen model x both alignments, for the user to choose
         fig, axes = plt.subplots(len(models), 2, figsize=(W2, 2.4 * len(models)), squeeze=False)
         for i, model in enumerate(models):
             for j, align in enumerate(('close', 'norm')):
@@ -625,11 +636,17 @@ def fig_commands(task: str, draft: bool):
         fig.tight_layout(h_pad=1.2)
         save(fig, name, cm, DRAFTS)
         return name
-    fig, ax = plt.subplots(figsize=(W1, 2.6))
-    commands_panel(ax, cm, md, chosen, par['align'], p_max, task)
-    fig.tight_layout()
-    save(fig, name, pd.concat([cm.assign(part='trial'), md[(md.model == chosen) & (md['align'] == par['align'])]
-                               .assign(part='median')], ignore_index=True))
+    fig, axes = plt.subplots(1, len(models), figsize=(W2 if len(models) > 1 else W1, 2.6), squeeze=False,
+                             sharey=True)
+    for j, model in enumerate(models):
+        commands_panel(axes[0, j], cm, md, model, par['align'], p_max, task, f'({"abcd"[j]}) ' if len(models) > 1
+                       else '')
+        if j:
+            axes[0, j].set_ylabel('')
+    fig.tight_layout(w_pad=1.5)
+    save(fig, name, pd.concat([cm[cm.model.isin(models)].assign(part='trial'),
+                               md[md.model.isin(models) & (md['align'] == par['align'])].assign(part='median')],
+                              ignore_index=True))
     return name
 
 
@@ -647,7 +664,7 @@ def fig_online(want: set):
         if f in want:
             out.append(('drafts/' if draft else '') + fig_online_example(task, draft))
     for f, task in (('O6', 'bp'), ('O7', 'cs')):
-        if f in want and par['commands'][task]['candidates'] and (draft or par['commands'][task]['model']):
+        if f in want and par['commands'][task]['models']:
             out.append(('drafts/' if draft else '') + fig_commands(task, draft))
     return out
 

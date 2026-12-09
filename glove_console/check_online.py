@@ -1,6 +1,7 @@
-"""Checks of the online console (O1–O6, O7, O9, O12): its safety behaviour with a simulated station, left / right,
-online = offline (O3: every trial and unit), the session training flow (O4), the deployment bundles (O5), the
-control page's timings (O6) and its evaluation mode (O9).
+"""Checks of the online console (O1–O6, O7, O9, O12, O13): its safety behaviour with a simulated station, left /
+right, online = offline (O3: every trial and unit), the session training flow (O4), the deployment bundles (O5), the
+control page's timings (O6), its evaluation mode (O9), the evaluation without the collect page (O12) and the glove
+test (O13).
 
     safety     the output stage and safety mechanisms of console.py (copied from the old console, CO1-1), run in real
                time against a simulated station (regulator.SimRegulator, first-order lag 0.12 s): pressure cap
@@ -81,6 +82,14 @@ control page's timings (O6) and its evaluation mode (O9).
                trial (simulated station, p2_bp_cL's first video as the camera) and a mark; the console restarted with
                an older session listed first: the page's rule (control.js, mirrored here) opens today's session and
                the evaluation, its mode and the colours come back.
+    glovetest  the glove test (O13, CO13-1, CO13-2) with the simulated station, from an empty temporary
+               GLOVE_SESSIONS: defaults (sine); ADC at 20 Hz outside a test; refusals (highest above p_max, bad
+               period list, period < 0.2 s, lowest >= highest, ADC off); a sine with no session open -> today's
+               <date>_p2, NNN_glovetest_sine with adc.csv (~50 Hz, times and seq increasing), output.csv (a row
+               every 20 ms, target = the waveform) and meta 'glovetest'; ADC back at 20 Hz, one request at a time;
+               a period list with vented pauses and the rate limit (flagged, not lifted); a station answering
+               after 30 ms (rate = what it answers, never more than one request waiting); manual live level;
+               E-STOP, browser heartbeat and a silent station during a test.
 
 --all runs every trial / unit (parts, hands: the 279 S2 trials; vision: the 286 S1 trials; policies, realtime: the
 38 units); --workers N runs them in N processes (one BLAS / OpenMP thread each). session and latency play videos
@@ -103,6 +112,7 @@ Run:  python -m glove_console.check_online safety
       python -m glove_console.check_online latency [--camera 0 --seconds 15]
       python -m glove_console.check_online eval
       python -m glove_console.check_online today
+      python -m glove_console.check_online glovetest
 """
 
 import argparse
@@ -117,7 +127,7 @@ from pathlib import Path
 import numpy as np
 
 if __name__ == '__main__' and 'GLOVE_SESSIONS' not in os.environ and len(sys.argv) > 1 and (
-        sys.argv[1] in ('safety', 'training', 'latency', 'eval', 'today')
+        sys.argv[1] in ('safety', 'training', 'latency', 'eval', 'today', 'glovetest')
         or (sys.argv[1] == 'session' and not [a for a in sys.argv[2:] if not a.startswith('-')])):
     os.environ['GLOVE_SESSIONS'] = tempfile.mkdtemp(prefix='glove_sessions_check_')
 
@@ -200,7 +210,15 @@ def _seq(c):
 
 
 def _test(c, kind='step', level=1.0, duration=0.0, **p):
-    c.set_params({'test_kind': kind, 'test_level': level, 'test_duration': duration, **p})
+    """A glove test at `level` x min(p_max, 200 kPa); duration 0: held until stopped (the manual test, as the old
+    console's step with duration 0)."""
+    c.set_params(p)
+    hi = level * min(c.p['p_max'], C.HARD_MAX_KPA)
+    if duration <= 0:
+        c.set_params({'test_kind': 'manual', 'test_hi': hi})
+    else:
+        c.set_params({'test_kind': kind, 'test_lo': 0.0, 'test_hi': hi, 'test_period': duration, 'test_cycles': 1,
+                      'test_periods': ''})
     c.test_start()
 
 
@@ -1754,11 +1772,215 @@ def check_today(seconds=2.0):
     return rows
 
 
+def check_glovetest():
+    """The glove test (O13, CO13-1, CO13-2) with the simulated station in an empty GLOVE_SESSIONS: one row per checked
+    rule."""
+    import pandas as pd
+    from glove_console import console as CN
+    from glove_console import session as SS
+    from glove_console.regulator import ADC_TIMEOUT_S
+    rows = []
+
+    def row(name, ok, detail=''):
+        rows.append({'check': name, 'pass': bool(ok), 'detail': str(detail)})
+        print(('ok  ' if ok else 'FAIL'), name, detail, flush=True)
+
+    def raises(fn, *a):
+        try:
+            fn(*a)
+        except RuntimeError as e:
+            return str(e)
+        return None
+
+    def run(c, timeout=60.0):
+        """Wait until the running test has ended and its files are written; returns its folder."""
+        name = c.test['rec'].folder
+        _wait(lambda: c.mode in ('idle', 'estop'), timeout, beat=c)
+        _wait(lambda: 'end_reason' in (SS.read_json(name / 'meta.json', {}) or {}), 10)
+        return name
+
+    def files(d):
+        return (pd.read_csv(d / 'adc.csv'), pd.read_csv(d / 'output.csv'), SS.read_json(d / 'meta.json', {}))
+
+    def adc_rate(reg, seconds=1.0):
+        n0 = reg.adc_n
+        time.sleep(seconds)
+        return (reg.adc_n - n0) / seconds
+
+    class CountSim(_sim_class()):
+        """CheckSim that counts requests sent and the most left unanswered at once."""
+        sent = outstanding_max = 0
+
+        def _request_adc(self):
+            self.sent += 1
+            self.outstanding_max = max(self.outstanding_max, self.sent - self.adc_n)
+            super()._request_adc()
+
+    c = _console('control')
+    reg = CountSim(log=c.log)
+    with c.lock:
+        c.reg, c.out_on, c.last_mv = reg, False, None
+    row('page defaults: sine, 0-50 kPa, period 4 s x 5, ADC 50 Hz during a test',
+        (c.p['test_kind'], c.p['test_lo'], c.p['test_hi'], c.p['test_period'], c.p['test_cycles'], c.p['test_adc_hz'])
+        == ('sine', 0.0, 50.0, 4.0, 5, C.ADC_TEST_HZ), {k: c.p[k] for k in CN.DEFAULTS if k.startswith('test_')})
+    r0 = adc_rate(reg)
+    row('ADC polled at 20 Hz outside a test', abs(r0 - C.ADC_HZ) <= 1.5, f'{r0:.1f} replies/s')
+
+    # refusals
+    c.set_params({'p_max': 60.0})
+    e1 = raises(lambda: (c.set_params({'test_hi': 80.0}), c.test_start()))
+    c.set_params({'test_hi': 50.0})
+    e2 = raises(c.set_params, {'test_periods': '4, x'})
+    c.set_params({'test_periods': '1, 0.1'})
+    e3 = raises(c.test_start)
+    c.set_params({'test_periods': '', 'test_lo': 50.0})
+    e4 = raises(c.test_start)
+    c.set_params({'test_lo': 0.0})
+    reg.poll_adc = False
+    e5 = raises(c.test_start)
+    reg.poll_adc = True
+    row('refused: highest above p_max, a list that does not parse, a period < 0.2 s, lowest >= highest, ADC off',
+        all(e is not None for e in (e1, e2, e3, e4, e5)) and c.mode == 'idle' and c.session is None, ' | '.join(
+            str(e)[:30] for e in (e1, e2, e3, e4, e5)))
+
+    # one sine, no session open
+    c.set_params({'p_max': 100.0, 'test_kind': 'sine', 'test_lo': 10.0, 'test_hi': 40.0, 'test_period': 2.0,
+                  'test_cycles': 3, 'test_periods': ''})
+    reg.sent = reg.outstanding_max = 0
+    c.test_start()
+    today = SS.new_name('p2')
+    during = adc_rate(reg, 2.0)
+    d1 = run(c)
+    a, o, m = files(d1)
+    g = m.get('glovetest') or {}
+    row("no session open: today's <date>_p2 created, the test recorded into NNN_glovetest_sine",
+        c.session == today and d1.parent.name == today and d1.name.endswith('_glovetest_sine')
+        and sorted(x.name for x in d1.iterdir()) == ['adc.csv', 'meta.json', 'output.csv'], f'{today}/{d1.name}')
+    dt = a.t.diff().dropna()
+    row('adc.csv: one row per reply, ~50 Hz, times and seq increasing, no gap (99 % of intervals < 25 ms, all < 60 ms)',
+        abs(g['adc']['hz_reached'] - 50) <= 1.0 and a.t.is_monotonic_increasing and a.seq.is_monotonic_increasing
+        and a.seq.diff().dropna().eq(1).all() and len(a) == g['adc']['n'] and dt.quantile(0.99) < 0.025
+        and dt.max() < 0.06,
+        f"{len(a)} rows, {g['adc']['hz_reached']} Hz, interval median {dt.median() * 1000:.1f} ms, "
+        f"99 % {dt.quantile(0.99) * 1000:.1f} ms, max {dt.max() * 1000:.1f} ms")
+    ot = o.t.diff().dropna()
+    wave = o[o['mode'] == 'test']
+    expect = 10.0 + 30.0 * (0.5 - 0.5 * np.cos(2 * np.pi * (wave.t % 2.0) / 2.0))
+    row('output.csv complete: a row every 20 ms over 6 s, target = the sine 10-40 kPa (max slope 47 kPa/s < 150: '
+        'command = target after the first ramp)', abs(len(wave) - 300) <= 3 and ot.max() < 0.03
+        and float((wave.p_target - expect).abs().max()) < 0.01                 # t is stored to 0.1 ms
+        and float((wave.p_cmd - wave.p_target).abs()[wave.t > 0.2].max()) < 0.01,
+        f"{len(wave)} test rows, tick median {ot.median() * 1000:.1f} ms, max {ot.max() * 1000:.1f} ms, "
+        f"|target - sine(t)| max {float((wave.p_target - expect).abs().max()):.4f} kPa, "
+        f"|cmd - target| after 0.2 s max {float((wave.p_cmd - wave.p_target).abs()[wave.t > 0.2].max()):.4f} kPa")
+    row('meta glovetest: waveform, kPa, periods, outlet, rate limit, ADC set and reached',
+        (g['kind'], g['lo_kpa'], g['hi_kpa'], g['periods_s'], g['cycles'], g['outlet'], g['rate_kpa_s'],
+         g['adc']['hz_set'], g['adc']['hz_normal']) == ('sine', 10.0, 40.0, [2.0], 3, C.OUTLET, 150.0, 50.0, C.ADC_HZ)
+        and g['rate_limited_periods_s'] == [] and abs(g['max_slope_kpa_s'][0] - np.pi * 30 / 2) < 1e-9
+        and m['end_reason'] == '测试完成', {k: g[k] for k in ('kind', 'lo_kpa', 'hi_kpa', 'periods_s', 'max_slope_kpa_s')})
+    after = adc_rate(reg)
+    row('ADC back at 20 Hz after the test; one request at a time at 50 Hz',
+        abs(during - 50) <= 2 and abs(after - C.ADC_HZ) <= 1.5 and reg.adc_hz == C.ADC_HZ and reg.adc_sink is None
+        and reg.outstanding_max == 0, f'during {during:.1f}/s, after {after:.1f}/s, requests unanswered when the next '
+        f'was sent: max {reg.outstanding_max}')
+
+    # a list of periods: segments, vented pauses, the rate limit
+    c.set_params({'test_lo': 0.0, 'test_hi': 60.0, 'test_cycles': 2, 'test_periods': '2, 1, 0.5'})
+    n_log = c.log_seq
+    c.test_start()
+    warn = [x[2] for x in c.logs if x[0] > n_log and '超过速率限制' in x[2]]
+    d2 = run(c)
+    a, o, m = files(d2)
+    g = m['glovetest']
+    segs = g['segments']
+    ok_seg = [(s['period_s'], s['t0'], s['t1']) for s in segs] == [(2.0, 0.0, 4.0), (1.0, 6.0, 8.0), (0.5, 10.0, 11.0)]
+    w = o[o['mode'] == 'test']
+    vent = w[((w.t >= 4.0) & (w.t < 6.0)) | ((w.t >= 8.0) & (w.t < 10.0))]
+    row('period list 2, 1, 0.5 s x 2: segments with 2 s vented between (target 0 kPa, u empty), 11 s in all',
+        ok_seg and g['duration_s'] == 11.0 and g['pause_s'] == C.TEST_PAUSE_S and len(vent) >= 195
+        and (vent.p_target == 0).all() and vent.u.isna().all() and abs(len(w) - 550) <= 4,
+        f'{len(w)} test rows, {len(vent)} vented; segments {[(s["period_s"], s["t0"], s["t1"]) for s in segs]}')
+    steps = w.p_cmd.diff().abs().dropna()
+    lim = [round(np.pi * 60 / per, 1) for per in (2.0, 1.0, 0.5)]
+    row('rate limit unchanged (<= 3 kPa per tick); periods whose sine slope exceeds 150 kPa/s are flagged (log, meta)',
+        steps.max() <= 150.0 / C.OUTPUT_HZ + 1e-9 and g['rate_limited_periods_s'] == [1.0, 0.5] and len(warn) == 1,
+        f'max {steps.max():.3f} kPa per tick; slopes {lim} kPa/s; flagged {g["rate_limited_periods_s"]}')
+    gap = a.t.diff().dropna()
+    row('adc.csv over the whole list: ~50 Hz, increasing, no gap (as above)', abs(g['adc']['hz_reached'] - 50) <= 1.0
+        and a.t.is_monotonic_increasing and gap.quantile(0.99) < 0.025 and gap.max() < 0.06,
+        f"{len(a)} rows, {g['adc']['hz_reached']} Hz, 99 % {gap.quantile(0.99) * 1000:.1f} ms, "
+        f"max {gap.max() * 1000:.1f} ms")
+
+    # a station that answers slowly: polled as fast as it answers, never more than one request waiting
+    reg.adc_delay = 0.03
+    reg.sent = reg.outstanding_max = 0
+    c.set_params({'test_periods': '', 'test_period': 2.0, 'test_cycles': 2})
+    c.test_start()
+    d3 = run(c)
+    g = SS.read_json(d3 / 'meta.json', {})['glovetest']
+    reg.adc_delay = 0.0
+    row('station answering after 30 ms: ADC rate = what it answers (<= 33 Hz), never a request sent before the last '
+        'was answered, recorded', 20 <= g['adc']['hz_reached'] <= 34 and reg.outstanding_max == 0,
+        f"{g['adc']['hz_reached']} Hz reached of {g['adc']['hz_set']:g} set, requests unanswered when the next was "
+        f"sent: "
+        f"max {reg.outstanding_max}, timeout {ADC_TIMEOUT_S} s")
+
+    # manual: the level follows the page
+    c.set_params({'test_kind': 'manual', 'test_hi': 20.0})
+    c.test_start()
+    _wait(lambda: abs((c.p_out or 0) - 20) < 0.01, 3, beat=c)
+    c.set_params({'test_hi': 45.0})
+    t45 = _wait(lambda: abs((c.p_out or 0) - 45) < 0.01, 3, beat=c)
+    c.stop('check')
+    d4 = run(c)
+    row('manual: held at the highest pressure, which follows the page live; recorded as glovetest_manual',
+        t45 is not None and d4.name.endswith('_glovetest_manual'), f'20 -> 45 kPa in {t45:.2f} s' if t45 else 'no')
+
+    # E-STOP and browser heartbeat during a test
+    c.set_params({'test_kind': 'sine', 'test_lo': 0.0, 'test_hi': 50.0, 'test_period': 4.0, 'test_cycles': 5})
+    c.test_start()
+    _wait(lambda: False, 1.0, beat=c)
+    c.estop('check')
+    ok = c.mode == 'estop' and reg.mv is None and not c.out_on
+    _wait(lambda: False, 1.0)
+    d5 = sorted(x for x in SS.folder(today).iterdir() if x.is_dir())[-1]
+    m5 = SS.read_json(d5 / 'meta.json', {})
+    r5 = adc_rate(reg)
+    c.reset_estop()
+    row('E-STOP during a test: valves off at once, latched; the test recorded with the reason; ADC back to 20 Hz',
+        ok and '急停' in (m5.get('end_reason') or '') and (d5 / 'adc.csv').exists() and abs(r5 - C.ADC_HZ) <= 1.5
+        and reg.adc_sink is None, f"{d5.name}: {m5.get('end_reason')}; ADC {r5:.1f}/s")
+    c.test_start()
+    _wait(lambda: False, 1.0, beat=c)
+    t_last = time.time()
+    with c.lock:
+        c.heartbeat = t_last
+    t_end = _wait(lambda: c.mode != 'test', 5)
+    d6 = run(c)
+    m6 = SS.read_json(d6 / 'meta.json', {})
+    row('browser heartbeat stops during a test: ending after 2 s, outlet off, recorded with the reason',
+        t_end is not None and 2.0 <= t_end <= 2.15 and c.mode == 'idle' and not c.out_on and reg.mv is None
+        and m6.get('end_reason') == '浏览器断开' and reg.adc_hz == C.ADC_HZ,
+        f'ending after {t_end:.2f} s; {d6.name}: {m6.get("end_reason")}')
+
+    # a silent station at the raised rate
+    c.test_start()
+    _wait(lambda: False, 0.5, beat=c)
+    reg.silent = True
+    t_es = _wait(lambda: c.mode == 'estop', 4, beat=c)
+    reg.silent = False
+    row('station silent during a test at 50 Hz: E-STOP 2.0-2.1 s after its last reply',
+        t_es is not None and 1.95 <= t_es <= 2.15 and '无应答' in c.estop_reason, f'after {t_es:.2f} s ({c.estop_reason})')
+    c.reset_estop()
+    c.shutdown()
+    return rows
+
+
 def main():
     import pandas as pd
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('check', choices=('safety', 'parts', 'policies', 'vision', 'hands', 'realtime', 'colour',
-                                      'session', 'training', 'latency', 'deploy', 'eval', 'today'))
+                                      'session', 'training', 'latency', 'deploy', 'eval', 'today', 'glovetest'))
     ap.add_argument('items', nargs='*', help='parts, vision, hands: trial ids; policies, realtime, colour: units; '
                                              'session: a session name (none: build a synthetic one)')
     ap.add_argument('--all', action='store_true', help='every trial / unit (vision: all 286 S1 trials)')
@@ -1799,6 +2021,9 @@ def main():
     elif a.check == 'today':
         print('sessions in', C.SESSIONS)
         rows = check_today()
+    elif a.check == 'glovetest':
+        print('sessions in', C.SESSIONS)
+        rows = check_glovetest()
     elif a.check == 'latency':
         print('sessions in', C.SESSIONS)
         rows = check_latency(a.trials, a.detectors or 2, camera=a.camera, seconds=a.seconds)

@@ -99,7 +99,12 @@ a 手戴手套，c 手裸手。
 - **锁定对侧手**：a 手腕来源选「腕部色块」并勾选「锁定对侧手」时，排除靠近 a 腕色块的检测，只在剩下一个合格候选时把它当作 c 手（a 手是右手时 c 手是左手，反之亦然，按解剖学）。没有色块、或合格候选为零个或多个时，这一帧算追踪丢失。默认关，试次中不可更改。
 - **偏移**：本会话色块训练的模型用它自带的偏移；别的会话的模型用各训练会话偏移的中位数；MediaPipe 腕点训练的模型（p1–p10、裸手采集）偏移为 0。控制页没有偏移标定（D32）。
 - **气压映射**：张开度 = clip((ŷ − y_lo)/(y_hi − y_lo), 0, 1)；默认「加压 = 闭合」（D33），u = 1 − 张开度；气压 = p_min + u (p_max − p_min)，默认 p_min = 0、p_max = 100 kPa。y_lo / y_hi 默认取训练数据中 a 手 y 的第 5 / 95 百分位。
-- **气压测试**（不需要摄像头和模型）：手动、阶跃、三角波、正弦、方波。
+- **手套测试**（O13，CO13-1、CO13-2、CO13-3；不需要摄像头和模型）：右栏常显的卡片。
+  - 波形：正弦（默认，CPO2-1）、三角波、方波、阶跃、手动。参数直接写成气压：最低 / 最高 kPa（最高不能超过 p_max，否则拒绝开始），周期（s）、周期数；可填一串周期（如 `4, 2, 1, 0.5`），依次各跑 N 个周期，段与段之间降到 0 kPa 停 2 s。波形从最低开始；阶跃 = 保持最高 N 个周期；手动 = 保持最高、拖动即时生效、按「停止」结束。
+  - 走控制 trial 同一个输出级：平滑、速率限制（150 kPa/s，不为测试放开）、p_max、急停、心跳、超压、无应答都照常。正弦最大斜率 π(最高 − 最低)/周期（三角波 2(最高 − 最低)/周期）超过速率限制时，卡片和日志提示哪些周期测到的是限速后的指令，并给出不限速所需的周期或幅度。
+  - 总是记录（没有会话时自动用今天的 `<日期>_p2`），文件夹 `NNN_glovetest_<波形>/`（sine、triangle、square、step、manual）：`output.csv`（50 Hz）、`adc.csv`（每个 ADC 回复一行）、`meta.json` 的 `glovetest`（波形、kPa、周期、各段起止时间、出气口、速率限制、各周期的最大斜率和被限速的周期、ADC 设定和实际达到的采样率）。
+  - ADC：测试期间查询频率从 20 Hz 提到「测试时 ADC 查询」（默认 50 Hz，上限 100），测试结束（含急停、心跳中断、串口断开）回到 20 Hz。提高后一次只发一个查询，上一个回复了（或 0.25 s 没回）才发下一个：稳压站回不了那么快时，实际采样率 = 它回复的速度，查询不会堆在阀门指令和急停 `s` 前面（CO13-2）。实际达到的采样率在卡片上实时显示，并写进 meta。要勾选「读取实测气压」。
+  - 页面的气压图画指令和实测两条线（实测是 50 Hz 输出节拍上的保持值）。不做分析（PO2）。
 - **急停**：右上按钮或 Esc。发送 `s` 关闭全部阀门，状态锁定，需要手动「解除急停」。
 
 #### 评估模式（O9；CO9-2、CO9-3；`eval_mode.py`）
@@ -119,7 +124,7 @@ a 手戴手套，c 手裸手。
 
 ## 安全机制
 
-照抄旧控制台，`console.py` 的安全相关函数与旧版逐字相同（见下面「核对」）。
+照抄旧控制台，`console.py` 的安全检查（输出级 `_tick` 里的气压上限、速率限制、心跳、超压、无应答、串口断开，急停）与旧版逐字相同（见下面「核对」）；`_tick` 只有手套测试的分支按 O13 改了。稳压站的 ADC 查询和串口读法按 CO13-2 改（测试时一次只发一个查询，逐行计时），见 `docs/steps.md`「O13 记录」。
 
 - 气压不超过 min(p_max, 200 kPa)，速率限制默认 150 kPa/s。
 - 双手丢失超过设定时间：保持当前指令，或降到 p_min。
@@ -142,7 +147,7 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
     eval_log.csv                    评估模式的加压 trial，每个一行：抽取序号、任务、模型、标记、trial
     001_bp_aR_collect/              采集 trial
     012_bp_aR_Staged-T-Linear_dry/  控制 trial（_dry = 试运行）
-    015_test_step/                  气压测试（勾了「气压测试也记录」时）
+    015_glovetest_sine/             手套测试（O13，总是记录）：output.csv、adc.csv、meta.json
     models/bp_aR.pkl                会话模型，以及 _report.json、_loo.pkl
 ```
 
@@ -153,7 +158,8 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 | `patch.npy` | 设了颜色时：(T, 2) 每帧的色块位置（镜像画面像素，没检出为 NaN） |
 | `policy_input.npy` | 控制 trial、a 手腕来自色块时：策略实际得到的输入 |
 | `frames.csv` | 逐帧：`lost`、检出、ŷ、u、`predicted`、阶段后验、计算时间（`compute_ms`）、检测耗时（`detect_ms`）、延迟（`latency_ms`） |
-| `output.csv` | 50 Hz：u、目标与指令气压、mV、实测气压 |
+| `output.csv` | 50 Hz：u、目标与指令气压、mV、实测气压（最近一个 ADC 回复的保持值）；手套测试的 u 是波形值（0 = 最低、1 = 最高，段间泄压时为空） |
+| `adc.csv` | 手套测试：每个 ADC 回复一行，`t`（收到的时间，从测试开始计，与 `output.csv` 同一时钟）、`seq`（稳压站的序号）、`p_meas`（出气口 28 的 kPa） |
 | `video.mp4` | 可选，原始摄像头画面 |
 
 ## 摄像头与检测
@@ -210,15 +216,17 @@ glove_sessions/                     （环境变量 GLOVE_SESSIONS 可以指到�
 .venv\Scripts\python -m glove_console.check_online latency                # 控制页的耗时与延迟（录像当摄像头；--camera 0 用摄像头）
 .venv\Scripts\python -m glove_console.check_online eval                   # 评估模式（O9、O10）：模拟稳压站 + 录像当摄像头走 BP、BO，记录与恢复
 .venv\Scripts\python -m glove_console.check_online today                  # O12：空的会话文件夹里只开控制页做评估（今天的 p2 会话、取色、重启恢复）
+.venv\Scripts\python -m glove_console.check_online glovetest              # O13：手套测试（模拟稳压站）：adc.csv、output.csv、速率限制、慢稳压站、急停、心跳
 .venv\Scripts\python -m unittest tests.test_glove_eval_mode              # 评估模式的规则（整场实验：名额、终止、改标记、可复现）
+.venv\Scripts\python -m unittest tests.test_glove_test_plan              # 手套测试的周期列表、分段、波形和最大斜率
 ```
 
 - `--all`：parts、hands 跑 279 个试次，vision 跑 286 个，policies、realtime 跑 38 个单位；`--workers N` 用 N 个进程，每个进程 1 个 BLAS / OpenMP 线程。
 - `session`、`latency` 实时播放视频，要在电脑空闲时单独运行。`latency` 另把每个模型的汇总写进 `results/online/latency.csv`（表 O2，入库；`--camera` 的结果与录像的分开存）。
-- `session`、`training`、`latency` 不给会话名时，`safety`、`eval`、`today` 总是，在临时文件夹里建会话，不碰 `glove_sessions/`。
+- `session`、`training`、`latency` 不给会话名时，`safety`、`eval`、`today`、`glovetest` 总是，在临时文件夹里建会话，不碰 `glove_sessions/`。
 - 不经过网页时不启动摄像头守护线程，所以核对不会打开摄像头；只有 `latency --camera N` 会。
 
-输出在 `<BG_OUT>/online_check/<核对>.csv`。核对结果见 `docs/steps.md`「O1 记录」到「O12 记录」。
+输出在 `<BG_OUT>/online_check/<核对>.csv`。核对结果见 `docs/steps.md`「O1 记录」到「O13 记录」。
 
 ## 代码
 

@@ -44,7 +44,11 @@ OUTLET = 28
 BAUD = 115200
 HARD_MAX_KPA = 200.0                           # = 5000 mV, the limit of the station's own scripts
 ADC_HZ = 20.0                                  # polling of the measured pressure ('a')
+ADC_TEST_HZ = 50.0                             # during a glove test (O13, CO13-1; settable on the page)
+ADC_TEST_MAX_HZ = 100.0                        # upper bound of that setting; the replies set the rate reached
 OUTPUT_HZ = 50.0                               # output stage
+TEST_PAUSE_S = 2.0                             # glove test with several periods: vented this long in between
+TEST_MIN_PERIOD_S = 0.2                        # shortest period of a glove test waveform
 
 
 def kpa_to_mv(kpa):

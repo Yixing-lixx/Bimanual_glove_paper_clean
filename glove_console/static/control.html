@@ -186,6 +186,32 @@
       <p class="hint">张开度 = (ŷ − y<sub>lo</sub>) / (y<sub>hi</sub> − y<sub>lo</sub>)（0 = 合拢，1 = 张开）。加压 = 闭合：u = 1 − 张开度；加压 = 张开：u = 张开度。气压 = p<sub>min</sub> + u (p<sub>max</sub> − p<sub>min</sub>)。默认 y 范围 = 训练数据中 a 手 y 的第 5 / 95 百分位。</p>
     </section>
 
+    <section class="card" id="test-card">
+      <h2>手套测试 <span class="hint">（不需要摄像头和模型；总是记录）</span></h2>
+      <div class="seg wrap" id="test_kind">
+        <button data-v="sine">正弦</button><button data-v="triangle">三角波</button><button data-v="square">方波</button>
+        <button data-v="step">阶跃</button><button data-v="manual">手动</button>
+      </div>
+      <label class="field" id="test-lo-field"><span>最低气压（kPa）</span><input type="number" id="test_lo" min="0" max="200" step="1"></label>
+      <label class="field"><span>最高气压（kPa，≤ p<sub>max</sub>）</span>
+        <div class="slider"><input type="range" id="test_hi_r" min="0" max="200" step="1"><input type="number" id="test_hi" min="0" max="200" step="1"></div>
+      </label>
+      <div class="row2" id="test-period-fields">
+        <label class="field">周期（s）<input type="number" id="test_period" min="0.2" step="0.5"></label>
+        <label class="field">周期数<input type="number" id="test_cycles" min="1" step="1"></label>
+      </div>
+      <label class="field" id="test-periods-field"><span>一串周期（s，可选；依次各跑上面的周期数，中间泄压停 2 s）</span><input id="test_periods" placeholder="如 4, 2, 1, 0.5（留空 = 只用上面的周期）"></label>
+      <label class="field"><span>测试时 ADC 查询（Hz；平时 20）</span><input type="number" id="test_adc_hz" min="1" max="100" step="5"></label>
+      <div id="test-plan" class="hint"></div>
+      <div id="test-warn" class="big-msg warn" hidden></div>
+      <div class="row">
+        <button id="btn-test-start">开始测试</button>
+        <button id="btn-test-stop" class="ghost">停止</button>
+      </div>
+      <div id="test-live" class="hint"></div>
+      <p class="hint">记录到当前会话的 <code>NNN_glovetest_&lt;波形&gt;/</code>（没有会话时自动用今天的 <code>&lt;日期&gt;_p2</code>）：<code>output.csv</code> 每 20 ms 一行（目标、指令 kPa、mV、实测保持值），<code>adc.csv</code> 每个 ADC 回复一行（收到的时间、seq、实测 kPa）。p<sub>max</sub>、速率限制、急停、心跳照常生效；速率限制不为测试放开。要勾选「读取实测气压」。手动：拖「最高气压」即时生效，按「停止」结束。</p>
+    </section>
+
     <section class="card">
       <h2>安全</h2>
       <div class="row2">
@@ -205,7 +231,6 @@
       <h2>记录</h2>
       <label class="check"><input type="checkbox" id="record"> 记录控制 trial</label>
       <label class="check"><input type="checkbox" id="record_video"> 同时录视频（mp4）</label>
-      <label class="check"><input type="checkbox" id="record_tests"> 气压测试也记录</label>
       <label class="field">备注<textarea id="notes" rows="2" placeholder="写入下一个 trial 的 meta.json"></textarea></label>
     </section>
 
@@ -213,28 +238,6 @@
       <h2>阶段后验（Staged 方法）</h2>
       <div id="post" class="post"><span class="hint">—</span></div>
       <div class="prog"><span>进度 ψ</span><div class="meter"><div id="prog-bar"></div></div><b id="prog-v">—</b></div>
-    </section>
-
-    <section class="card">
-      <details>
-        <summary class="h2">气压测试（不需要摄像头和模型）</summary>
-        <div class="seg wrap" id="test_kind">
-          <button data-v="manual">手动</button><button data-v="step">阶跃</button><button data-v="ramp">三角波</button>
-          <button data-v="sine">正弦</button><button data-v="square">方波</button>
-        </div>
-        <label class="field"><span>幅度 u <b id="test-kpa"></b></span>
-          <div class="slider"><input type="range" id="test_level_r" min="0" max="1" step="0.01"><input type="number" id="test_level" min="0" max="1" step="0.01"></div>
-        </label>
-        <div class="row2">
-          <label class="field">周期（s）<input type="number" id="test_period" min="0.2" step="0.5"></label>
-          <label class="field">时长（s，0 = 不限）<input type="number" id="test_duration" min="0" step="5"></label>
-        </div>
-        <div class="row">
-          <button id="btn-test-start">开始测试</button>
-          <button id="btn-test-stop" class="ghost">停止</button>
-        </div>
-        <p class="hint">手动：拖动幅度即时生效。所有测试同样受 p<sub>max</sub>、速率限制和急停约束。</p>
-      </details>
     </section>
 
     <section class="card logcard">

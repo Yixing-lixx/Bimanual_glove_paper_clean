@@ -3,8 +3,11 @@
 
 const WINDOW_S = 15;
 const PARAM_INPUTS = ['notes', 'p_max', 'p_min', 'y_lo', 'y_hi', 'rate', 'smooth_tau', 'lost_ms', 'lost_action',
-  'max_s', 'countdown', 'margin', 'confirm', 'record', 'record_video', 'record_tests', 'dry_run', 'lock_c_hand',
-  'test_level', 'test_period', 'test_duration'];
+  'max_s', 'countdown', 'margin', 'confirm', 'record', 'record_video', 'dry_run', 'lock_c_hand',
+  'test_lo', 'test_hi', 'test_period', 'test_cycles', 'test_periods', 'test_adc_hz'];
+const TEST_INPUTS = ['test_lo', 'test_hi', 'test_period', 'test_cycles', 'test_periods', 'test_adc_hz'];
+const TEST_LABEL = { sine: '正弦', triangle: '三角波', square: '方波', step: '阶跃', manual: '手动' };
+const PAUSE_S = 2;                                                     // = config.TEST_PAUSE_S
 const GROUPS = [['Direct', ['Direct-Linear', 'Direct-GMR', 'Direct-GB', 'Direct-LSTM']],
   ['Staged-T（等时分段，门控 z_rel）', ['Staged-T-Linear', 'Staged-T-GMR']],
   ['Staged-rel（两手关系分段，门控 z_rel）', ['Staged-rel-Linear', 'Staged-rel-GMR']]];
@@ -24,21 +27,21 @@ function readInput(el) {
 function bindInputs() {
   for (const key of PARAM_INPUTS) $(key).addEventListener('change', () => api('params', { [key]: readInput($(key)) }));
   bindSeg('invert', (v) => api('params', { invert: v === 'true' }));
-  bindSeg('test_kind', (v) => api('params', { test_kind: v }));
+  bindSeg('test_kind', (v) => { api('params', { test_kind: v }); showTestPlan(); });
   bindSeg('a_wrist', (v) => api('params', { a_wrist: v }));
   const link = (rangeId, numId, live) => {
     $(rangeId).addEventListener('input', () => { $(numId).value = $(rangeId).value; live && live(); });
     $(rangeId).addEventListener('change', () => api('params', { [numId]: Number($(rangeId).value) }));
     $(numId).addEventListener('input', () => { $(rangeId).value = $(numId).value; });
   };
-  let lvlTimer = null;
-  link('p_max_r', 'p_max');
-  link('test_level_r', 'test_level', () => {                          // manual test follows the slider
-    clearTimeout(lvlTimer);
-    lvlTimer = setTimeout(() => api('params', { test_level: Number($('test_level').value) }), 60);
-    showTestKpa();
+  let hiTimer = null;
+  link('p_max_r', 'p_max', showTestPlan);
+  link('test_hi_r', 'test_hi', () => {                                // the manual test follows the slider
+    clearTimeout(hiTimer);
+    hiTimer = setTimeout(() => api('params', { test_hi: Number($('test_hi').value) }), 60);
+    showTestPlan();
   });
-  $('test_level').addEventListener('input', showTestKpa);
+  for (const k of [...TEST_INPUTS, 'p_max', 'rate']) $(k).addEventListener('input', showTestPlan);
   $('model').addEventListener('change', () => { if ($('model').value) loadModel(JSON.parse($('model').value)); });
   $('eval_on').addEventListener('change', () => api('eval', { on: $('eval_on').checked }));
   bindSeg('eval_task', (v) => api('eval', { task: v }));
@@ -55,17 +58,72 @@ function initForm(p) {
     else el.value = p[key] === null ? '' : p[key];
   }
   $('p_max_r').value = p.p_max;
-  $('test_level_r').value = p.test_level;
+  $('test_hi_r').value = p.test_hi;
   setSeg('invert', String(p.invert)); setSeg('test_kind', p.test_kind);
   $('p_max_r').max = $('p_max').max = S.hard_max;
   $('kv-hard').textContent = `${S.hard_max} kPa（代码硬上限）`;
-  showTestKpa();
+  showTestPlan();
 }
 
-function showTestKpa() {
+/* ------------------------------------------------------------------ glove test (O13, CO13-1) */
+
+function testForm() {
+  const on = $('test_kind').querySelector('button.on'), num = (k) => Number($(k).value);
+  const kind = on ? on.dataset.v : ((S && S.params.test_kind) || 'sine');
+  const list = $('test_periods').value.split(/[,，;；\s]+/).filter((x) => x !== '').map(Number);
+  return { kind, lo: num('test_lo'), hi: num('test_hi'), cycles: Math.round(num('test_cycles')), adc: num('test_adc_hz'),
+    periods: list.length ? list : [num('test_period')], listBad: list.some((x) => !Number.isFinite(x)) };
+}
+
+function showTestPlan() {                                              // the test's plan and the rate-limit warning
   if (!S) return;
-  const p = S.params, lvl = Number($('test_level').value || 0);
-  $('test-kpa').textContent = `→ ${(p.p_min + lvl * (p.p_max - p.p_min)).toFixed(1)} kPa`;
+  const f = testForm(), pmax = Math.min(Number($('p_max').value), S.hard_max), rate = Number($('rate').value) || S.params.rate;
+  const manual = f.kind === 'manual';
+  $('test-lo-field').hidden = manual;
+  $('test-period-fields').hidden = $('test-periods-field').hidden = manual;
+  $('test_hi_r').max = pmax;
+  const bad = [], warn = [];
+  if (f.hi > pmax) bad.push(`最高气压 ${f.hi} kPa 超过 p_max ${pmax} kPa：先在「气压映射」里调 p_max（硬上限 ${S.hard_max} kPa）`);
+  if (!manual) {
+    if (!(f.lo >= 0 && f.lo < f.hi)) bad.push('最低气压要 ≥ 0 且低于最高气压');
+    if (f.listBad) bad.push('一串周期的格式不对（例：4, 2, 1, 0.5）');
+    else if (f.periods.some((x) => !(x >= 0.2))) bad.push('周期至少 0.2 s');
+    if (!(f.cycles >= 1)) bad.push('周期数至少 1');
+  }
+  const amp = f.hi - f.lo, slope = (per) => f.kind === 'sine' ? Math.PI * amp / per : f.kind === 'triangle' ? 2 * amp / per : null;
+  let plan;
+  if (manual) plan = `手动：保持在最高气压 ${f.hi} kPa，拖动即时生效，按「停止」结束`;
+  else {
+    const total = f.periods.reduce((s, x) => s + f.cycles * x, 0) + PAUSE_S * (f.periods.length - 1);
+    plan = `${TEST_LABEL[f.kind]} ${f.lo}–${f.hi} kPa · 周期 ${f.periods.join('、')} s × ${f.cycles}`
+      + (f.periods.length > 1 ? ` · 各段之间泄压停 ${PAUSE_S} s` : '') + ` · 共约 ${fmt(total, 1, ' s')}`;
+    const over = f.periods.filter((x) => slope(x) !== null && slope(x) > rate);
+    if (over.length && amp > 0) {
+      const need = f.kind === 'sine' ? Math.PI * amp / rate : 2 * amp / rate;
+      warn.push(`周期 ${over.join('、')} s 的最大斜率 ${over.map((x) => slope(x).toFixed(0)).join('、')} kPa/s 超过速率限制 ${rate} kPa/s：`
+        + `这些段测到的是限速后的指令。不限速要周期 ≥ ${need.toFixed(2)} s，或把幅度（最高 − 最低）减到 ≤ ${(rate * Math.min(...over) / (f.kind === 'sine' ? Math.PI : 2)).toFixed(0)} kPa。`);
+    }
+    if (['square', 'step'].includes(f.kind) && amp > 0) plan += ` · 边沿按速率限制爬升 ${fmt(amp / rate, 2, ' s')}`;
+  }
+  plan += ` · ADC ${f.adc} Hz（平时 20）`;
+  $('test-plan').textContent = plan;
+  const w = $('test-warn');
+  w.hidden = !bad.length && !warn.length;
+  w.className = 'big-msg ' + (bad.length ? 'bad' : 'warn');
+  w.textContent = [...bad, ...warn].join('；');
+}
+
+function showTest(st, idle) {
+  const t = st.test, ls = st.last_summary;
+  for (const b of $('test_kind').querySelectorAll('button')) b.disabled = !idle;
+  for (const k of TEST_INPUTS) if (k !== 'test_hi') $(k).disabled = !idle;
+  if (t) {
+    $('test-live').textContent = `${t.label} · ${fmt(t.elapsed, 1)}${t.duration ? ` / ${fmt(t.duration, 1)}` : ''} s`
+      + (t.seg !== null && t.n_seg > 1 ? ` · 第 ${t.seg + 1} / ${t.n_seg} 段（周期 ${t.period} s）${t.vent ? ' 泄压中' : ''}` : '')
+      + ` · ADC ${t.adc_hz ? fmt(t.adc_hz, 1) : '—'} Hz（设定 ${fmt(t.adc_set, 0)}）· 记录 → ${st.session}/${t.folder}`;
+  } else if (ls && /_glovetest_/.test(ls.name)) {
+    $('test-live').textContent = `上一次 ${ls.name}：${ls.reason} · ${fmt(ls.duration_s, 1, ' s')} · ADC ${ls.adc_n ?? '—'} 个回复，达到 ${fmt(ls.adc_hz_reached, 1)} Hz`;
+  } else $('test-live').textContent = '';
 }
 
 /* ------------------------------------------------------------------ session / model / station */
@@ -355,6 +413,7 @@ function update(st) {
   showWrist(st, free);
   showModel(st);
   showEval(st, free);
+  showTest(st, idle);
   videoOverlay(st, p.a_wrist === 'colour' ? '色块' : (p.a_hand === 'L' ? '左' : '右'));
   checks(st);
 
@@ -366,11 +425,11 @@ function update(st) {
   $('btn-test-start').disabled = !idle;
   $('btn-test-stop').disabled = st.mode !== 'test';
   $('btn-mark').disabled = st.mode !== 'trial';
-  $('ov-mode').innerHTML = st.mode === 'idle' ? '' : `<span class="tag">${MODE[st.mode]}${tr ? ` · #${tr.n} ${tr.method}` : ''}${st.test ? ` · ${st.test.kind}` : ''}</span>`;
+  $('ov-mode').innerHTML = st.mode === 'idle' ? '' : `<span class="tag">${MODE[st.mode]}${tr ? ` · #${tr.n} ${tr.method}` : ''}${st.test ? ` · ${st.test.label}` : ''}</span>`;
   $('ov-wait').hidden = !(st.mode === 'trial' && live.waiting);
   $('trialbar').textContent = tr ? `trial #${tr.n} · ${tr.method}${tr.output ? '' : '（不加压）'} · ${fmt(tr.elapsed, 1, ' s')} · ${tr.frames} 帧`
     + (tr.recording ? ` · 记录 → ${st.session}/${tr.folder}` : ' · 不记录') + (live.lost ? ' · 双手丢失' : '')
-    : st.test ? `测试 ${st.test.kind} · ${fmt(st.test.elapsed, 1, ' s')}` : (st.session ? `会话 ${st.session}` : '—');
+    : st.test ? `手套测试 ${st.test.label} · ${fmt(st.test.elapsed, 1, ' s')} · 记录 → ${st.session}/${st.test.folder}` : (st.session ? `会话 ${st.session}` : '—');
 
   // tiles
   $('t-y').textContent = fmt(live.y, 3);
@@ -480,11 +539,14 @@ $('adc').onchange = () => api('adc', { on: $('adc').checked });
 $('btn-start').onclick = startTrial;
 $('btn-stop').onclick = () => api('stop');
 $('btn-mark').onclick = () => { api('mark', { label: $('mark-label').value }); $('mark-label').value = ''; };
-$('btn-test-start').onclick = () => {
-  const p = S.params, lvl = Number($('test_level').value);
-  const kpa = p.p_min + lvl * (p.p_max - p.p_min);
-  if (p.confirm && !confirm(`测试将向出气口 ${S.outlet} 加压，最高约 ${kpa.toFixed(1)} kPa（p_max ${p.p_max} kPa）。继续？`)) return;
-  api('test_start', { test_kind: p.test_kind, test_level: lvl, test_period: Number($('test_period').value), test_duration: Number($('test_duration').value) });
+$('btn-test-start').onclick = () => {                                   // glove test (O13)
+  const p = S.params, f = testForm();
+  if (p.confirm && !confirm(`手套测试（${TEST_LABEL[f.kind]}）将向出气口 ${S.outlet} 加压，最高 ${f.hi} kPa（p_max ${p.p_max} kPa），`
+    + `记录到${S.session ? `会话 ${S.session}` : `今天的 ${S.today}_${S.eval_subject}`}。继续？`)) return;
+  const body = { test_kind: f.kind, test_hi: f.hi, test_adc_hz: f.adc };
+  if (f.kind !== 'manual') Object.assign(body, { test_lo: f.lo, test_period: Number($('test_period').value), test_cycles: f.cycles,
+    test_periods: $('test_periods').value });
+  api('test_start', body);
 };
 $('btn-test-stop').onclick = () => api('test_stop');
 $('estop').onclick = () => api('estop', { reason: '按钮' });

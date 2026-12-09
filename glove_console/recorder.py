@@ -22,7 +22,11 @@
                     the detection threads' queue and MediaPipe; O6); detection of the policy's c and a input;
                     when colours are set, the patch, the wrist estimate (patch + offset) and MediaPipe's a-hand p0
                     (px of the mirrored frame, empty where missing)
-    output.csv      per output tick (50 Hz): mode, u, pressure target and command (kPa), mV sent, measured kPa
+    output.csv      per output tick (50 Hz): mode, u, pressure target and command (kPa), mV sent, measured kPa (the
+                    last ADC reply, held)
+    adc.csv         glove tests (O13, CO13-1): every ADC reply of the station, timed when it arrived (s from the test's
+                    start, the clock of output.csv), its seq and the outlet's kPa; the rate reached goes into the
+                    summary and meta 'glovetest' 'adc'
     video.mp4       optional, the camera frames as captured (not flipped)
 """
 
@@ -39,6 +43,19 @@ from glove_console import session as SS
 FRAME_COLS = ['frame', 't', 'lost', 'det_L', 'det_R', 'y_hat', 'u_model', 'predicted', 'progress', 'post', 'compute_ms', 'latency_ms',
               'detect_ms', 'det_c', 'det_a', 'patch_x', 'patch_y', 'n_colours', 'colour_ms', 'wrist_x', 'wrist_y', 'a_mp_x', 'a_mp_y']
 OUTPUT_COLS = ['t', 'mode', 'u', 'p_target', 'p_cmd', 'mv', 'p_meas']
+ADC_COLS = ['t', 'seq', 'p_meas']
+
+
+def adc_stats(rows, prefix='adc_'):
+    """Replies, rate reached ((n - 1) / time between the first and the last) and reply intervals of adc.csv rows."""
+    t = np.array([r['t'] for r in rows], float)
+    dt = np.diff(t)
+    hz = (len(t) - 1) / (t[-1] - t[0]) if len(t) > 1 and t[-1] > t[0] else None
+    out = {'n': len(t), 'hz_reached': None if hz is None else round(float(hz), 2),
+           'dt_ms_median': round(float(np.median(dt)) * 1000, 2) if len(dt) else None,
+           'dt_ms_p95': round(float(np.percentile(dt, 95)) * 1000, 2) if len(dt) else None,
+           'dt_ms_max': round(float(dt.max()) * 1000, 2) if len(dt) else None}
+    return {prefix + k: v for k, v in out.items()}
 
 
 class TrialRecorder:
@@ -48,6 +65,7 @@ class TrialRecorder:
         self.meta = meta
         self.t0 = None
         self.frames, self.raw, self.pol, self.patch, self.outputs, self.events = [], [], [], [], [], []
+        self.adcs = []                                                # glove tests: ADC replies (reader thread)
         self.vq = None
         if video_wh:
             import cv2
@@ -78,6 +96,9 @@ class TrialRecorder:
 
     def output(self, row):
         self.outputs.append(row)
+
+    def adc(self, row):
+        self.adcs.append(row)
 
     def mark(self, t, label):
         self.events.append({'t': round(t, 3), 'label': label})
@@ -116,7 +137,13 @@ class TrialRecorder:
             summary.update(SS.quality(raw, self.meta.get('wh') or (1280, 720), self.meta['a_hand'], patch))
         if self.outputs:
             summary['p_cmd_max'] = round(max(r['p_cmd'] or 0.0 for r in self.outputs), 1)
-        for name, rows, cols in (('frames.csv', self.frames, FRAME_COLS), ('output.csv', self.outputs, OUTPUT_COLS)):
+        adcs = list(self.adcs)
+        if adcs:
+            summary.update(adc_stats(adcs))
+            if isinstance(self.meta.get('glovetest'), dict):
+                self.meta['glovetest']['adc'] = {**(self.meta['glovetest'].get('adc') or {}), **adc_stats(adcs, '')}
+        for name, rows, cols in (('frames.csv', self.frames, FRAME_COLS), ('output.csv', self.outputs, OUTPUT_COLS),
+                                 ('adc.csv', adcs, ADC_COLS)):
             if rows:
                 with open(self.folder / name, 'w', newline='', encoding='utf-8') as f:
                     w = csv.DictWriter(f, fieldnames=cols, extrasaction='ignore')

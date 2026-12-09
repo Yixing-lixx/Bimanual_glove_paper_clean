@@ -35,6 +35,13 @@ hand (small ŷ: thumb tip near the fingertips), the higher the pressure; an open
 Modes: idle -> countdown -> trial -> ending -> idle; idle -> test -> ending -> idle; any -> estop (latched until
 reset). Ending ramps the pressure down at the rate limit, then turns the outlet off.
 
+Glove test (control, O13; CO13-1, CO13-3): no camera, no model. A waveform (sine by default; triangle, square,
+step, manual) from test_lo to test_hi kPa (test_hi <= p_max), test_cycles cycles of test_period, or of each period
+of the list test_periods with TEST_PAUSE_S vented (0 kPa) in between, through the same output stage (smoothing, the
+rate limit, which is not lifted, and every safety check). Always recorded (NNN_glovetest_<kind>/, today's <date>_p2
+when no session is open); the station's ADC is polled at test_adc_hz (50 Hz) meanwhile and every reply goes into
+adc.csv (regulator.py; CO13-2), back at config.ADC_HZ when the test ends, however it ends.
+
 Camera (camera_keeper): there is no open / close button. The camera in p['camera'] (the last one used) opens when
 the page starts and is kept open while the page is open in a browser tab (an /events stream, glove_console/web.py);
 a camera that fails or disconnects is retried every CAM_RETRY_S. CAM_RELEASE_S after the last tab of the page is
@@ -74,6 +81,7 @@ WristInput: c hand = the MediaPipe hand that is not at w, a slot = w. With 'colo
 import copy
 import pickle
 import queue
+import re
 import threading
 import time
 from collections import deque
@@ -97,19 +105,81 @@ DEFAULTS = {
     'p_max': 100.0, 'p_min': 0.0, 'invert': True, 'y_lo': None, 'y_hi': None,  # closed hand = high pressure (D33)
     'rate': 150.0, 'smooth_tau': 0.0, 'lost_ms': 500, 'lost_action': 'hold',
     'max_s': 60.0, 'countdown': 3.0, 'dry_run': True, 'confirm': True,
-    'margin': 15.0, 'record': True, 'record_video': False, 'record_tests': False,
+    'margin': 15.0, 'record': True, 'record_video': False,
     'camera': '0', 'cam_w': 1280, 'cam_h': 720, 'detectors': 2,
     'a_wrist': 'hand', 'lock_c_hand': False, 'wrist_dx': 0.0, 'wrist_dy': 0.0,
-    'test_kind': 'manual', 'test_level': 0.3, 'test_period': 4.0, 'test_duration': 20.0,
+    'test_kind': 'sine', 'test_lo': 0.0, 'test_hi': 50.0, 'test_period': 4.0, 'test_cycles': 5,   # glove test (O13)
+    'test_periods': '', 'test_adc_hz': C.ADC_TEST_HZ,
 }
 LIVE_KEYS = {'notes', 'p_max', 'p_min', 'invert', 'y_lo', 'y_hi', 'rate', 'smooth_tau', 'lost_ms', 'lost_action',
-             'max_s', 'margin', 'test_level', 'test_period', 'test_duration', 'confirm'}
+             'max_s', 'margin', 'test_hi', 'confirm'}                 # test_hi: the manual test's level
+TEST_KINDS = ('sine', 'triangle', 'square', 'step', 'manual')        # the old console's 'ramp' = triangle
+TEST_LABEL = {'sine': '正弦', 'triangle': '三角波', 'square': '方波', 'step': '阶跃', 'manual': '手动'}
 ACTIVE = ('countdown', 'trial', 'test', 'ending')
 ROLES = ('collect', 'control')
 RELIABLE_R2 = 0.3                                                     # below: the model is flagged unreliable
 CAM_RETRY_S = 3.0                                                     # camera index not open: try again after
 CAM_RELEASE_S = 10.0                                                  # no tab of this page this long: release it
 CAM_GRACE_S = 30.0                                                    # after start: open before a tab connects
+
+
+# ---------------------------------------------------------------------- glove test (O13, CO13-1)
+
+def parse_periods(txt):
+    """'4, 2, 1, 0.5' -> [4.0, 2.0, 1.0, 0.5]; empty -> []."""
+    parts = [x for x in re.split(r'[,，;；\s]+', str(txt or '').strip()) if x]
+    try:
+        return [float(x) for x in parts]
+    except ValueError:
+        raise RuntimeError(f'周期列表格式不对：{txt}（例：4, 2, 1, 0.5）') from None
+
+
+def test_plan(p):
+    """The segments of a glove test with settings p: test_cycles cycles of each period (the list test_periods, else
+    test_period), TEST_PAUSE_S vented in between; [] for 'manual' (until stopped). Raises on a bad setting."""
+    kind, lo, hi = p['test_kind'], float(p['test_lo']), float(p['test_hi'])
+    p_max = min(float(p['p_max']), C.HARD_MAX_KPA)
+    if kind not in TEST_KINDS:
+        raise RuntimeError(f'未知波形 {kind}')
+    if hi > p_max + 1e-9:
+        raise RuntimeError(f'最高气压 {hi:g} kPa 超过 p_max {p_max:g} kPa（在「气压映射」里调 p_max，硬上限 '
+                           f'{C.HARD_MAX_KPA:.0f} kPa）')
+    if kind == 'manual':
+        return []
+    if not 0.0 <= lo < hi:
+        raise RuntimeError('最低气压要 ≥ 0 且低于最高气压')
+    periods = parse_periods(p['test_periods']) or [float(p['test_period'])]
+    if min(periods) < C.TEST_MIN_PERIOD_S:
+        raise RuntimeError(f'周期至少 {C.TEST_MIN_PERIOD_S:g} s')
+    n = int(p['test_cycles'])
+    if n < 1:
+        raise RuntimeError('周期数至少 1')
+    segs, t = [], 0.0
+    for i, per in enumerate(periods):
+        t += C.TEST_PAUSE_S if i else 0.0
+        segs.append({'period_s': per, 'cycles': n, 't0': round(t, 4), 't1': round(t + n * per, 4)})
+        t += n * per
+    return segs
+
+
+def test_wave(kind, ph):
+    """Waveform value in [0, 1] (0 = lowest, 1 = highest pressure) at phase ph in [0, 1) of a cycle."""
+    if kind == 'sine':
+        return float(0.5 - 0.5 * np.cos(2 * np.pi * ph))
+    if kind == 'triangle':
+        return float(1 - abs(2 * ph - 1))
+    if kind == 'square':
+        return 1.0 if ph < 0.5 else 0.0
+    return 1.0                                                        # step, manual: held at the highest
+
+
+def max_slope(kind, lo, hi, period):
+    """Largest slope of the waveform (kPa/s); None for steps (square, step: their edges always meet the rate limit)."""
+    if kind == 'sine':
+        return float(np.pi * (hi - lo) / period)
+    if kind == 'triangle':
+        return float(2 * (hi - lo) / period)
+    return None
 
 
 class Console:
@@ -892,16 +962,7 @@ class Console:
                     problems.append('颜色取色未完成（按"完成取色"）')
             return problems
         if need_output:
-            if self.reg is None or not self.reg.alive:
-                problems.append('未连接气压站（可选"模拟"）')
-            elif self.reg.standalone:
-                problems.append('气压站处于 STANDALONE 模式，串口命令（含急停）无效')
-            elif self.reg.poll_adc and time.time() - self.reg.last_rx > 2.0:
-                problems.append('气压站 2 s 无应答（STANDALONE 模式下串口被忽略，或连接异常）')
-            if not 0 < float(p['p_max']) <= C.HARD_MAX_KPA:
-                problems.append(f'最大气压需在 0–{C.HARD_MAX_KPA:.0f} kPa')
-            if p['p_min'] >= p['p_max']:
-                problems.append('最小气压需低于最大气压')
+            problems += self._station_problems()
         if p['lock_c_hand'] and p['a_wrist'] != 'colour':
             problems.append('锁定对侧手时，a 手腕来源须为腕部色块')
         if p['a_wrist'] == 'colour':
@@ -923,6 +984,21 @@ class Console:
         if self.eval_on and need_output:
             problems += self._eval_problems()
         return problems                                               # no offset calibration (D32)
+
+    def _station_problems(self):
+        """Why the outlet cannot be driven (a pressurised trial or a glove test)."""
+        p, problems = self.p, []
+        if self.reg is None or not self.reg.alive:
+            problems.append('未连接气压站（可选"模拟"）')
+        elif self.reg.standalone:
+            problems.append('气压站处于 STANDALONE 模式，串口命令（含急停）无效')
+        elif self.reg.poll_adc and time.time() - self.reg.last_rx > 2.0:
+            problems.append('气压站 2 s 无应答（STANDALONE 模式下串口被忽略，或连接异常）')
+        if not 0 < float(p['p_max']) <= C.HARD_MAX_KPA:
+            problems.append(f'最大气压需在 0–{C.HARD_MAX_KPA:.0f} kPa')
+        if p['p_min'] >= p['p_max']:
+            problems.append('最小气压需低于最大气压')
+        return problems
 
     def start(self):
         p = self.p
@@ -992,7 +1068,6 @@ class Console:
                                                            'fitted', 'a_input')}, 'file': mm.get('file')},
                 'y_range': list(self.y_range()), 'mapping': {k: p[k] for k in ('p_max', 'p_min', 'invert', 'rate',
                                                                                'smooth_tau', 'lost_ms', 'lost_action')},
-                'test': {k: p[k] for k in ('test_kind', 'test_level', 'test_period', 'test_duration')} if kind == 'test' else None,
                 'station': reg and {'port': reg.port, 'sim': reg.sim, 'outlet': C.OUTLET},
                 'camera': {'source': str(self.cam.source), 'wh': list(self.cam.wh) if self.cam.wh else None,
                            'detectors': self.cam.detectors, 'backend': self.cam.backend},
@@ -1032,6 +1107,8 @@ class Console:
                 self.eval.ran(self.trial['label'])                    # a trial cancelled in the countdown did not run
                 self.log(f"[eval] {EM.LABEL[ev['task']]} 抽取 #{ev['n']}（{ev['model']}）结束：请标记 成功 / 失败 / 不算")
                 self._eval_save()                                     # in a thread: this is the output thread
+        if self.test is not None and self.test.get('reg') is not None:   # glove test over: ADC back to 20 Hz (O13)
+            self.test['reg'].adc_sink, self.test['reg'].adc_hz = None, C.ADC_HZ
         self.trial, self.test, self.policy = None, None, None
         self.gen += 1
         if item is None or item.get('rec') is None:
@@ -1053,39 +1130,107 @@ class Console:
 
     # ------------------------------------------------------------------ test
 
+    def _test_problems(self):
+        probs = ['当前不是空闲状态' + ('（急停未解除）' if self.mode == 'estop' else '')] if self.mode != 'idle' else []
+        probs += self._station_problems()
+        if self.reg is not None and self.reg.alive and not self.reg.poll_adc:
+            probs.append('手套测试要读实测气压：勾选「读取实测气压（ADC 通道 28）」')
+        return probs
+
     def test_start(self):
+        """Glove test (O13, CO13-1): a waveform from test_lo to test_hi kPa through the output stage (its rate limit and
+        safety unchanged), no camera or model. Always recorded, into NNN_glovetest_<kind>/ of the open session
+        (today's <date>_p2 when none is open, O12); the ADC is polled at test_adc_hz meanwhile, every reply into
+        adc.csv, and back at config.ADC_HZ when the test ends."""
         if self.role != 'control':
             raise RuntimeError('采集页没有气压测试')
+        from glove_console.regulator import ADC_TIMEOUT_S
         with self.lock:
-            problems = [x for x in self.check_start(True)
-                        if '模型' not in x and 'y 范围' not in x and '摄像头' not in x and '颜色' not in x
-                        and '偏移' not in x and '会话' not in x]
-            if problems:
-                raise RuntimeError('；'.join(problems))
-            p = self.p
-            rec = None
-            if p['record_tests'] and self.session:
-                folder = SS.folder(self.session)
-                n = SS.next_number(folder)
-                rec = R.TrialRecorder(folder / f"{n:03d}_test_{p['test_kind']}", self._meta('test', n))
-            self.test = {'kind': p['test_kind'], 't0': time.time(), 'rec': rec}
+            probs = self._test_problems()
+        if probs:
+            raise RuntimeError('；'.join(probs))
+        test_plan(self.p)                                             # a bad setting: refused before a session is made
+        if not self.session:
+            self.log(f'[test] 没有打开的会话：用今天的 {SS.new_name(EM.SOURCE)}')
+            self.session_today(EM.SOURCE)
+        with self.lock:
+            probs = self._test_problems()
+            if probs:
+                raise RuntimeError('；'.join(probs))
+            p, reg = self.p, self.reg
+            segs = test_plan(p)
+            kind, lo, hi = p['test_kind'], float(p['test_lo']), float(p['test_hi'])
+            slopes = [(s['period_s'], max_slope(kind, lo, hi, s['period_s'])) for s in segs]
+            over = [(per, m) for per, m in slopes if m is not None and m > float(p['rate'])]
+            folder = SS.folder(self.session)
+            n = SS.next_number(folder)
+            meta = self._meta('test', n)
+            meta['glovetest'] = {
+                'kind': kind, 'lo_kpa': None if kind == 'manual' else lo, 'hi_kpa': hi,
+                'periods_s': [s['period_s'] for s in segs], 'cycles': int(p['test_cycles']) if segs else None,
+                'pause_s': C.TEST_PAUSE_S if len(segs) > 1 else None, 'segments': segs,
+                'duration_s': segs[-1]['t1'] if segs else None, 'outlet': C.OUTLET,
+                'p_max': min(float(p['p_max']), C.HARD_MAX_KPA), 'rate_kpa_s': float(p['rate']),
+                'smooth_tau': float(p['smooth_tau']),
+                'max_slope_kpa_s': [m for _, m in slopes] if segs and kind in ('sine', 'triangle') else None,
+                'rate_limited_periods_s': [per for per, _ in over] if kind in ('sine', 'triangle') else None,
+                'adc': {'hz_set': float(p['test_adc_hz']), 'hz_normal': C.ADC_HZ, 'one_request_at_a_time': True,
+                        'timeout_s': ADC_TIMEOUT_S, 'channel': C.OUTLET, 'station_sim': bool(reg.sim)}}
+            rec = R.TrialRecorder(folder / f'{n:03d}_glovetest_{kind}', meta)
+            now = time.time()
+            self.test = {'kind': kind, 't0': now, 'rec': rec, 'lo': lo, 'hi': hi, 'segments': segs, 'reg': reg,
+                         'end': segs[-1]['t1'] if segs else None, 'adc_n': 0, 'adc_first': None, 'adc_last': None}
+            reg.adc_hz, reg.adc_sink = float(p['test_adc_hz']), self._adc_sample
             self.mode = 'test'
-            self.heartbeat = time.time()
-        self.log(f"[test] {p['test_kind']}, level {p['test_level']:.2f}, 最大 {p['p_max']:.0f} kPa")
+            self.heartbeat = now
+        self.log(f"[test] {TEST_LABEL[kind]} → {rec.folder.name}："
+                 + (f'{hi:g} kPa（手动，拖动「最高」即时生效）' if kind == 'manual' else
+                    f"{lo:g}–{hi:g} kPa，周期 {'、'.join(f'{s:g}' for s in meta['glovetest']['periods_s'])} s × "
+                    f"{p['test_cycles']}，共 {segs[-1]['t1']:g} s")
+                 + f"；ADC {p['test_adc_hz']:g} Hz")
+        if over:
+            self.log('[test] 注意：' + '、'.join(f'周期 {per:g} s 最大斜率 {m:.0f} kPa/s' for per, m in over)
+                     + f" 超过速率限制 {float(p['rate']):g} kPa/s：这些段记录的是限速后的指令")
 
-    def test_u(self, t):
-        p, kind = self.p, self.test['kind']
-        el, lvl, per, dur = t - self.test['t0'], float(p['test_level']), max(float(p['test_period']), 0.2), float(p['test_duration'])
-        if kind != 'manual' and dur > 0 and el >= dur:
-            return None
-        if kind in ('manual', 'step'):
-            return lvl
-        ph = (el % per) / per
-        if kind == 'ramp':
-            return lvl * (1 - abs(2 * ph - 1))
-        if kind == 'sine':
-            return lvl * (0.5 - 0.5 * np.cos(2 * np.pi * ph))
-        return lvl if ph < 0.5 else 0.0                               # square
+    def _adc_sample(self, now, seq, kpa):
+        """Every ADC reply during a glove test -> adc.csv (called on the station's reader thread)."""
+        T = self.test
+        if T is None or T.get('rec') is None:
+            return
+        T['adc_n'] += 1
+        T['adc_first'] = T['adc_first'] or now
+        T['adc_last'] = now
+        T['rec'].adc({'t': round(now - T['t0'], 4), 'seq': seq, 'p_meas': None if kpa is None else round(kpa, 3)})
+
+    def _test_view(self, now):
+        """The running glove test for the page: elapsed, total, current segment, ADC replies and their rate."""
+        T = self.test
+        el = now - T['t0']
+        seg = next((i for i, s in enumerate(T['segments']) if el < s['t1']), None)
+        n, a, b = T.get('adc_n', 0), T.get('adc_first'), T.get('adc_last')
+        return {'kind': T['kind'], 'label': TEST_LABEL.get(T['kind'], T['kind']), 'elapsed': el,
+                'duration': T.get('end'),
+                'seg': seg, 'n_seg': len(T['segments']),
+                'period': T['segments'][seg]['period_s'] if seg is not None else None,
+                'vent': seg is not None and el < T['segments'][seg]['t0'],
+                'folder': T['rec'].folder.name if T.get('rec') is not None else None,
+                'adc_n': n, 'adc_hz': (n - 1) / (b - a) if n > 1 and b > a else None,
+                'adc_set': T['reg'].adc_hz if T.get('reg') is not None else None}
+
+    def test_target(self, t):
+        """(u, target kPa) of the running glove test at time t: u in [0, 1] from test_lo to test_hi (None while vented
+        between two periods, target 0 kPa); None when the test is over."""
+        T, p = self.test, self.p
+        if T['kind'] == 'manual':                                     # the page's level, live
+            return 1.0, min(float(p['test_hi']), float(p['p_max']), C.HARD_MAX_KPA)
+        el = max(t - T['t0'], 0.0)                                    # a tick timed just before the start: its start
+        for s in T['segments']:
+            if el < s['t0']:
+                return None, 0.0
+            if el < s['t1']:
+                u = test_wave(T['kind'], ((el - s['t0']) % s['period_s']) / s['period_s'])
+                return u, T['lo'] + u * (T['hi'] - T['lo'])
+        return None
 
     # ------------------------------------------------------------------ estop
 
@@ -1124,8 +1269,15 @@ class Console:
                     if self.eval_on and v != self.p['method']:
                         raise RuntimeError('评估模式下模型由抽取决定（先关闭评估模式）')
                     self.method_auto = False
-                if k in ('p_max', 'p_min'):
+                if k in ('p_max', 'p_min', 'test_lo', 'test_hi'):
                     v = float(np.clip(float(v), 0.0, C.HARD_MAX_KPA))
+                elif k == 'test_kind' and v not in TEST_KINDS:
+                    raise RuntimeError(f'test_kind 只能是 {" / ".join(TEST_KINDS)}，不是 {v}')
+                elif k == 'test_adc_hz':
+                    v = float(np.clip(float(v), 1.0, C.ADC_TEST_MAX_HZ))
+                elif k == 'test_periods':
+                    parse_periods(v)                                  # refused here when it does not parse
+                    v = str(v or '').strip()
                 elif k in ('y_lo', 'y_hi'):
                     v = None if v in (None, '') else float(v)
                 elif k == 'a_wrist' and v not in ('hand', 'colour'):
@@ -1237,12 +1389,12 @@ class Console:
                             u = 0.0
                         target = self.p_of(u)
             elif mode == 'test':
-                u = self.test_u(now)
-                if u is None:
+                v = self.test_target(now)
+                if v is None:
                     self.stop('测试完成')
                     mode = self.mode
                 else:
-                    target = self.p_of(u)
+                    u, target = v
             if mode == 'ending':
                 target = 0.0 if self.out_on else None
                 tr = self.trial                                       # frames captured before the stop still queued
@@ -1326,7 +1478,7 @@ class Console:
                     'elapsed': now - tr['t0'] if tr['t0'] else None,
                     'countdown': max(0.0, tr['t_go'] - now) if tr['t0'] is None else None,
                     'recording': tr['rec'] is not None, 'folder': tr['label']},
-                'test': None if self.test is None else {'kind': self.test['kind'], 'elapsed': now - self.test['t0']},
+                'test': None if self.test is None else self._test_view(now),
                 'live': dict(self.live, p_cmd=self.p_out if self.out_on else None,
                              queue=self.frames_q.qsize()),
                 'last_summary': self.last_summary,

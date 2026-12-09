@@ -3,10 +3,11 @@
 Run (from the repository root):  python -m glove_console.control [--port 8767] [--no-browser]
 
 Reads a session (its colours.json and camera settings; today's <date>_<subject> is created here when missing, O12)
-and a model: models/<task>_a<hand>.pkl of any session, or
-the p1–p10 bundles of <BG_OUT>/deploy (glove_console/deploy.py). Writes control trials into the open session (NNN_<task>_a<hand>_<method>[_dry]/) and
-pressure tests (NNN_test_<kind>/) when asked. Evaluation mode (O9): p2's cL bundles, the model of each pressurised
-trial drawn at random and marked by the experimenter (glove_console/eval_mode.py; eval_state.json in the session).
+and a model: models/<task>_a<hand>.pkl of any session, or the p1–p10 bundles of <BG_OUT>/deploy
+(glove_console/deploy.py). Writes control trials into the open session (NNN_<task>_a<hand>_<method>[_dry]/) and
+glove tests (NNN_glovetest_<waveform>/ with adc.csv, always recorded; O13). Evaluation mode (O9): p2's cL bundles,
+the model of each pressurised trial drawn at random and marked by the experimenter (glove_console/eval_mode.py;
+eval_state.json in the session).
 Safety: glove_console/console.py. Ctrl+C turns the outlet off.
 """
 
@@ -62,7 +63,8 @@ def main():
         'start': web.with_params(c, c.start, ('dry_run', 'notes', 'record', 'record_video')),
         'stop': lambda b: c.stop('按钮'),
         'mark': lambda b: c.mark(b.get('label', '')),
-        'test_start': web.with_params(c, c.test_start, ('test_kind', 'test_level', 'test_period', 'test_duration')),
+        'test_start': web.with_params(c, c.test_start, ('test_kind', 'test_lo', 'test_hi', 'test_period', 'test_cycles',
+                                                        'test_periods', 'test_adc_hz')),
         'test_stop': lambda b: c.stop('测试停止'),
         'colour_freeze': lambda b: c.colour_freeze(),
         'colour_done': lambda b: c.colour_done(),

@@ -1,0 +1,40 @@
+{
+  "input_s1": "C:\\26_Mar_Handrehab\\Bimanual_code_clean\\out\\s1",
+  "trials": "C:\\26_Mar_Handrehab\\Bimanual_code_clean\\out\\s2\\trials.csv",
+  "n_trials": 279,
+  "fps": 30.0,
+  "causal": {
+    "fill": "hold last detected frame; before the first detection take that frame",
+    "hampel_trailing_window": 14,
+    "hampel_nsig": 3.0,
+    "ema_alpha": 0.5,
+    "sg_window": 4,
+    "sg_order": 2,
+    "sg_coeffs": [
+      0.05,
+      -0.15,
+      0.15,
+      0.95
+    ]
+  },
+  "offline": {
+    "fill": "linear interpolation, edges hold the nearest detected frame",
+    "hampel_half_window": 7,
+    "hampel_nsig": 3.0,
+    "fb_ema_alpha": 0.5,
+    "fb_ema_noise_gain": 0.18518518518518517
+  },
+  "candidates": [
+    "opening",
+    "thumb_fingers",
+    "thumb_index",
+    "four_finger",
+    "total_bend"
+  ],
+  "target": "thumb_fingers",
+  "slots": {
+    "0": "left hand",
+    "1": "right hand"
+  },
+  "numpy": "2.4.3"
+}

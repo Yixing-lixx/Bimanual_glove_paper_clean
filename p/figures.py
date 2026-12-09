@@ -21,8 +21,11 @@ Input:  <BG_OUT>/s7/units.csv, pred/, <BG_OUT>/s8/<unit>.npz, <BG_OUT>/s9/target
         O1: <BG_OUT>/po2/traces.csv, profile.csv (scripts/po2_glove_char.py)
 Output: p/figures/fig{A..F}_*.pdf / .png / _data.csv, p/figures/params.json; p/figures/figO1_glove_sine.*
 
+Every explanation needed to read a figure is drawn in it (legends, axis labels, scale bar, text; T14.c); captions
+only add to it.
+
 Run:  python p/figures.py            (every figure; O1 when scripts/po2_glove_char.py has run)
-      python p/figures.py O1         (only figure O1)
+      python p/figures.py B C F O1   (only the named figures)
 """
 
 import argparse
@@ -37,6 +40,7 @@ import matplotlib  # noqa: E402
 matplotlib.use('Agg')
 import matplotlib.patheffects as pe  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.legend_handler import HandlerTuple  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
@@ -129,6 +133,11 @@ def bands(ax, lab: np.ndarray, y0: float, h: float, k: int):
                                    lw=0))
 
 
+def phase_color(j: int, k: int) -> str:
+    """Colour of phase j (0-based) of k: the ordinal blue ramp, light to dark (figures B, F)."""
+    return RAMP[int(np.round(j * 4 / max(k - 1, 1)))]
+
+
 def fig_b(unit: str):
     with np.load(C.out_root() / 's9' / 'segmentation' / 'labels' / f'{unit}.npz') as z:
         ids, k = [str(t) for t in z['trial_ids']], int(z['k'])
@@ -137,6 +146,7 @@ def fig_b(unit: str):
     lo, hi = np.percentile(yall, [1, 99])
     fig, ax = plt.subplots(figsize=(W2, 0.32 * len(ids) + 0.7))
     rows = []
+    halo = [pe.Stroke(linewidth=2.2, foreground=INK), pe.Normal()]
     for r, tid in enumerate(ids):
         rel, T, y, m = lab[tid]
         y0 = len(ids) - 1 - r
@@ -144,21 +154,39 @@ def fig_b(unit: str):
         bands(ax, T, y0 + 0.04, 0.41, k)
         t = (np.arange(len(y)) + 0.5) / len(y)
         ys = y0 + 0.04 + 0.86 * np.clip((y - lo) / (hi - lo), 0, 1)
-        ax.plot(t, np.where(m, ys, np.nan), color='white', lw=0.9,
-                path_effects=[pe.Stroke(linewidth=2.2, foreground=INK), pe.Normal()])
+        ax.plot(t, np.where(m, ys, np.nan), color='white', lw=0.9, path_effects=halo)
         rows += [{'trial_id': tid, 'label': trial_label(tid), 't_norm': a, 'rel': int(b), 'T': int(c), 'y': float(d),
                   'scored': bool(e)}
                  for a, b, c, d, e in zip(t, rel, T, y, m)]
+    n = len(ids)
     ax.set_xlim(0, 1)
-    ax.set_ylim(0, len(ids))
-    ax.set_yticks(np.arange(len(ids)) + 0.5, [t.split('_')[-1] for t in ids[::-1]])
+    ax.set_ylim(0, n)
+    ax.set_yticks(np.arange(n) + 0.5, [t.split('_')[-1] for t in ids[::-1]])
+    ax.tick_params(axis='y', pad=16)                         # room for the rel / T names of the first row
     ax.grid(False)
     ax.set(xlabel='normalised time', ylabel='trial')
-    ax.set_title(f'{unit_label(unit)}, k = {k}: upper band rel (bimanual segmentation), lower band T (equal time); '
-                 'line = y',
-                 loc='left')
-    handles = [plt.Rectangle((0, 0), 1, 1, color=RAMP[int(np.round(j * 4 / max(k - 1, 1)))]) for j in range(k)]
-    ax.legend(handles, [f'phase {j + 1}' for j in range(k)], ncol=k, loc='upper center', bbox_to_anchor=(0.5, -0.12))
+    ax.set_title(f'{unit_label(unit)}, k = {k}', loc='left')
+    tr = ax.get_yaxis_transform()                            # x in axes fraction, y in data
+    for yy, name in ((n - 1 + 0.695, 'rel'), (n - 1 + 0.245, 'T')):
+        ax.text(-0.006, yy, name, transform=tr, ha='right', va='center', fontsize=7, color=INK)
+    # y scale of every row: bottom to top of a row's line area = the unit's 1st to 99th percentile of scored y
+    sc = ax.twinx()
+    sc.set_ylim(0, n)
+    sc.grid(False)
+    sc.spines['right'].set_visible(True)
+    sc.spines['right'].set_bounds(n - 1 + 0.04, n - 1 + 0.90)
+    sc.set_yticks([n - 1 + 0.04, n - 1 + 0.47, n - 1 + 0.90], [f'{v:.1f}' for v in (lo, (lo + hi) / 2, hi)])
+    ax.set_title('scale at right: y (palm lengths), the same in every row', loc='right', color=INK2, fontsize=7)
+    phases = tuple(plt.Rectangle((0, 0), 1, 1, color=phase_color(j, k), lw=0) for j in range(k))
+    blank = plt.Rectangle((0, 0), 1, 1, alpha=0)
+    line = plt.Line2D([], [], color='white', lw=0.9, path_effects=halo)
+    ax.legend([phases, blank, blank, line, blank],
+              [f'phases 1–{k} (light → dark)', 'upper band of a row: rel (bimanual ordered segmentation)',
+               'lower band of a row: T (equal-time split)',
+               'white line: target y (hand a thumb–four-finger distance / palm length)',
+               'gap in the line = hand a not detected'],
+              handler_map={tuple: HandlerTuple(ndivide=None, pad=0)}, ncol=2, loc='upper left',
+              bbox_to_anchor=(-0.045, -0.07), handlelength=3.2, columnspacing=1.5)
     save(fig, 'figB_segmentation', pd.DataFrame(rows))
 
 
@@ -171,21 +199,30 @@ def fig_c():
     a.plot([-0.25, 0.25], [seg.AMI_rel_T.median()] * 2, color=INK, lw=2.0, zorder=3)
     a.annotate(f'{seg.AMI_rel_T.median():.2f}', (0.28, seg.AMI_rel_T.median()), va='center', fontsize=7, color=INK)
     a.set_xticks([])
+    a.tick_params(axis='x', bottom=False)
+    a.spines['bottom'].set_visible(False)       # no x quantity: the points are only spread sideways
     a.set_xlim(-0.5, 0.75)
     a.set_ylim(0, 1)
-    a.set_title(f'AMI(rel, T) per unit\n{len(seg)} units')
-    for a, (q, title) in zip(ax[1:], ((('track_T', 'track_rel'), 'online tracking rate'),)):
-        for _, r in seg.iterrows():
-            a.plot([0, 1], [r[q[0]], r[q[1]]], color=AXIS, lw=0.6, zorder=1)
-        for x, col, c in ((0, q[0], STRUCT['Staged-T']), (1, q[1], STRUCT['Staged-rel'])):
-            a.scatter(np.full(len(seg), x), seg[col], s=14, color=c, edgecolor='white', linewidth=0.6, zorder=2)
-            a.plot([x - 0.18, x + 0.18], [seg[col].median()] * 2, color=INK, lw=2.0, zorder=3)
-            a.annotate(f'{seg[col].median():.2f}', (x + 0.2, seg[col].median()), va='center', fontsize=7,
-                       color=INK)
-        better = int((seg[q[1]] > seg[q[0]]).sum())
-        a.set_xticks([0, 1], ['T', 'rel'])
-        a.set_xlim(-0.4, 1.55)
-        a.set_title(f'{title}\nrel > T in {better}/{len(seg)} units')
+    a.set_ylabel('AMI(rel, T)')
+    a.set_title(f'{len(seg)} units (points jittered)')
+    a = ax[1]
+    q = ('track_T', 'track_rel')
+    for _, r in seg.iterrows():
+        a.plot([0, 1], [r[q[0]], r[q[1]]], color=AXIS, lw=0.6, zorder=1)
+    for x, col, c in ((0, q[0], STRUCT['Staged-T']), (1, q[1], STRUCT['Staged-rel'])):
+        a.scatter(np.full(len(seg), x), seg[col], s=14, color=c, edgecolor='white', linewidth=0.6, zorder=2)
+        a.plot([x - 0.18, x + 0.18], [seg[col].median()] * 2, color=INK, lw=2.0, zorder=3)
+        a.annotate(f'{seg[col].median():.2f}', (x + 0.2, seg[col].median()), va='center', fontsize=7, color=INK)
+    better = int((seg[q[1]] > seg[q[0]]).sum())
+    a.set_xticks([0, 1], ['Staged-T\n(gate T)', 'Staged-rel\n(gate rel)'])
+    a.set_xlim(-0.4, 1.55)
+    low = float(seg[list(q)].min().min())
+    a.set_ylim(low - 0.09, 1.01)
+    a.set_ylabel('online tracking rate')
+    a.set_title(f'rel > T in {better}/{len(seg)} units')
+    a.text(1.53, low - 0.085, 'share of frames where the\nonline phase = offline label;\nline = same unit', ha='right',
+           va='bottom', fontsize=6.5, color=INK2, linespacing=1.1)
+    fig.tight_layout(w_pad=1.2)
     save(fig, 'figC_segmentation_compare', labelled(seg[['unit', 'participant', 'task', 'c_hand', 'k', 'AMI_rel_T',
                                                           'track_rel', 'track_T']]))
 
@@ -242,17 +279,26 @@ def fig_e(units: pd.DataFrame):
     save(fig, 'figE_tempo', s[s.model.isin(MODELS)])
 
 
-def fig_f(units: pd.DataFrame, unit: str) -> str:
+def example_trial(unit: str) -> str:
+    """Example trial of figure F: the unit's trial with the median per-trial Staged-T-Linear R2."""
     z = np.load(C.out_root() / 's7' / 'pred' / f'{unit}.npz')
     ids = [str(t) for t in z['trial_ids']]
     r2 = []
     for t in ids:
         m = z[f'{t}_none_mask']
         r2.append(EV.r2_rmse(z[f'{t}_none_y'][m], z[f'{t}_none_pred_Staged-T-Linear'][m])[0])
-    tid = ids[int(np.argsort(r2)[len(r2) // 2])]
+    return ids[int(np.argsort(r2)[len(r2) // 2])]
+
+
+def fig_f(units: pd.DataFrame, unit: str) -> str:
+    z = np.load(C.out_root() / 's7' / 'pred' / f'{unit}.npz')
+    ids = [str(t) for t in z['trial_ids']]
+    tid = example_trial(unit)
     show = ['Direct-Linear', 'Staged-T-Linear', 'Staged-rel-Linear', 'Direct-LSTM']
-    fig, ax = plt.subplots(3, 2, figsize=(W2, 3.6), sharex='col', gridspec_kw={'height_ratios': [2.2, 0.6, 0.6]})
+    gates = (('T', 'Staged-T gate (phases of T)'), ('rel', 'Staged-rel gate (phases of rel)'))
+    fig, ax = plt.subplots(3, 2, figsize=(W2, 4.0), sharex='col', gridspec_kw={'height_ratios': [2.2, 0.8, 0.8]})
     rows = []
+    k = 1
     for c, w in enumerate(('none', 'pause')):
         key = f'{tid}_{w}'
         y, m = z[f'{key}_y'], z[f'{key}_mask']
@@ -264,37 +310,52 @@ def fig_f(units: pd.DataFrame, unit: str) -> str:
                 continue
             p = z[f'{key}_pred_{name}']
             ls = '--' if name in BASE else '-'
-            a.plot(t, p, color=color_of(name), lw=1.2, ls=ls, label=name)
+            a.plot(t, p, color=color_of(name), lw=1.2, ls=ls, label=f'ŷ {name}')
             rows += [{'tempo': w, 'series': name, 't_s': a_, 'value': float(b)} for a_, b in zip(t, p)]
         rows += [{'tempo': w, 'series': 'y', 't_s': a_, 'value': float(b), 'scored': bool(s_)}
                  for a_, b, s_ in zip(t, y, m)]
+        a.set_title(f'({"ab"[c]}) {trial_label(tid)}, {TEMPO_LABEL[w].lower()}')
+        for r_, (p, name) in zip((1, 2), gates):
+            g = z[f'{key}_gamma_{p}'].astype(float)
+            k = g.shape[1]
+            ax[r_, c].stackplot(t, g.T, colors=[phase_color(j, k) for j in range(k)], lw=0)
+            ax[r_, c].set_ylim(0, 1.42)                    # the stack fills 0-1; the white band above holds the name
+            ax[r_, c].set_yticks([0, 1])
+            ax[r_, c].spines['left'].set_bounds(0, 1)
+            ax[r_, c].grid(False)
+            ax[r_, c].text(0.0, 1.0, name, transform=ax[r_, c].transAxes, ha='left', va='top', fontsize=7,
+                           color=INK)
+            rows += [{'tempo': w, 'series': f'gamma_{p}_{j + 1}', 't_s': a_, 'value': float(b)}
+                     for j in range(k) for a_, b in zip(t, g[:, j])]
         if w == 'pause':
             with np.load(C.out_root() / 's8' / f'{unit}.npz') as s8:
                 src = s8[f't{ids.index(tid)}_pause_src']
             held = np.flatnonzero(np.r_[False, np.diff(src) == 0])
             if len(held):
-                for b_ in (ax[0, c], ax[1, c], ax[2, c]):
-                    b_.axvspan(t[held[0] - 1], t[held[-1]], color=GRID, lw=0, zorder=0)
-        a.set_title(f'({"ab"[c]}) {trial_label(tid)}, {TEMPO_LABEL[w].lower()}'
-                    + (' (shaded: held frames)' if w == 'pause' else ''))
-        for r_, p in ((1, 'T'), (2, 'rel')):
-            g = z[f'{key}_gamma_{p}'].astype(float)
-            k = g.shape[1]
-            ax[r_, c].stackplot(t, g.T, colors=[RAMP[int(np.round(j * 4 / max(k - 1, 1)))] for j in range(k)], lw=0)
-            ax[r_, c].set_ylim(0, 1)
-            ax[r_, c].set_yticks([0, 1])
-            ax[r_, c].grid(False)
-            ax[r_, c].set_ylabel(f'γ {p}', rotation=0, ha='right', va='center')
-            rows += [{'tempo': w, 'series': f'gamma_{p}_{j + 1}', 't_s': a_, 'value': float(b)}
-                     for j in range(k) for a_, b in zip(t, g[:, j])]
+                t0, t1 = t[held[0] - 1], t[held[-1]]
+                ax[0, c].axvspan(t0, t1, color=GRID, lw=0, zorder=0)
+                for r_ in (1, 2):                          # over the stack: a light veil, hatched
+                    ax[r_, c].fill_between([t0, t1], 0, 1, facecolor=(1, 1, 1, 0.45), edgecolor=INK2, hatch='////',
+                                           lw=0, zorder=3)
+                ax[0, c].text((t0 + t1) / 2, 0.98, 'pause:\nframes held', transform=ax[0, c].get_xaxis_transform(),
+                              ha='center', va='top', fontsize=7, color=INK2, linespacing=1.0)
         ax[2, c].set_xlabel('time (s)')
     ax[0, 0].set_ylabel('y (palm lengths)')
+    ax[1, 0].set_ylabel('phase posterior γ')
+    p1, p2 = ax[1, 0].get_position(), ax[2, 0].get_position()
+    ax[0, 0].yaxis.set_label_coords(-0.1, 0.5)
+    ax[1, 0].yaxis.set_label_coords(-0.1, ((p1.y1 + p2.y0) / 2 - p1.y0) / p1.height)
     h, l_ = ax[0, 0].get_legend_handles_labels()
-    fig.legend(h, l_, loc='lower center', ncol=5, bbox_to_anchor=(0.5, -0.1))
+    fig.legend(h, l_, loc='lower center', ncol=5, bbox_to_anchor=(0.5, -0.07), handlelength=2.4, columnspacing=1.2)
+    phases = [plt.Rectangle((0, 0), 1, 1, color=phase_color(j, k), lw=0) for j in range(k)]
+    fig.legend(phases, [f'phase {j + 1}' for j in range(k)], loc='lower center', ncol=k, bbox_to_anchor=(0.5, -0.135),
+               title='γ rows, stacked: probability of each phase from the online HMM (sums to 1)',
+               title_fontsize=7)
     save(fig, 'figF_example', pd.DataFrame(rows))
     return tid
 
 
+FIGS = ('A', 'B', 'C', 'D', 'E', 'F', 'O1')
 AMP_COLOR = {100.0: RAMP[4], 50.0: RAMP[1]}         # O1: amplitude is ordinal, the blue ramp (dark = higher)
 
 
@@ -341,28 +402,31 @@ def fig_o1():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('figs', nargs='*', choices=['O1'], help='only these figures (default: all)')
+    ap.add_argument('figs', nargs='*', choices=list(FIGS), help='only these figures (default: all)')
     a = ap.parse_args()
     style()
-    if a.figs:
+    want = set(a.figs or FIGS)
+    if want == {'O1'}:
         fig_o1()
         print('->', sorted(p.name for p in FIG.glob('figO1*')))
         return
     units = pd.read_csv(C.out_root() / 's7' / 'units.csv')
     unit = typical_unit(units)
-    fig_a(unit)
-    fig_b(unit)
-    fig_c()
-    fig_d(units)
-    fig_e(units)
-    tid = fig_f(units, unit)
+    draw = {'A': lambda: fig_a(unit), 'B': lambda: fig_b(unit), 'C': fig_c, 'D': lambda: fig_d(units),
+            'E': lambda: fig_e(units)}
+    for f in 'ABCDE':
+        if f in want:
+            draw[f]()
+    tid = fig_f(units, unit) if 'F' in want else None
+    if tid is None:                                          # the example trial of params.json without drawing F
+        tid = example_trial(unit)
     json.dump({'typical_unit': unit, 'typical_unit_label': unit_label(unit),
                'rule': 'Direct-Linear original-tempo R2 closest to the 38-unit median',
                'example_trial': tid, 'example_trial_label': trial_label(tid),
                'example_rule': 'median per-trial Staged-T-Linear R2 of the typical unit',
                'palette': {'structures': STRUCT, 'baselines': {k: v[0] for k, v in BASE.items()}, 'phases': RAMP}},
               open(FIG / 'params.json', 'w'), indent=2)
-    if (C.out_root() / 'po2' / 'traces.csv').exists():
+    if 'O1' in want and (C.out_root() / 'po2' / 'traces.csv').exists():
         fig_o1()
     print('typical unit', unit, 'example trial', tid, '->', sorted(p.name for p in FIG.glob('*.png')))
 

@@ -42,11 +42,17 @@
 | 图 | 论文位置 | 面板与编码 | 数据来源 |
 |---|---|---|---|
 | A 目标 | 方法：回归目标 | (a) 典型单位全部试次的 y，横轴线性归一化时间；(b) 同样的 y 映射到 DBA 模板轴，黑线为跨试次均值；(c)–(e) 5 个候选在 38 个单位上的一致性、粗糙度、噪声上限 R²_max（CT11-1d、CT11-2），每点一个单位，横线为中位数 | `out/s9/targets/aligned/`、`out/s9/targets/units.csv` |
-| B 分段示例 | 结果一 | 典型单位每个试次一行：上色带 rel，下色带 T（阶段蓝阶），白边黑线为 y；横轴归一化时间 | `out/s9/segmentation/labels/` |
-| C 分段比较 | 结果一 | 左：38 个单位的 AMI(rel, T)（点 + 中位数）；右：在线追踪率 T 与 rel 的配对点（灰线连同一单位，横线为中位数）。CT12-2b 后不再画 η² | `out/s9/segmentation/units.csv` |
+| B 分段示例 | 结果一 | 典型单位每个试次一行：上色带 rel，下色带 T（阶段蓝阶），白边黑线为 y；横轴归一化时间。图内（T14.c）：第一行左边写 rel / T；右侧刻度条为 y（每行底到顶 = 本单位计分帧 y 的 1 %–99 % 分位）；图例写明色块、上下带、白线和断线的含义 | `out/s9/segmentation/labels/` |
+| C 分段比较 | 结果一 | 左：38 个单位的 AMI(rel, T)（点 + 中位数，横向抖动，没有横轴）；右：在线追踪率 Staged-T（gate T）与 Staged-rel（gate rel）的配对点（灰线连同一单位，横线为中位数），右下角写追踪率的定义。CT12-2b 后不再画 η² | `out/s9/segmentation/units.csv` |
 | D 主结果 | 结果三 | 原始节奏 8 个模型的 R²：单位点（抖动）+ 箱线，上方标中位数；按 Linear / GMR / 基线分组 | `out/s7/units.csv` |
 | E 节奏稳健性 | 结果四 | 三栏（Linear、GMR、基线），横轴 4 种节奏，点为 R² 中位数、竖线为四分位距，同一模型连线 | `out/s7/units.csv` |
-| F 示例预测 | 结果三、四 | (a) 示例试次原始节奏、(b) 暂停 0.7 s（灰底为保持的帧）：黑线 y，彩线 Linear 三个结构的 ŷ，灰虚线 Direct-LSTM；下面两行为 γ_T、γ_rel 的堆叠面积 | `out/s7/pred/`、`out/s8/` |
+| F 示例预测 | 结果三、四 | (a) 示例试次原始节奏、(b) 暂停 0.7 s（三行都标出保持的帧，图内写 pause: frames held）：黑线 y，彩线 Linear 三个结构的 ŷ，灰虚线 Direct-LSTM；下面两行为 Staged-T、Staged-rel 门控的阶段后验 γ 的堆叠面积（行名写在行内，图底有阶段色阶图例和一句说明） | `out/s7/pred/`、`out/s8/` |
+
+### 图 B、C、F 的英文图注草稿（T14.c；图注只补充，读图需要的说明都已画在图里）
+
+- **Fig. B.** Offline phase labels of the typical unit (P3-BP-cL, k = 4), one row per demonstration trial over linearly normalised time. Upper band: rel, the ordered segmentation of the bimanual relation features; lower band: T, the equal-time split. The white line is the regression target y of the same trial (scale at the upper right, identical in every row); gaps are frames where hand a was not detected.
+- **Fig. C.** Segmentation rel versus T over the 38 units. Left: agreement of the two labelings (adjusted mutual information). Right: online tracking rate, the share of frames in which the causal online phase estimate equals the offline label, for the gate of Staged-T and of Staged-rel; lines join the same unit, bars and numbers are medians.
+- **Fig. F.** Held-out example trial (P3-BP-01) of the typical unit, (a) at the original tempo and (b) with a 0.7 s pause inserted (frames held). Top: target y and the online predictions ŷ of the Linear models and Direct-LSTM. Bottom: online phase posteriors of the Staged-T and Staged-rel gates (forward HMM), stacked so that each column sums to 1.
 
 ## 3 表
 

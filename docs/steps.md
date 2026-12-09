@@ -569,6 +569,33 @@ RMSE：
 - 图：A–F 按新结果重新生成；A、B、F 的典型单位换成 p3_bp_cL；C 的 rel > T 为 38 / 38；逐张看过，没有重叠。
 - tex（`docs/paper/methods_experiments.tex`）：手部跟踪段的遮挡说明改为 6 个参与者，并写明一个试次从实验人员出现时才开始遮挡、一个试次按看图去掉实验人员的手（27 帧），不再写 "for one participant"；被辅助手未检出率 5.1% → 3.5%；保留列 16–20 → 16–19；k_rel 17 / 18 / 3 → 15 / 18 / 5；目标候选结果段按上面的写法重写（脚本 `t3b_tex.py` 从表 2 读数）。
 
+## T14.c 记录 · 图 B、C、F 的说明都画在图里（用户要求，2026-12-09）
+
+- 原则（用户）：图里画了什么就在图里标出是什么；读图需要的说明都在图片里，图注只补充。
+- 代码：只改 `p/figures.py` 的标注（`fig_b`、`fig_c`、`fig_f`），另抽出 `phase_color`（阶段色阶，B、F 共用）和 `example_trial`（图 F 示例试次的规则，原来写在 `fig_f` 里，规则不变）；命令行可以只画指定的图（`python p/figures.py B C F`），不给就画全部。数值、数据 csv、选择规则都没改。
+- 图 B：标题只留 `P3-BP-cL, k = 4`；第一行两条带左边写 `rel` / `T`（试次号往左挪开）；右侧在第一行旁画 y 的刻度条（0.6 / 1.4 / 2.2，即本单位计分帧 y 的 1 % / 中点 / 99 % 分位，每行底到顶相同），刻度条上方右对齐写 `scale at right: y (palm lengths), the same in every row`；图内图例：阶段 1–4 色块（浅 → 深）、上带 = rel（bimanual ordered segmentation）、下带 = T（equal-time split）、白线 = 目标 y（hand a thumb–four-finger distance / palm length）、断线 = hand a not detected。
+- 图 C：左栏纵轴 `AMI(rel, T)`，去掉横轴，标题 `38 units (points jittered)`；右栏纵轴 `online tracking rate`，横轴 `Staged-T (gate T)`、`Staged-rel (gate rel)`，标题 `rel > T in 38/38 units`，右下角小字写定义 `share of frames where the online phase = offline label; line = same unit`；中位数横线和数值保留。
+- 图 F：上面一行纵轴 `y (palm lengths)`，图例改成 `y (offline target)`、`ŷ Direct-Linear` 等（彩线 = 各模型的在线预测 ŷ）；下面两行共用一个纵轴标签 `phase posterior γ`，每行左上角写 `Staged-T gate (phases of T)` / `Staged-rel gate (phases of rel)`；图底加阶段色阶图例（phase 1–4，与图 B 同色），标题 `γ rows, stacked: probability of each phase from the online HMM (sums to 1)`；(b) 的暂停区三行都画（上行灰底，后验两行在堆叠面积上加浅色斜线罩），上行写 `pause: frames held`；标题去掉「(shaded: held frames)」。
+
+要检查的内容：
+
+| 检查点 | 期望 | 结果 |
+|---|---|---|
+| 图的数据 csv | 逐字节不变 | 图 B、C、F 的 `_data.csv` 和 `params.json` 与改前逐字节相同；在临时文件夹里重画全部图，图 A、D、E、O1 的数据 csv 和 `params.json` 也相同 |
+| 只变图 B、C、F | 其余图不重画 | 提交里只有 B、C、F 的 pdf / png 和 `p/figures.py` |
+| 字不重叠、不挡曲线 | 看 png | 看过三张 png：没有重叠；图 F 的行名在堆叠面积上方的白带里，不压数据 |
+| 图宽 | 不超过双栏 7.16 in | B 6.99 in、F 6.11 in（双栏）；C 4.32 in |
+
+与旧结果的对照：数值、选择的典型单位（P3-BP-cL）和示例试次（P3-BP-01）都与 T14.b 后相同，只改了标注。
+
+选择（记录）：
+
+1. 图 B 的刻度条说明没有竖着写在右侧纵轴上，而是写在刻度条正上方（右对齐标题）：竖着或横着放在右边会把图宽撑到 7.7 in，超过双栏。
+2. 图 C 的定义在右栏里分 3 行写：右栏只有约 1.6 in 宽，一行放不下。
+3. 图 F 的「stacked: probability of each phase from the online HMM (sums to 1)」写成图底阶段色阶图例的标题（仍在图片里），没有写进某一行：一行宽约 3 in，左上角已有行名，这句要约 3.3 in，放进行里会压住后验。行名放在堆叠面积上方留出的白带里（后验行纵轴 0–1.42，刻度只标 0、1）。
+4. 「phase posterior γ」两行共用一个标签：每行只有约 0.6 in 高，标签约 1 in 长，各写一个会互相重叠。
+5. (b) 后验两行的暂停区：堆叠面积是满的，灰底会被盖住，所以在上面加浅色半透明罩和斜线。
+
 ## T14.b 记录 · 图表里任务名改为 BP / BO（CT14-3，2026-12-08）
 
 - 代码：

@@ -17,7 +17,7 @@
 
 ## 待执行
 
-**现在的任务（2026-12-09 10:23）：PO3（表 O3、图 O3–O7）。做完就停。** T14.c、PO2 已完成；PO1、PO4 之后再做。
+**现在的任务：PO3 定稿（图 O4–O7），等用户确认（见下）。** PO3 的分析、表 O3、图 O3 已完成（2026-12-09）；T14.c、PO2 已完成；PO1、PO4 之后再做。
 
 通用要求（每个任务都适用）：
 - 方法以方法详述和 decisions.md 为准；旧代码只作参照（标出的旧文件在旧仓库 `a7bbdc8`），照抄时改成新命名（CT6-2）和解剖学左右（CT2-1b、CT4-2）。
@@ -29,7 +29,20 @@
 
 （无）
 
-### PO3 在线评估结果：成功率表 O3、图 O3，在线示例图 O4、O5，指令叠加图 O6、O7（CO9-1a、CO9-1c、CO9-1d、CO9-2；用户已做完评估，2026-12-09）
+### PO3 定稿：图 O4–O7（CPO3-1a；待用户确认）
+- PO3 其余部分已做（见「已完成」和 steps.md「PO3 记录」）。图 O4–O7 的草图在用户电脑的 `out/po3/drafts/`（不入库：帧是参与者的手）。待用户确认：
+  1. 论文用的会话：`20261209_p2test2`（完整的一轮）；`20261209_p2`（部分完成、p_max 100 kPa）不进论文。
+  2. 图 O4、O5 的帧时刻：tasks.md 的默认规则（草图 `*_first.png`：② 落在闭合前一次短暂越线上，BP 的 ③ ④ 只差 60 ms），还是「最长闭合段的开始、中间、结束」（`*_grasp.png`，`--events grasp`）；裁切框是否可以。
+  3. 图 O6 的模型：Direct-Linear 或 Staged-rel-Linear（BP 都是 10 / 10）；图 O7 的模型：Staged-T-GMR 或 Staged-rel-GMR（BO 都是 10 / 10）。
+  4. 图 O6、O7 的时间轴：按开始闭合对齐（默认）还是按时长归一化。
+- 确认后：`python scripts/po3_eval.py --model-bp <模型> --model-bo <模型> --align <close|norm> [--events grasp] --confirmed`，再 `python p/figures.py O4 O5 O6 O7`，图写到 `p/figures/`；steps.md「PO3 记录」补定稿，一次提交。
+
+### 之后再做（PO，不是现在的任务）
+- PO1 延迟表 O2（`results/online/latency.csv` 已由 O6 生成，暂不整理）；PO4 论文在线部分（PO3 已做，见「已完成」）。试点由用户自己做。等用户做完实验、拿到视频后再写。PO2 手套表征已由用户直接要求做完（2026-12-09，见「已完成」）。
+
+## 已完成
+
+### PO3 在线评估结果：成功率表 O3、图 O3，在线示例图 O4、O5，指令叠加图 O6、O7（CO9-1a、CO9-1c、CO9-1d、CO9-2、CPO3-1a）（2026-12-09 完成；图 O4–O7 待用户确认）
 - 输入：用户电脑上评估模式的会话（`glove_sessions/<日期>_p2/`，`eval_log.csv`、`eval_state.json`、各加压 trial 的 `meta.json`、`frames.csv`、`output.csv`）。脚本参数 `--session`（可多个），默认找所有有 `eval_log.csv` 的会话；先列出找到的会话和每个任务的计数试次数给用户确认。
 - 先核对：`eval_log.csv`、`eval_state.json`、`meta.json` 的 `eval` 三处的模型和标记一致；每个模型每任务计数试次 ≤ 10；终止规则（前 5 个计数试次 0 成功）和记录一致；不一致的列出来，不自己改。
 - 输出（只做描述，不做检验，CO9-1a）：
@@ -52,11 +65,9 @@
   - 先出草图（两种对齐）给用户看，确认后定稿。
 - 失败模式：控制台只记了成功 / 失败 / 不算，没有失败模式字段；`meta.json` 的备注如果写了就原样列进 `eval_trials.csv`，不从数据推断失败原因。
 - 记录：steps.md「PO3 记录」（会话、计数、核对结果、主要数字和出处），方法详述 7.2 的结果和第 8 节、`p/README.md` 的在线图表、context；本条移到「已完成」；一次提交（会话数据不入库）。
-
-### 之后再做（PO，不是现在的任务）
-- PO1 延迟表 O2（`results/online/latency.csv` 已由 O6 生成，暂不整理）；PO4 论文在线部分（PO3 已排队，见上）。试点由用户自己做。等用户做完实验、拿到视频后再写。PO2 手套表征已由用户直接要求做完（2026-12-09，见「已完成」）。
-
-## 已完成
+- 做了：`glove_console/eval_results.py`、`scripts/po3_eval.py`（→ `results/online/eval_trials.csv`、`eval_summary.csv`、`eval_checks.csv`）、`tests/test_eval_results.py`（3 / 3）、表 O3（`p/tables.py O3`）、图 O3（`p/figures.py O3`）；图 O4–O7 的草图（`out/po3/drafts/`，不入库）。实现细则 CPO3-1a。
+- 结果：会话 `20261209_p2test2`（137 次抽取，BP 65、BO 70 个计数试次）；三处记录一致（只多一个倒计时中取消、0 帧的文件夹）。成功 / 计数：BP Direct-Linear 10 / 10、Staged-T-Linear 8 / 10、Staged-rel-Linear 10 / 10、三个 GMR 0 / 5 终止、Direct-GB 6 / 10、Direct-LSTM 9 / 10；BO Direct-Linear 2 / 10、Staged-T-Linear 和 Staged-rel-Linear 0 / 5 终止、Direct-GMR 9 / 10、Staged-T-GMR 10 / 10、Staged-rel-GMR 10 / 10、Direct-GB 1 / 10、Direct-LSTM 9 / 10。见 steps.md「PO3 记录」。
+- 待用户确认：正式会话、图 O4、O5 的帧时刻和裁切、图 O6、O7 的模型和时间轴（见「待执行」的「PO3 定稿」）。
 
 ### T14.c 图 B、C、F 的标注说清楚，说明都画在图里（用户要求，2026-12-09；只改 `p/figures.py` 的标注，数值不变）（2026-12-09 完成）
 - **原则（用户）**：图里画了什么，就在图里标出来是什么。读图需要的说明都要在图片里（图例、坐标轴标签、刻度条、图内文字），不能只靠论文图注或 README。

@@ -10,6 +10,8 @@
                                                             p/tables/tableS1_folds.csv                   + .tex
     Table O1 glove characterisation, sine 0-50 and 0-100 kPa (PO2, CPO2-2a)
                                                             results/online/glove_char.csv (PO2) -> p/tables/ .csv + .tex
+    Table O3 online evaluation: successes / counted trials, 8 models x BP, BO, terminated marked, E-stops, void
+             (PO3, CO9-1c)                                  results/online/eval_summary.csv (PO3) -> p/tables/ .csv, .tex
 Tasks are shown as BP / BO and groups as 'P3-BP' (CT14-3, p/style.py); the csv keep bp / cs.
 Every number comes from this repository's result files named above (S7: out/s7/units.csv, folds.csv,
 lstm_runs.csv). Presentation only (CT14-2): tables 4 and S1 are medians and counts of S7's per-unit results;
@@ -19,8 +21,8 @@ Input:  p/tables/table1-3 csv (written by S2, S9), results/table5_stats.csv (S10
         lstm_runs.csv
 Output: p/tables/table1_dataset.tex ... table5_stats.tex, table4_models.csv, tableS1_folds.csv / .tex
 
-Run:  python p/tables.py            (every table; O1 when scripts/po2_glove_char.py has run)
-      python p/tables.py O1         (only table O1)
+Run:  python p/tables.py            (every table; O1 / O3 when scripts/po2_glove_char.py / po3_eval.py have run)
+      python p/tables.py O1 O3      (only tables O1, O3)
 """
 
 import argparse
@@ -228,13 +230,41 @@ def table_o1():
     return t
 
 
+def table_o3():
+    """Online evaluation (PO3): successes / counted trials of the 8 models per task in the paper's sessions, as
+    counted by scripts/po3_eval.py; terminated models marked; E-stops per task. Description only (CO9-1a)."""
+    d = pd.read_csv(C.RESULTS / 'online' / 'eval_summary.csv')
+    d = d[d.in_paper]
+    cell = {}
+    for _, r in d.iterrows():
+        k_n = f'{int(r.success)} / {int(r.counted)}' + (' *' if r.terminated else '')
+        cell[(r.model, r.task)] = (k_n, int(r.estop), int(r.void))
+    rows = []
+    for m in MODELS:
+        bp, bo = cell.get((m, 'bp'), ('', 0, 0)), cell.get((m, 'cs'), ('', 0, 0))
+        rows.append({'Model': m, 'BP': bp[0], 'BO': bo[0], 'E-stops BP / BO': f'{bp[1]} / {bo[1]}',
+                     'Void BP / BO': f'{bp[2]} / {bo[2]}'})
+    t = pd.DataFrame(rows)
+    t.to_csv(TAB / 'tableO3_eval.csv', index=False)
+    tex = t.copy()
+    tex[['BP', 'BO']] = tex[['BP', 'BO']].apply(lambda c: c.str.replace(' *', r'$^{*}$', regex=False))
+    (TAB / 'tableO3_eval.tex').write_text(tabular(
+        tex, 'lcccc', 'Online Evaluation: Successful Trials per Model and Task',
+        'tab:online', 'Successes / counted pressurised trials (marked success or failure); void trials are not '
+        'counted and their quota is returned. $^{*}$Terminated: no success in the first 5 counted trials, so the '
+        'last 5 were not run. Success: BP, the object passed and placed, no drop, no help; BO, the cap unscrewed and '
+        'removed, no help. Participant p2, models drawn at random by the control page.'), encoding='utf-8')
+    return t
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
-    ap.add_argument('tables', nargs='*', choices=['O1'], help='only these tables (default: all)')
+    ap.add_argument('tables', nargs='*', choices=['O1', 'O3'], help='only these tables (default: all)')
     a = ap.parse_args()
     if a.tables:
         pd.set_option('display.width', 250)
-        print(table_o1().to_string(index=False))
+        for t in a.tables:
+            print({'O1': table_o1, 'O3': table_o3}[t]().to_string(index=False))
         return
     table1()
     table2()
@@ -244,6 +274,8 @@ def main():
     table_s1()
     if (C.RESULTS / 'online' / 'glove_char.csv').exists():
         table_o1()
+    if (C.RESULTS / 'online' / 'eval_summary.csv').exists():
+        table_o3()
     pd.set_option('display.width', 250)
     print(df.round(3).to_string(index=False))
     print('written:', sorted(p.name for p in TAB.glob('table*')))

@@ -1,5 +1,5 @@
-"""S11: paper figures A-F (tasks.md T14, T14.a) and online figure O1 (PO2) as pdf and png, each with its data as
-csv, in p/figures/.
+"""S11: paper figures A-F (tasks.md T14, T14.a) and online figures O1 (PO2), O3-O7 (PO3) as pdf and png, each with
+its data as csv, in p/figures/.
 
     A  target: (a, b) y of a typical unit, all trials over linearly normalised time and on the DBA template axis;
        (c-e) the 5 candidate targets over the 38 units: consistency, roughness, noise ceiling (CT11-1d, CT11-2)
@@ -11,6 +11,16 @@ csv, in p/figures/.
        Direct-LSTM and the phase posteriors; original tempo and pause
     O1 glove characterisation (PO2, CPO2-2a): (a) cycles 2-4 of the example sine test of each amplitude, command and
        measured pressure; (b) the cycle profile, mean and range of the measured pressure over all used cycles
+    O3 online evaluation (PO3, CO9-1c): success rate of the 8 models per task, k/n beside each point, terminated
+       models hollow
+    O4, O5 online example, BP / BO: (a) 3-4 video frames of one trial cropped to the hands, with the c hand
+       (MediaPipe) and the a-wrist patch as the control page drew them; (b) y-hat (left axis) and the command and
+       measured pressure (right axis) over the trial, the frame times marked
+    O6, O7 the command pressure of the 10 counted trials of a 10 / 10 model, BP / BO, aligned at the start of
+       closing or over the trial's duration, with the median
+    O4-O7 are drafts in <BG_OUT>/po3/drafts/ (not in the repository: the frames show the participant's hands) until
+    scripts/po3_eval.py has run with --confirmed (tasks.md PO3); the drafts of O6, O7 show every 10 / 10 model with
+    both time axes.
 Typical unit: the unit whose original-tempo Direct-Linear R2 is closest to the median over the 38 units; example
 trial (F): the unit's trial with the median per-trial Staged-T-Linear R2. Palette, fonts and sizes: p/style.py.
 Tasks, units and trials are shown as BP / BO, 'P3-BP-cL', 'P3-BP-01' (CT14-3, p/style.py); the data csv keep the
@@ -19,13 +29,16 @@ Presentation only (CT14-2): every value is read from the analysis outputs below.
 
 Input:  <BG_OUT>/s7/units.csv, pred/, <BG_OUT>/s8/<unit>.npz, <BG_OUT>/s9/targets/aligned/, <BG_OUT>/s9/segmentation/;
         O1: <BG_OUT>/po2/traces.csv, profile.csv (scripts/po2_glove_char.py)
-Output: p/figures/fig{A..F}_*.pdf / .png / _data.csv, p/figures/params.json; p/figures/figO1_glove_sine.*
+        O3: results/online/eval_summary.csv; O4-O7: <BG_OUT>/po3/ (scripts/po3_eval.py)
+Output: p/figures/fig{A..F}_*.pdf / .png / _data.csv, p/figures/params.json; p/figures/figO1_glove_sine.*,
+        figO3_success.*, figO4_online_example_bp.*, figO5_online_example_bo.*, figO6_commands_bp.*,
+        figO7_commands_bo.*
 
 Every explanation needed to read a figure is drawn in it (legends, axis labels, scale bar, text; T14.c); captions
 only add to it.
 
-Run:  python p/figures.py            (every figure; O1 when scripts/po2_glove_char.py has run)
-      python p/figures.py B C F O1   (only the named figures)
+Run:  python p/figures.py                 (every figure; O1 / O3-O7 when po2_glove_char.py / po3_eval.py have run)
+      python p/figures.py B C F O1 O3    (only the named figures)
 """
 
 import argparse
@@ -57,11 +70,12 @@ def labelled(d: pd.DataFrame) -> pd.DataFrame:
     return d.assign(unit_label=d.unit.map(unit_label), task_label=d.task.map(task_label))
 
 
-def save(fig, name: str, data: pd.DataFrame):
-    FIG.mkdir(parents=True, exist_ok=True)
-    fig.savefig(FIG / f'{name}.pdf', bbox_inches='tight')
-    fig.savefig(FIG / f'{name}.png', bbox_inches='tight')
-    data.to_csv(FIG / f'{name}_data.csv', index=False)
+def save(fig, name: str, data: pd.DataFrame, folder: Path = None):
+    folder = folder or FIG
+    folder.mkdir(parents=True, exist_ok=True)
+    fig.savefig(folder / f'{name}.pdf', bbox_inches='tight')
+    fig.savefig(folder / f'{name}.png', bbox_inches='tight')
+    data.to_csv(folder / f'{name}_data.csv', index=False)
     plt.close(fig)
 
 
@@ -355,7 +369,8 @@ def fig_f(units: pd.DataFrame, unit: str) -> str:
     return tid
 
 
-FIGS = ('A', 'B', 'C', 'D', 'E', 'F', 'O1')
+ONLINE = ('O1', 'O3', 'O4', 'O5', 'O6', 'O7')
+FIGS = ('A', 'B', 'C', 'D', 'E', 'F') + ONLINE
 AMP_COLOR = {100.0: RAMP[4], 50.0: RAMP[1]}         # O1: amplitude is ordinal, the blue ramp (dark = higher)
 
 
@@ -400,15 +415,253 @@ def fig_o1():
     save(fig, 'figO1_glove_sine', data)
 
 
+# ------------------------------------------------------------------ online evaluation (PO3)
+
+PO3 = C.out_root() / 'po3'
+DRAFTS = PO3 / 'drafts'                              # figures O4-O7 until the user has confirmed them (tasks.md PO3)
+CIRCLED = '①②③④⑤⑥'
+HAND_COLOR = {'c': '#28a0e6', 'a': '#ff8c28', 'patch': '#e60000'}     # as the control page draws them (vision.py)
+HAND_CONNECTIONS = ((0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7), (7, 8), (5, 9), (9, 10), (10, 11),
+                    (11, 12), (9, 13), (13, 14), (14, 15), (15, 16), (13, 17), (0, 17), (17, 18), (18, 19), (19, 20))
+SUCCESS_DEF = {'bp': 'object passed and placed, no drop, no help', 'cs': 'cap unscrewed and removed, no help'}
+P_CMD_COLOR, P_MEAS_COLOR = INK, '#9c9c9c'
+
+
+def po3_params() -> dict:
+    return json.load(open(PO3 / 'params.json', encoding='utf-8'))
+
+
+def fig_o3():
+    """Success counts of the 8 models per task (formal sessions); values from scripts/po3_eval.py."""
+    d = pd.read_csv(C.RESULTS / 'online' / 'eval_summary.csv')
+    d = d[d.in_paper]
+    fig, axes = plt.subplots(1, 2, figsize=(W2, 2.75), sharey=True)
+    y = np.arange(len(MODELS))[::-1]
+    for ax, task in zip(axes, ('bp', 'cs')):
+        r = d[d.task == task].set_index('model').reindex(MODELS)
+        for yi, m in zip(y, MODELS):
+            v = r.loc[m]
+            if pd.isna(v.counted) or v.counted == 0:
+                continue
+            col = color_of(m)
+            mk = BASE[m][1] if m in BASE else 'o'
+            ax.plot([0, v.rate], [yi, yi], color=col, lw=1.2, solid_capstyle='butt', zorder=2)
+            ax.scatter([v.rate], [yi], s=36, marker=mk, zorder=3, linewidth=1.3,
+                       facecolor='white' if v.terminated else col, edgecolor=col)
+            txt = f'{int(v.success)}/{int(v.counted)}' + ('  terminated' if v.terminated else '')
+            ax.annotate(txt, (v.rate, yi), xytext=(7, 0), textcoords='offset points', va='center', fontsize=7,
+                        color=INK)
+        ax.set_xlim(-0.02, 1.38)
+        ax.set_xticks([0, 0.25, 0.5, 0.75, 1.0], ['0', '0.25', '0.5', '0.75', '1'])
+        ax.set_xlabel('success rate (successes / n)')
+        ax.set_title(f'({"ab"[task == "cs"]}) {task_label(task)}: success = {SUCCESS_DEF[task]}', fontsize=7.5)
+        ax.grid(axis='y', visible=False)
+        ax.axhline(4.5, color=GRID, lw=0.8)
+        ax.axhline(1.5, color=GRID, lw=0.8)
+    axes[0].set_yticks(y, MODELS)
+    axes[0].set_ylim(-0.6, len(MODELS) - 0.4)
+    handles = [plt.Line2D([], [], ls='', marker='o', ms=6, mfc=INK2, mec=INK2),
+               plt.Line2D([], [], ls='', marker='o', ms=6, mfc='white', mec=INK2, mew=1.3)]
+    fig.legend(handles, ['n = 10 counted trials', 'terminated: 0 successes in the first 5 (n = 5)'],
+               loc='lower center', ncol=2, bbox_to_anchor=(0.55, -0.075))
+    fig.text(0.55, -0.12, 'n = counted pressurised trials (marked success or failure; void trials not counted). '
+                          'Participant p2.', ha='center', fontsize=7, color=INK2)
+    fig.tight_layout(w_pad=1.5)
+    save(fig, 'figO3_success', d[['session', 'task', 'task_label', 'model', 'success', 'counted', 'rate', 'terminated',
+                                  'void', 'estop']])
+
+
+def circled(k: int) -> str:
+    return CIRCLED[k - 1] if 1 <= k <= len(CIRCLED) else str(k)
+
+
+def draw_hand(ax, pts: np.ndarray, color: str):
+    outline = [pe.Stroke(linewidth=2.2, foreground='black', alpha=0.55), pe.Normal()]
+    for i, j in HAND_CONNECTIONS:
+        ax.plot(pts[[i, j], 0], pts[[i, j], 1], color=color, lw=1.0, path_effects=outline, solid_capstyle='round')
+    ax.scatter(pts[:, 0], pts[:, 1], s=3, color=color, zorder=3, linewidth=0)
+
+
+EVENT_DEF = {'open': '0.3 s after the go', 'close': 'command first above 50 % of p_max',
+             'peak': 'measured maximum', 'release': 'then command first below 50 % of p_max'}
+
+
+def event_text(events) -> str:
+    """The frame times' definitions, one line; the 'grasp' rule's three share one sentence."""
+    if 'grasp' in events.values:
+        rest = [(k, e) for k, e in events.items() if e not in ('grasp', 'hold', 'grasp_end')]
+        ks = ''.join(circled(k) for k, e in events.items() if e in ('grasp', 'hold', 'grasp_end'))
+        names = [e for e in events.values if e in ('grasp', 'hold', 'grasp_end')]
+        span = (('start, middle and end' if len(names) == 3 else 'start and end')
+                + ' of the longest stretch with the command above 50 % of p_max')
+        return '   '.join([f'{circled(k)} {EVENT_DEF[e]}' for k, e in rest] + [f'{ks} {span}'])
+    return '   '.join(f'{circled(k)} {EVENT_DEF.get(e, e)}' for k, e in events.items())
+
+
+def fig_online_example(task: str, draft: bool):
+    """Figure O4 (BP) / O5 (BO): video frames of one trial with the overlay, then y-hat and pressure over time."""
+    import matplotlib.image as mpimg
+    par = po3_params()['example'][task]
+    fr = pd.read_csv(PO3 / f'example_{task}_frames.csv')
+    ov = pd.read_csv(PO3 / f'example_{task}_overlay.csv')
+    tr = pd.read_csv(PO3 / f'example_{task}_trace.csv')
+    n = len(fr)
+    w, h = fr.x1[0] - fr.x0[0], fr.y1[0] - fr.y0[0]
+    img_h = W2 / n * h / w
+    fig = plt.figure(figsize=(W2, img_h + 2.35))
+    gs = fig.add_gridspec(2, n, height_ratios=[img_h, 1.75], hspace=0.5, wspace=0.03)
+    for k, r in fr.iterrows():
+        ax = fig.add_subplot(gs[0, k])
+        img = mpimg.imread(PO3 / r.file)
+        ax.imshow(img)                                   # png of the video, RGB (cv2 wrote it from BGR)
+        o = ov[ov.k == r.k]
+        for part in ('a', 'c'):
+            q = o[o.part == part].sort_values('joint')
+            if len(q) == 21:
+                draw_hand(ax, q[['x', 'y']].values, HAND_COLOR[part])
+        q = o[o.part == 'patch']
+        if len(q):
+            ax.scatter(q.x, q.y, s=60, facecolor='none', edgecolor=HAND_COLOR['patch'], linewidth=1.4, zorder=4,
+                       path_effects=[pe.Stroke(linewidth=2.6, foreground='white'), pe.Normal()])
+        ax.set_title(f'{circled(r.k)}  {r.t_frame_s:.2f} s', loc='left', fontsize=7.5, pad=2)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.grid(False)
+        for sp in ax.spines.values():
+            sp.set_visible(False)
+        if k == 0:
+            ax.annotate('(a) Video frames of the trial, cropped to the hands, with what the control page drew',
+                        (0, 1), xycoords='axes fraction', xytext=(0, 14), textcoords='offset points', fontsize=7.5,
+                        va='bottom')
+    leg = [plt.Line2D([], [], color=HAND_COLOR['c'], lw=1.2, marker='.', ms=3, label='c hand (MediaPipe)'),
+           plt.Line2D([], [], ls='', marker='o', ms=6, mfc='none', mec=HAND_COLOR['patch'], mew=1.4,
+                      label='a wrist (colour patch)')]
+    if (ov.part == 'a').any():
+        leg.insert(1, plt.Line2D([], [], color=HAND_COLOR['a'], lw=1.2, label='a hand (MediaPipe, when found)'))
+    ax = fig.add_subplot(gs[1, :])
+    y = tr[tr.signal == 'y_hat']
+    col = color_of(par['model'])
+    ax.plot(y.t_s, y.value, color=col, lw=1.3, label=f"ŷ, {par['model']}")
+    ax.set_ylabel('ŷ, a-hand opening (palm lengths)')
+    ax.set_xlabel('time from the go (s)')
+    ax2 = ax.twinx()
+    c = tr[tr.signal == 'p_cmd']
+    m = tr[tr.signal == 'p_meas']
+    ax2.plot(c.t_s, c.value, color=P_CMD_COLOR, lw=1.1, label='command')
+    ax2.step(m.t_s, m.value, where='post', color=P_MEAS_COLOR, lw=1.0, label='measured (ADC, last reply held)')
+    p_max = par['p_max_kpa']
+    ax2.axhline(0.5 * p_max, color=AXIS, lw=0.8, ls=(0, (2, 2)), label=f'50 % of p_max = {0.5 * p_max:g} kPa')
+    ax2.set_ylabel('pressure (kPa)')
+    ax2.spines['right'].set_visible(True)
+    ax2.grid(False)
+    top = np.nanmax([m.value.max(), c.value.max()])
+    ax2.set_ylim(0, top * 1.22)
+    yl = ax.get_ylim()
+    ax.set_ylim(yl[0], yl[1] + (yl[1] - yl[0]) * 0.22)
+    for _, r in fr.iterrows():
+        ax.axvline(r.t_frame_s, color=INK2, lw=0.8, ls=(0, (3, 2)), zorder=1)
+        ax.annotate(circled(r.k), (r.t_frame_s, 1.0), xycoords=('data', 'axes fraction'), xytext=(0, 2),
+                    textcoords='offset points', ha='center', va='bottom', fontsize=8, color=INK)
+    ax.set_xlim(0, max(y.t_s.max(), c.t_s.max()))
+    defs = event_text(fr.set_index('k').event)
+    ax.set_title(f"(b) {task_label(task)}, {par['model']}, one successful trial ({par['duration_s']:.1f} s)\n{defs}",
+                 fontsize=7, loc='left', pad=12)
+    h1, l1 = ax.get_legend_handles_labels()
+    h2, l2 = ax2.get_legend_handles_labels()
+    ax.legend(h1 + h2 + leg, l1 + l2 + [x.get_label() for x in leg], loc='upper center', ncol=3, fontsize=6.5,
+              bbox_to_anchor=(0.5, -0.22))
+    name = {'bp': 'figO4_online_example_bp', 'cs': 'figO5_online_example_bo'}[task]
+    data = pd.concat([tr.assign(part='trace'), fr.assign(part='frame'), ov.rename(columns={'part': 'overlay'})
+                      .assign(part='overlay')], ignore_index=True).assign(task=task, task_label=task_label(task),
+                                                                          session=par['session'], trial=par['trial'])
+    save(fig, name, data, DRAFTS if draft else None)
+    return name
+
+
+def commands_panel(ax, cm: pd.DataFrame, md: pd.DataFrame, model: str, align: str, p_max: float, task: str):
+    col = color_of(model)
+    x = 't_rel_s' if align == 'close' else 't_norm'
+    d = cm[cm.model == model]
+    for _, g in d.groupby('trial'):
+        ax.plot(g[x], g.p_cmd_kpa, color=col, lw=0.6, alpha=0.45)
+    m = md[(md.model == model) & (md['align'] == align)]
+    ax.plot(m.x, m.median_kpa, color=INK, lw=1.8, label='median over trials')
+    ax.axhline(0.5 * p_max, color=AXIS, lw=0.8, ls=(0, (2, 2)), label=f'50 % of p_max = {0.5 * p_max:g} kPa')
+    if align == 'close':
+        ax.axvline(0, color=INK2, lw=0.8, ls=(0, (3, 2)))
+        ax.set_xlabel('time from the start of closing (s)')
+        how = 't = 0: command first above 50 % of p_max'
+    else:
+        ax.set_xlabel('time / trial duration')
+        ax.set_xlim(0, 1)
+        how = 'time normalised to each trial (go to stop)'
+    n = d.trial.nunique()
+    k = int((d.drop_duplicates('trial')['mark'] == 'success').sum())
+    ax.set_title(f'{task_label(task)}, {model}: n = {n} trials, {k} successful\n{how}; p_max {p_max:g} kPa',
+                 fontsize=7, loc='left')
+    ax.set_ylabel('command pressure (kPa)')
+    ax.set_ylim(0, p_max * 1.08)
+    ax.plot([], [], color=col, lw=0.6, alpha=0.7, label='one trial')
+    h, lab = ax.get_legend_handles_labels()
+    order = [lab.index(x) for x in ('one trial', 'median over trials', f'50 % of p_max = {0.5 * p_max:g} kPa')]
+    ax.legend([h[i] for i in order], [lab[i] for i in order], loc='upper center', bbox_to_anchor=(0.5, -0.3),
+              ncol=3, fontsize=6.5)
+
+
+def fig_commands(task: str, draft: bool):
+    """Figure O6 (BP) / O7 (BO): the command pressure of the counted trials of a 10 / 10 model, overlaid."""
+    par = po3_params()
+    cm = pd.read_csv(PO3 / f'commands_{task}.csv')
+    md = pd.read_csv(PO3 / f'commands_{task}_median.csv')
+    p_max = par['example'][task]['p_max_kpa']
+    name = {'bp': 'figO6_commands_bp', 'cs': 'figO7_commands_bo'}[task]
+    chosen = par['commands'][task]['model']
+    if draft:                                        # every candidate model x both alignments, for the user to choose
+        models = [chosen] if chosen else par['commands'][task]['candidates']
+        fig, axes = plt.subplots(len(models), 2, figsize=(W2, 2.4 * len(models)), squeeze=False)
+        for i, model in enumerate(models):
+            for j, align in enumerate(('close', 'norm')):
+                commands_panel(axes[i, j], cm, md, model, align, p_max, task)
+        fig.tight_layout(h_pad=1.2)
+        save(fig, name, cm, DRAFTS)
+        return name
+    fig, ax = plt.subplots(figsize=(W1, 2.6))
+    commands_panel(ax, cm, md, chosen, par['align'], p_max, task)
+    fig.tight_layout()
+    save(fig, name, pd.concat([cm.assign(part='trial'), md[(md.model == chosen) & (md['align'] == par['align'])]
+                               .assign(part='median')], ignore_index=True))
+    return name
+
+
+def fig_online(want: set):
+    """Figures O3-O7 from scripts/po3_eval.py; O4-O7 into <BG_OUT>/po3/drafts/ until params.json says confirmed."""
+    out = []
+    if 'O3' in want and (C.RESULTS / 'online' / 'eval_summary.csv').exists():
+        fig_o3()
+        out.append('figO3_success')
+    if not (PO3 / 'params.json').exists():
+        return out
+    par = po3_params()
+    draft = not par.get('confirmed')
+    for f, task in (('O4', 'bp'), ('O5', 'cs')):
+        if f in want:
+            out.append(('drafts/' if draft else '') + fig_online_example(task, draft))
+    for f, task in (('O6', 'bp'), ('O7', 'cs')):
+        if f in want and par['commands'][task]['candidates'] and (draft or par['commands'][task]['model']):
+            out.append(('drafts/' if draft else '') + fig_commands(task, draft))
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('figs', nargs='*', choices=list(FIGS), help='only these figures (default: all)')
     a = ap.parse_args()
     style()
     want = set(a.figs or FIGS)
-    if want == {'O1'}:
-        fig_o1()
-        print('->', sorted(p.name for p in FIG.glob('figO1*')))
+    if want <= set(ONLINE):
+        if 'O1' in want:
+            fig_o1()
+        print('->', sorted(p.name for p in FIG.glob('figO1*') if 'O1' in want), fig_online(want))
         return
     units = pd.read_csv(C.out_root() / 's7' / 'units.csv')
     unit = typical_unit(units)
@@ -428,6 +681,7 @@ def main():
               open(FIG / 'params.json', 'w'), indent=2)
     if 'O1' in want and (C.out_root() / 'po2' / 'traces.csv').exists():
         fig_o1()
+    fig_online(want)
     print('typical unit', unit, 'example trial', tid, '->', sorted(p.name for p in FIG.glob('*.png')))
 
 

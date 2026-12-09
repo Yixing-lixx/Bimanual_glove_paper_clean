@@ -1,0 +1,9 @@
+Model,BP,BO,E-stops BP / BO,Void BP / BO
+Direct-Linear,10 / 10,2 / 10,0 / 0,0 / 0
+Staged-T-Linear,8 / 10,0 / 5 *,0 / 0,0 / 0
+Staged-rel-Linear,10 / 10,0 / 5 *,0 / 0,0 / 0
+Direct-GMR,0 / 5 *,9 / 10,0 / 0,0 / 0
+Staged-T-GMR,0 / 5 *,10 / 10,0 / 0,0 / 1
+Staged-rel-GMR,0 / 5 *,10 / 10,0 / 0,0 / 0
+Direct-GB,6 / 10,1 / 10,0 / 0,0 / 0
+Direct-LSTM,9 / 10,9 / 10,0 / 0,0 / 1

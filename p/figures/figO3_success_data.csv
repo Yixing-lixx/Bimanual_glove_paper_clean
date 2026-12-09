@@ -1,0 +1,17 @@
+session,task,task_label,model,success,counted,rate,terminated,void,estop
+20261209_p2test2,bp,BP,Direct-Linear,10,10,1.0,False,0,0
+20261209_p2test2,bp,BP,Staged-T-Linear,8,10,0.8,False,0,0
+20261209_p2test2,bp,BP,Staged-rel-Linear,10,10,1.0,False,0,0
+20261209_p2test2,bp,BP,Direct-GMR,0,5,0.0,True,0,0
+20261209_p2test2,bp,BP,Staged-T-GMR,0,5,0.0,True,0,0
+20261209_p2test2,bp,BP,Staged-rel-GMR,0,5,0.0,True,0,0
+20261209_p2test2,bp,BP,Direct-GB,6,10,0.6,False,0,0
+20261209_p2test2,bp,BP,Direct-LSTM,9,10,0.9,False,0,0
+20261209_p2test2,cs,BO,Direct-Linear,2,10,0.2,False,0,0
+20261209_p2test2,cs,BO,Staged-T-Linear,0,5,0.0,True,0,0
+20261209_p2test2,cs,BO,Staged-rel-Linear,0,5,0.0,True,0,0
+20261209_p2test2,cs,BO,Direct-GMR,9,10,0.9,False,0,0
+20261209_p2test2,cs,BO,Staged-T-GMR,10,10,1.0,False,1,0
+20261209_p2test2,cs,BO,Staged-rel-GMR,10,10,1.0,False,0,0
+20261209_p2test2,cs,BO,Direct-GB,1,10,0.1,False,0,0
+20261209_p2test2,cs,BO,Direct-LSTM,9,10,0.9,False,1,0

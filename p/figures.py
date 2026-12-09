@@ -9,7 +9,7 @@ csv, in p/figures/.
     E  tempo robustness: median R2 and interquartile range of each model under the 4 tempos
     F  example prediction: one held-out trial of the typical unit, y and the Linear models' predictions with the
        Direct-LSTM and the phase posteriors; original tempo and pause
-    O1 glove characterisation (PO2, CPO2-2): (a) cycles 2-4 of the example sine test of each amplitude, command and
+    O1 glove characterisation (PO2, CPO2-2a): (a) cycles 2-4 of the example sine test of each amplitude, command and
        measured pressure; (b) the cycle profile, mean and range of the measured pressure over all used cycles
 Typical unit: the unit whose original-tempo Direct-Linear R2 is closest to the median over the 38 units; example
 trial (F): the unit's trial with the median per-trial Staged-T-Linear R2. Palette, fonts and sizes: p/style.py.

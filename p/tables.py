@@ -8,7 +8,7 @@
     Table 5  phase comparisons of R2 (Wilcoxon, Holm; CT13-2) results/table5_stats.csv (S10)  -> p/tables/ .tex
     Table S1 per-fold settings: k, kept f_rel columns, ridge alpha, GMR components, Direct-LSTM n* and epochs
                                                             p/tables/tableS1_folds.csv                   + .tex
-    Table O1 glove characterisation, sine 0-50 and 0-100 kPa (PO2, CPO2-2)
+    Table O1 glove characterisation, sine 0-50 and 0-100 kPa (PO2, CPO2-2a)
                                                             results/online/glove_char.csv (PO2) -> p/tables/ .csv + .tex
 Tasks are shown as BP / BO and groups as 'P3-BP' (CT14-3, p/style.py); the csv keep bp / cs.
 Every number comes from this repository's result files named above (S7: out/s7/units.csv, folds.csv,
@@ -183,12 +183,13 @@ def table_s1():
                                                    'tab:folds'), encoding='utf-8')
 
 
-O1_AMPS = (50.0, 100.0)                              # the amplitudes of figure O1 (CPO2-2)
+O1_AMPS = (50.0, 100.0)                              # the amplitudes of figure O1 (CPO2-2a)
 
 
 def table_o1():
     """Glove characterisation: median [min, max] per amplitude, as computed by scripts/po2_glove_char.py; per-test
-    values (reading at rest, cross-correlation delay, RMSE, ADC rate) over the tests, the rest over the cycles."""
+    values (pressure at rest, cross-correlation delay, RMSE, ADC rate) over the tests, the others over the cycles.
+    Raw pressures only: the pressure at rest is real (CPO2-2b), so nothing is subtracted."""
     d = pd.read_csv(C.RESULTS / 'online' / 'glove_char.csv')
     d = d[d.hi_kpa.isin(O1_AMPS) & (d.lo_kpa == 0)].sort_values('hi_kpa')
 
@@ -197,30 +198,32 @@ def table_o1():
         return f'{v:{fmt}} [{lo:{fmt}}, {hi:{fmt}}]'
 
     rows = [('Tests / cycles', lambda r: f'{int(r.tests)} / {int(r.cycles)}'),
-            ('Reading at rest (kPa)', lambda r: mr(r, 'rest_kpa', '.1f')),
+            ('Pressure at 0 kPa command, glove at rest (kPa)', lambda r: mr(r, 'rest_kpa', '.1f')),
             ('Delay, cross-correlation (ms)', lambda r: mr(r, 'delay_s', '.0f', 1000)),
             ('Delay at 10 % rise, onset (ms)', lambda r: mr(r, 'onset_delay_s', '.0f', 1000)),
             ('Delay at 50 % rise (ms)', lambda r: mr(r, 'rise_delay_s', '.0f', 1000)),
             ('Delay at 90 % fall, release (ms)', lambda r: mr(r, 'release_delay_s', '.0f', 1000)),
             ('Delay at 50 % fall (ms)', lambda r: mr(r, 'fall_delay_s', '.0f', 1000)),
             ('Peak (kPa)', lambda r: mr(r, 'peak_kpa', '.1f')),
-            ('Overshoot over command (kPa)', lambda r: mr(r, 'overshoot_kpa', '.1f')),
-            ('Overshoot over rest + amplitude (% of amplitude)', lambda r: mr(r, 'overshoot_rest_pct', '.1f')),
+            ('Minimum while cycling (kPa)', lambda r: mr(r, 'trough_kpa', '.1f')),
+            ('Overshoot: peak $-$ commanded maximum (kPa)', lambda r: mr(r, 'overshoot_kpa', '.1f')),
+            ('Overshoot (% of amplitude)', lambda r: mr(r, 'overshoot_pct', '.0f')),
             ('Gain (measured / commanded swing)', lambda r: mr(r, 'gain', '.3f')),
             ('Tracking RMSE (kPa)', lambda r: mr(r, 'rmse_kpa', '.1f')),
-            ('Tracking RMSE, rest reading removed (kPa)', lambda r: mr(r, 'rmse_rest_kpa', '.1f')),
             ('ADC rate (Hz)', lambda r: mr(r, 'adc_hz', '.1f'))]
     t = pd.DataFrame({'Metric': [name for name, _ in rows],
                       **{f'0–{r.hi_kpa:g} kPa': [f(r) for _, f in rows] for _, r in d.iterrows()}})
+    tex = t.copy()                                       # LaTeX names; the csv and the printout get plain text
+    t['Metric'] = t.Metric.str.replace('$-$', '−', regex=False)
     t.to_csv(TAB / 'tableO1_glove.csv', index=False)
-    tex = t.copy()
     tex.columns = ['Metric'] + [c.replace('–', '--') for c in tex.columns[1:]]
     tex['Metric'] = tex.Metric.str.replace('%', r'\%', regex=False)
     (TAB / 'tableO1_glove.tex').write_text(tabular(
         tex, 'l' + 'c' * (len(tex.columns) - 1), 'Glove Pressure Tracking of Sinusoidal Commands (Period 4 s)',
-        'tab:glove', 'Median [min, max]; delay, reading at rest, RMSE and ADC rate over the tests, the other rows over '
-        'the cycles after the first. Delays: command crossing a level of its range to the measured pressure crossing '
-        'the same level of its own swing. Measured pressure timed at the arrival of each ADC reply.'),
+        'tab:glove', 'Median [min, max]; pressure at rest, cross-correlation delay, RMSE and ADC rate over the tests, '
+        'the other rows over the cycles after the first. Delays: command crossing a level of its range to the measured '
+        'pressure crossing the same level of its own swing. Measured pressure as read (gauge, nothing subtracted), '
+        'timed at the arrival of each ADC reply.'),
         encoding='utf-8')
     return t
 

@@ -1,4 +1,4 @@
-"""Tests of glove_console.glove_char (PO2, CPO2-2) on synthetic glove tests with a known answer.
+"""Tests of glove_console.glove_char (PO2, CPO2-2a) on synthetic glove tests with a known answer.
 
 The measured pressure is rest + g * (c(t - d) - lo) for a sine command c between lo and hi, sampled at jittered
 ~33 Hz arrival times; then the delay (cross-correlation and both 50 % crossings) is d, the gain g, the overshoot

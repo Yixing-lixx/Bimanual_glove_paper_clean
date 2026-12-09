@@ -1,4 +1,4 @@
-"""Glove characterisation from the control page's sine glove tests (PO2; decisions CPO2-1, CPO2-2).
+"""Glove characterisation from the control page's sine glove tests (PO2; decisions CPO2-1, CPO2-2a).
 
 A glove test is a session folder NNN_glovetest_sine (O13, recorder.py):
     meta.json   'glovetest': lo_kpa, hi_kpa, periods_s, cycles, segments, duration_s, p_max, rate_kpa_s, smooth_tau,
@@ -14,18 +14,19 @@ duration_s). Others are listed with the reason (stopped, E-stop). Cycles: the wh
 k = 1 .. cycles - 1, window [kT, (k + 1)T); the first cycle starts from an empty glove.
 
 Per test
-    rest        the reading with the glove at rest: median of m over t < REST_S (the command is below 1 % of its
-                range there and the glove has not responded yet)
+    rest        the pressure in the glove at rest: median of m over t < REST_S (the command is below 1 % of its
+                range there and the glove has not responded yet); real pressure, not a sensor offset (the user
+                checked, CPO2-2b), so the reported overshoot and RMSE are the raw ones
     delay       lag of m behind c: peak of their circular cross-correlation (means removed) over the used cycles,
                 both linearly interpolated onto a GRID_HZ grid, lags 0 .. MAX_LAG_S, parabola through the peak
                 (CPO2-1). For a sine command this is the delay of m's fundamental.
     rmse        sqrt(mean((m - c)^2)) over the samples of the used cycles, c interpolated at the sample times
-                (CPO2-1); rmse_rest the same for m - rest (the reading at rest removed)
+                (CPO2-1); rmse_rest the same for m - rest (kept in the csv only, CPO2-2b)
     adc         replies in the used cycles, their rate and intervals
 Per cycle
     peak, trough            max and min of m in the window (kPa)
     overshoot               peak - hi (kPa; % of hi - lo)
-    overshoot_rest          peak - rest - (hi - lo): the same relative to the reading at rest
+    overshoot_rest          peak - rest - (hi - lo): the same relative to the pressure at rest (csv only)
     trough_rest             trough - rest: what is left in the glove at the command's minimum
     gain                    (peak - trough) / (hi - lo)
     level delays            time from the command crossing a level of its range to m crossing the same level of

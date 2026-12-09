@@ -1,4 +1,4 @@
-"""PO2: glove characterisation from the sine glove tests of the control page (decisions CPO2-1, CPO2-2).
+"""PO2: glove characterisation from the sine glove tests of the control page (decisions CPO2-1, CPO2-2a).
 
 Every NNN_glovetest_* folder of the given sessions is analysed by glove_console.glove_char (metrics: its docstring);
 tests that did not run to their end (stopped, E-stop) or are not a single-period sine are listed with the reason and

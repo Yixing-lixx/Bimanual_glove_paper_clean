@@ -1,0 +1,38 @@
+{
+  "models": [
+    "Direct-Linear",
+    "Staged-T-Linear",
+    "Staged-rel-Linear",
+    "Direct-GMR",
+    "Staged-T-GMR",
+    "Staged-rel-GMR",
+    "Direct-GB"
+  ],
+  "ridge_alphas": [
+    0.1,
+    1.0,
+    10.0,
+    100.0,
+    1000.0,
+    10000.0
+  ],
+  "gmr": {
+    "pca": 10,
+    "max_components": 6,
+    "reg_covar": 0.001,
+    "max_iter": 300,
+    "random_state": 0
+  },
+  "staged_gmr": {
+    "kappa": 10.0,
+    "responsibilities": "joint mixture, inputs and target"
+  },
+  "gb": "HistGradientBoostingRegressor(max_iter=150, learning_rate=0.1, max_leaf_nodes=15, l2_regularization=1.0, random_state=0)",
+  "tempos": [
+    "none",
+    "global",
+    "local",
+    "pause"
+  ],
+  "mask": "assisted hand detected (warped detection > 1 - 1e-9)"
+}

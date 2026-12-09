@@ -1,0 +1,11 @@
+{
+ "q": "p4",
+ "seed": 0,
+ "n_star": 50,
+ "n_star_t10": 50,
+ "identical": true,
+ "max_abs_diff": 0.0,
+ "n_pred": 1160,
+ "n_folds": 58,
+ "seconds": 331.8177435398102
+}

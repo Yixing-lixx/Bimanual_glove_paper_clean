@@ -1,0 +1,11 @@
+{
+ "q": "p9",
+ "seed": 2,
+ "n_star": 50,
+ "n_star_t10": 50,
+ "identical": true,
+ "max_abs_diff": 0.0,
+ "n_pred": 1200,
+ "n_folds": 60,
+ "seconds": 343.48785042762756
+}

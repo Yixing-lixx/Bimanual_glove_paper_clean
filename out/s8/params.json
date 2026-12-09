@@ -1,0 +1,16 @@
+{
+  "tempos": [
+    "none",
+    "global",
+    "local",
+    "pause"
+  ],
+  "global_factor": 1.5,
+  "local_window": "floor(0.25 T)",
+  "local_factor": 2.5,
+  "local_start": "uniform in {floor(0.15 T), ..., floor(0.85 T) - w - 1}",
+  "pause_frames": 21,
+  "pause_frame": "uniform in {floor(0.3 T), ..., floor(0.7 T) - 1}",
+  "seed": "crc32('<p>|<task>|c<L/R>') mod 2^31, one generator per unit, trial order, then global, local, pause",
+  "mask": "warped detection of the assisted hand > 1 - 1e-9"
+}

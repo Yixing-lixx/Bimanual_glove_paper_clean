@@ -17,7 +17,7 @@
 
 ## 待执行
 
-**现在的任务（2026-12-09 10:20）：PO3（表 O3、图 O3、图 O4）。做完就停。** T14.c、PO2 已完成；PO1、PO4 之后再做。
+**现在的任务（2026-12-09 10:23）：PO3（表 O3、图 O3–O7）。做完就停。** T14.c、PO2 已完成；PO1、PO4 之后再做。
 
 通用要求（每个任务都适用）：
 - 方法以方法详述和 decisions.md 为准；旧代码只作参照（标出的旧文件在旧仓库 `a7bbdc8`），照抄时改成新命名（CT6-2）和解剖学左右（CT2-1b、CT4-2）。
@@ -29,7 +29,7 @@
 
 （无）
 
-### PO3 在线评估结果：成功率表和图、在线示例图 O4（CO9-1a、CO9-1c、CO9-1d、CO9-2；用户已做完评估，2026-12-09）
+### PO3 在线评估结果：成功率表 O3、图 O3，在线示例图 O4、O5，指令叠加图 O6、O7（CO9-1a、CO9-1c、CO9-1d、CO9-2；用户已做完评估，2026-12-09）
 - 输入：用户电脑上评估模式的会话（`glove_sessions/<日期>_p2/`，`eval_log.csv`、`eval_state.json`、各加压 trial 的 `meta.json`、`frames.csv`、`output.csv`）。脚本参数 `--session`（可多个），默认找所有有 `eval_log.csv` 的会话；先列出找到的会话和每个任务的计数试次数给用户确认。
 - 先核对：`eval_log.csv`、`eval_state.json`、`meta.json` 的 `eval` 三处的模型和标记一致；每个模型每任务计数试次 ≤ 10；终止规则（前 5 个计数试次 0 成功）和记录一致；不一致的列出来，不自己改。
 - 输出（只做描述，不做检验，CO9-1a）：
@@ -37,13 +37,19 @@
   - `results/online/eval_summary.csv`：任务 × 模型：成功数、计数试次、成功率、是否终止、「不算」次数、急停次数、色块丢失占比中位数。
   - 表 O3 `p/tables/tableO3_eval.csv` / `.tex`：8 个模型（行，按 Direct / Staged-T / Staged-rel × Linear / GMR、Direct-GB、Direct-LSTM 的固定顺序）× BP、BO（列），格子写 `成功 / 计数`，终止的标出；另列急停次数。
   - 图 O3 `p/figures/figO3_success.*`：每个任务一栏，8 个模型的成功率（点或条），每个点旁写 `k/n`，终止的用空心标出；颜色、形状按 `p/style.py`（CT14-2）；图里写明「success = BP: object passed and placed, no drop, no help; BO: cap unscrewed and removed, no help」和「n = counted pressurised trials; terminated = 0 successes in the first 5」，说明都画在图里（T14.c 的原则）。
-- **图 O4 在线示例（用户要求，2026-12-09 10:20）** `p/figures/figO4_online_example.*`：每个任务（BP、BO）一个子图，(a) BP、(b) BO 上下排列，IEEE 双栏宽 7.16 in。
-  - 每个子图上方一行 3–4 张视频帧（同一个 trial），像控制台的叠加画面：画上 c 手的 MediaPipe 骨架和 a 腕色块的位置（`wrist.draw` / 控制页的画法）。`video.mp4` 是未翻转的原始画面，关键点和色块坐标在镜像画面里，画之前把 x 翻回来。每张帧左上角标 ①②③④ 和时间（s）。
+- **图 O4、O5 在线示例（用户要求，2026-12-09 10:20；10:23 改为两张图）**：图 O4 = BP（`p/figures/figO4_online_example_bp.*`），图 O5 = BO（`figO5_online_example_bo.*`），各一张，IEEE 双栏宽 7.16 in。
+  - 每张图上方一行 3–4 张视频帧（同一个 trial），像控制台的叠加画面：画上 c 手的 MediaPipe 骨架和 a 腕色块的位置（`wrist.draw` / 控制页的画法）。`video.mp4` 是未翻转的原始画面，关键点和色块坐标在镜像画面里，画之前把 x 翻回来。每张帧左上角标 ①②③④ 和时间（s）。
   - 帧裁到两只手所在的区域（整个 trial 两手关键点和色块的外接框加边距，四张同一个框），不露脸。
   - 下方一条通栏时间曲线：左轴 ŷ（预测的 a 手开度，`frames.csv` 的 `y_hat`，掌长倍数），右轴气压（`output.csv` 的指令气压 `p_cmd` 和实测气压 `p_meas`，kPa；实测是 ADC 的保持值，图里注明）；竖虚线标出 ①②③④ 的时刻，编号与上面的帧对应。说明都画在图里（图例、轴标签、编号）。
   - 示例 trial 的选法（默认，写进 `params.json`）：该任务里有 `video.mp4` 的成功 trial 中，时长是中位数的那个（不挑模型）；用户可以用 `--trial <会话/trial>` 指定。帧的时刻（默认 4 个）：① trial 开始后 0.3 s（手套松开）；② 指令气压第一次上升超过 p_max 的 50%（开始闭合）；③ 实测气压最高；④ ③ 之后指令气压第一次降到 p_max 的 50% 以下（松开）。只要 3 张时去掉 ③；某个时刻找不到就报告，不硬凑。用户也可以用 `--frames` 指定时间。
   - 没有 `video.mp4`（评估时没勾「同时录视频」）的任务做不了，先告诉用户哪些 trial 有视频。
   - 先出草图给用户看帧的选择和裁切，用户确认后再定稿。
+- **图 O6、O7 一个模型 10 次的指令叠加（用户要求，2026-12-09 10:23）**：图 O6 = BP（`figO6_commands_bp.*`），图 O7 = BO（`figO7_commands_bo.*`）。
+  - 每个任务挑一个 10 / 10 成功的模型：先列出该任务 10 / 10 的模型给用户选；只有一个就用它；没有就告诉用户，不降低标准。
+  - 把这个模型 10 个计数 trial 的指令气压（`output.csv` 的 `p_cmd`，kPa）画在同一张图上，细线每个 trial 一条，粗线为逐时刻中位数（只在至少一半 trial 有数据的时刻画）。
+  - 时间对齐（默认）：每个 trial 以指令气压第一次升过 p_max 的 50%（开始闭合，同图 O4 的 ②）为 0，横轴是相对时间（s）；同时出一版按 trial 时长归一化（0–1）的草图，给用户选用哪种。找不到闭合时刻的 trial 报告出来。
+  - 图里写明：模型名、任务、`n = 10 successful trials`、对齐方式（`t = 0: command first above 50 % of p_max`）、p_max；说明都画在图里。
+  - 先出草图（两种对齐）给用户看，确认后定稿。
 - 失败模式：控制台只记了成功 / 失败 / 不算，没有失败模式字段；`meta.json` 的备注如果写了就原样列进 `eval_trials.csv`，不从数据推断失败原因。
 - 记录：steps.md「PO3 记录」（会话、计数、核对结果、主要数字和出处），方法详述 7.2 的结果和第 8 节、`p/README.md` 的在线图表、context；本条移到「已完成」；一次提交（会话数据不入库）。
 

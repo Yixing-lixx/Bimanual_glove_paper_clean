@@ -39,8 +39,6 @@ Per cycle
                               fall_delay     falling, q = 0.5
     hyst_mid                m on the falling branch minus m on the rising branch, both at the times the command
                             crosses its mid level (kPa); a pure delay d gives g (hi - lo) sin(2 pi d / T)
-    over_run                longest stretch with m above the console's over-pressure limit p_max + margin (each
-                            sample held until the next); the console E-stops after 0.3 s above it
 
 The ADC sample is taken by the station between the request and the reply; m is timed when the reply arrived, so
 the delays include part of the reply's transmission (at most the reply interval, about 30 ms on the station).
@@ -58,8 +56,6 @@ REST_S = 0.2              # rest window at the start of a test (s)
 GRID_HZ = 1000.0          # grid of the cross-correlation and the cycle profile
 MAX_LAG_S = 1.0           # delay search range (s)
 PROFILE_HZ = 50.0         # cycle profile grid (s within the cycle)
-MARGIN_KPA = 15.0         # over-pressure margin of the console (console.DEFAULTS['margin'])
-OVER_HOLD_S = 0.3         # the console E-stops after this long above p_max + margin
 
 
 def load(folder):
@@ -117,19 +113,6 @@ def xcorr_delay(tc, c, tm, m, t0, t1, max_lag=MAX_LAG_S, fs=GRID_HZ):
     return (k + off) / fs
 
 
-def longest_above(tm, m, level, t0, t1):
-    """Longest stretch (s) in [t0, t1) with m above level, each sample held until the next sample."""
-    s = np.flatnonzero((tm >= t0) & (tm < t1))
-    if not len(s):
-        return np.nan
-    nxt = np.append(tm[s[1:]], tm[s[-1] + 1] if s[-1] + 1 < len(tm) else tm[s[-1]])
-    best = run = 0.0
-    for dt, up in zip(nxt - tm[s], m[s] > level):
-        run = run + dt if up else 0.0
-        best = max(best, run)
-    return float(best)
-
-
 def analyse(folder, session=''):
     """(test row, cycle rows, data) of one glove test folder; data: the arrays for traces and profiles, None if the
     test is not used."""
@@ -152,7 +135,6 @@ def analyse(folder, session=''):
     n = int(g['cycles'])
     t0, t1 = T, n * T
     rest = float(np.median(m[tm < REST_S])) if (tm < REST_S).any() else np.nan
-    over = float(g['p_max']) + MARGIN_KPA
     sel = (tm >= t0) & (tm < t1)
     cm = np.interp(tm[sel], tc, c)
     dt = np.diff(tm[sel]) * 1000
@@ -164,7 +146,7 @@ def analyse(folder, session=''):
         'rate_limited_kpa': float(np.max(np.abs(ct - c))),             # target - sent: 0 if the limit never acted
         'adc_n': int(sel.sum()), 'adc_hz': float((sel.sum() - 1) / (tm[sel][-1] - tm[sel][0])),
         'adc_dt_ms_median': float(np.median(dt)), 'adc_dt_ms_p95': float(np.percentile(dt, 95)),
-        'adc_dt_ms_max': float(dt.max()), 'over_limit_kpa': over})
+        'adc_dt_ms_max': float(dt.max())})
     cyc = []
     for k in range(1, n):
         w = (tm >= k * T) & (tm < (k + 1) * T)
@@ -187,8 +169,7 @@ def analyse(folder, session=''):
                     'overshoot_rest_kpa': peak - rest - A, 'overshoot_rest_pct': 100 * (peak - rest - A) / A,
                     'trough_rest_kpa': trough - rest, 'gain': (peak - trough) / A,
                     'onset_delay_s': onset, 'rise_delay_s': rise, 'release_delay_s': release, 'fall_delay_s': fall,
-                    'hyst_mid_kpa': float(np.interp(cf, tm, m) - np.interp(cr, tm, m)),
-                    'over_run_s': longest_above(tm, m, over, k * T, (k + 1) * T)})
+                    'hyst_mid_kpa': float(np.interp(cf, tm, m) - np.interp(cr, tm, m))})
     data = {'tc': tc, 'c': c, 'tm': tm, 'm': m, 'T': T, 'n': n, 'lo': lo, 'hi': hi, 'rest': rest}
     return row, cyc, data
 
@@ -223,8 +204,7 @@ def summary(tests, cycles):
             r[col], r[col + '_min'], r[col + '_max'] = gt[col].median(), gt[col].min(), gt[col].max()
         for col in ('peak_kpa', 'trough_kpa', 'overshoot_kpa', 'overshoot_pct', 'overshoot_rest_kpa',
                     'overshoot_rest_pct', 'trough_rest_kpa', 'gain', 'onset_delay_s', 'rise_delay_s',
-                    'release_delay_s', 'fall_delay_s', 'hyst_mid_kpa', 'over_run_s'):
+                    'release_delay_s', 'fall_delay_s', 'hyst_mid_kpa'):
             r[col], r[col + '_min'], r[col + '_max'] = gc[col].median(), gc[col].min(), gc[col].max()
-        r['cycles_over_hold'] = int((gc.over_run_s > OVER_HOLD_S).sum())
         rows.append(r)
     return pd.DataFrame(rows)

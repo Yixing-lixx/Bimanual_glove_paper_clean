@@ -58,7 +58,7 @@
 - 做了：`glove_console/glove_char.py`（指标）、`scripts/po2_glove_char.py`（→ `results/online/glove_char*.csv`）、`tests/test_glove_char.py`（3 / 3）、图 O1（`p/figures.py O1`）、表 O1（`p/tables.py O1`）。指标定义见 CPO2-2a，数字见 steps.md「PO2 记录」。
 - 结果：0–50、0–100 kPa 正弦（周期 4 s）各 2 次、13 个周期：互相关延迟 122 / 137 ms，开始充气（上升 10 %）262 / 277 ms，中段 76–135 ms；指令 0 kPa 时手套里约 11 kPa（真实气压，用户确认），循环中最低 9.4 / 13.0 kPa；峰 64.6 / 119.1 kPa，比指令最高高 14.6 / 19.1 kPa（幅值的 29 / 19 %）；增益 1.10 / 1.06；RMSE 13.8 / 18.7 kPa。
 - 用户确认（2026-12-09）：静止读数约 11 kPa 是真实气压 → 论文报原始的超调和 RMSE（CPO2-2b，表 O1 已改）。
-- 待用户确认：0–100 kPa 跑完的两次当时超压余量是多少（`meta.json` 没记 margin）；论文 tex 的手套表征一段（仍写阶跃、三角、方波、上升下降时间、迟滞）等 PO4 改。
+- 之后（PO4）：论文 tex 的手套表征一段（仍写阶跃、三角、方波、上升下降时间、迟滞）等 PO4 改。
 
 ### O12 控制页直接做评估，不用先去采集页建会话；补 pyserial（CO12-1·ONL）（2026-12-08 完成）
 - 报错 `No module named 'serial'`：`requirements.txt` 漏了 pyserial（chat 已补 `pyserial==3.5`）。在用户的 `.venv` 里装上；`regulator.py` 导入失败时页面提示改成「缺少 pyserial：.venv\Scripts\pip install pyserial」。运行手册的环境一节补这一条。

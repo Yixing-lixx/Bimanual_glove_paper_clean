@@ -80,11 +80,7 @@ def test_unfinished_test_not_used():
         assert not row['used'] and row['excluded'].startswith('ended at 2.') and cyc == [] and data is None, row
 
 
-def test_longest_above_and_profile():
-    t = np.array([0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6])
-    x = np.array([0, 5, 5, 0, 5, 5, 5])
-    assert abs(G.longest_above(t, x, 1, 0, 1) - 0.2) < 1e-9          # last sample has no successor: counted to itself
-    assert abs(G.longest_above(t, x, 1, 0, 0.35) - 0.2) < 1e-9
+def test_profile():
     with tempfile.TemporaryDirectory() as tmp:
         f = make_test(Path(tmp) / 'S/001_glovetest_sine', d=0.1, g=1.0, rest=0.0)
         _, _, data = G.analyse(f, 'S')

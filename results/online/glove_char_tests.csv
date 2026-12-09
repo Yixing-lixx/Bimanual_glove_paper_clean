@@ -1,8 +1,8 @@
-session,test,kind,lo_kpa,hi_kpa,period_s,cycles,p_max,rate_kpa_s,max_slope_kpa_s,smooth_tau,station_sim,adc_hz_set,end_reason,m_max_kpa,used,excluded,rest_kpa,cycles_used,delay_s,rmse_kpa,rmse_rest_kpa,rate_limited_kpa,adc_n,adc_hz,adc_dt_ms_median,adc_dt_ms_p95,adc_dt_ms_max,over_limit_kpa
-20261209_p2,001_glovetest_sine,sine,0,100,4,10,100,150,78.5398,0,False,50,测试停止,10.22,False,ended at 4.00 s of 40 s: 测试停止,,,,,,,,,,,,
-20261209_p2,002_glovetest_sine,sine,0,100,4,10,100,150,78.5398,0,False,50,急停：实测气压 118 kPa 超过 115 kPa,119.06,False,ended at 2.14 s of 40 s: 急停：实测气压 118 kPa 超过 115 kPa,,,,,,,,,,,,
-20261209_p2,003_glovetest_sine,sine,0,50,4,10,100,150,39.2699,0,False,50,测试完成,65.06,True,,9.29,9,0.128784,12.5584,5.35865,0,1203,33.42,29.3,34.795,66.4,115
-20261209_p2,004_glovetest_sine,sine,0,100,4,10,100,150,78.5398,0,False,50,测试完成,119.48,True,,9.74,9,0.140052,17.9455,10.8567,0,1210,33.6024,29.3,33.9,63.9,115
-20261209_p2test2,001_glovetest_sine,sine,0,100,4,5,100,150,78.5398,0,False,50,测试完成,121.82,True,,12.26,4,0.134251,19.5255,10.3227,0,538,33.5854,29,32.42,62.8,115
-20261209_p2test2,002_glovetest_sine,sine,0,49,4,5,100,150,38.4845,0,False,50,测试完成,67.04,True,,12.26,4,0.116849,15.105,4.87952,0,546,34.1011,28.7,31.78,64.5,115
-20261209_p2test2,003_glovetest_sine,sine,0,50,4,5,100,150,39.2699,0,False,50,测试完成,68.06,True,,12.5,4,0.114832,15.1308,4.87087,0,549,34.3111,28.7,32.265,62.4,115
+session,test,kind,lo_kpa,hi_kpa,period_s,cycles,p_max,rate_kpa_s,max_slope_kpa_s,smooth_tau,station_sim,adc_hz_set,end_reason,m_max_kpa,used,excluded,rest_kpa,cycles_used,delay_s,rmse_kpa,rmse_rest_kpa,rate_limited_kpa,adc_n,adc_hz,adc_dt_ms_median,adc_dt_ms_p95,adc_dt_ms_max
+20261209_p2,001_glovetest_sine,sine,0,100,4,10,100,150,78.5398,0,False,50,测试停止,10.22,False,ended at 4.00 s of 40 s: 测试停止,,,,,,,,,,,
+20261209_p2,002_glovetest_sine,sine,0,100,4,10,100,150,78.5398,0,False,50,急停：实测气压 118 kPa 超过 115 kPa,119.06,False,ended at 2.14 s of 40 s: 急停：实测气压 118 kPa 超过 115 kPa,,,,,,,,,,,
+20261209_p2,003_glovetest_sine,sine,0,50,4,10,100,150,39.2699,0,False,50,测试完成,65.06,True,,9.29,9,0.128784,12.5584,5.35865,0,1203,33.42,29.3,34.795,66.4
+20261209_p2,004_glovetest_sine,sine,0,100,4,10,100,150,78.5398,0,False,50,测试完成,119.48,True,,9.74,9,0.140052,17.9455,10.8567,0,1210,33.6024,29.3,33.9,63.9
+20261209_p2test2,001_glovetest_sine,sine,0,100,4,5,100,150,78.5398,0,False,50,测试完成,121.82,True,,12.26,4,0.134251,19.5255,10.3227,0,538,33.5854,29,32.42,62.8
+20261209_p2test2,002_glovetest_sine,sine,0,49,4,5,100,150,38.4845,0,False,50,测试完成,67.04,True,,12.26,4,0.116849,15.105,4.87952,0,546,34.1011,28.7,31.78,64.5
+20261209_p2test2,003_glovetest_sine,sine,0,50,4,5,100,150,39.2699,0,False,50,测试完成,68.06,True,,12.5,4,0.114832,15.1308,4.87087,0,549,34.3111,28.7,32.265,62.4

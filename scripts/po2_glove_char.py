@@ -79,7 +79,7 @@ def main():
     pd.concat(traces).to_csv(out / 'traces.csv', index=False, float_format='%.6g')
     pd.concat(profiles).to_csv(out / 'profile.csv', index=False, float_format='%.6g')
     json.dump({'sessions': sessions, 'root': str(root), 'rest_s': G.REST_S, 'grid_hz': G.GRID_HZ,
-               'max_lag_s': G.MAX_LAG_S, 'profile_hz': G.PROFILE_HZ, 'margin_kpa': G.MARGIN_KPA,
+               'max_lag_s': G.MAX_LAG_S, 'profile_hz': G.PROFILE_HZ,
                'example_rule': 'used test with the most cycles, earliest of a tie', 'examples': examples},
               open(out / 'params.json', 'w'), indent=2)
 
@@ -90,7 +90,7 @@ def main():
     show = ['hi_kpa', 'tests', 'cycles', 'rest_kpa', 'delay_s', 'onset_delay_s', 'rise_delay_s', 'release_delay_s',
             'fall_delay_s', 'hyst_mid_kpa', 'peak_kpa',
             'overshoot_kpa', 'overshoot_rest_kpa', 'overshoot_rest_pct', 'trough_rest_kpa', 'gain', 'rmse_kpa',
-            'rmse_rest_kpa', 'over_run_s', 'cycles_over_hold']
+            'rmse_rest_kpa']
     print(summ[show].round(3).T.to_string())
     print('written', res / 'glove_char.csv', 'and', out)
     return 0 if len(summ) else 1

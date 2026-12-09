@@ -1,13 +1,12 @@
-# data and results: never commit videos, landmarks, caches or bulk outputs
+# videos are never committed (user, 2026-12-09; CT0-3); every other result is
 *.mp4
 *.avi
-*.npy
-*.npz
-*.pkl
-data/*
-!data/README.md
-out/*
-!out/.gitkeep
+
+# superseded snapshots of earlier runs (copies of out/ before the T3.a / T3.b / T14 reruns; CT0-3)
+out/_t14/
+out/_t3a/
+out/_t3b_run2/
+out/_results_t3b/
 
 # environment and caches
 .venv/
@@ -15,6 +14,3 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 ~$*
-
-# online console sessions (CO1-1)
-glove_sessions/

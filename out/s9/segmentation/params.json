@@ -1,0 +1,5 @@
+{
+  "k": "k_rel from out/s6/k.csv",
+  "T": "equal-time bins with k = k_rel",
+  "tracking": "S7 leave-one-trial-out gates, original tempo, all frames"
+}

@@ -1,0 +1,23 @@
+sessions in C:\Users\chri6867\AppData\Local\Temp\glove_sessions_check_5nfs0j7v
+ok   pyserial missing: ports and connect say how to install it 缺少 pyserial：.venv\Scripts\pip install pyserial
+ok   sessions folder empty at the start []
+ok   evaluation mode off with no session: nothing created []
+ok   evaluation mode on with no session: today's 20261209_p2 created and opened, p2_bp_cL loaded ['20261209_p2']; seed 144070758
+ok   'new / open today's session' with p2 again: the same session, nothing new {'name': '20261209_p2', 'new': False}
+ok   colours picked on the control page saved into the session (and as the last colour set) C:\Users\chri6867\AppData\Local\Temp\glove_sessions_check_5nfs0j7v\20261209_p2\colours.json
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "c:\26_Mar_Handrehab\Bimanual_code_clean\glove_console\check_online.py", line 2037, in <module>
+    main()
+  File "c:\26_Mar_Handrehab\Bimanual_code_clean\glove_console\check_online.py", line 2017, in main
+    rows = check_today()
+           ^^^^^^^^^^^^^
+  File "c:\26_Mar_Handrehab\Bimanual_code_clean\glove_console\check_online.py", line 1742, in check_today
+    dry = run(k, True)
+          ^^^^^^^^^^^^
+  File "c:\26_Mar_Handrehab\Bimanual_code_clean\glove_console\check_online.py", line 1691, in run
+    k.start()
+  File "c:\26_Mar_Handrehab\Bimanual_code_clean\glove_console\console.py", line 1015, in start
+    raise RuntimeError('；'.join(problems) or '模型在开始前被更换')
+RuntimeError: 摄像头未开启

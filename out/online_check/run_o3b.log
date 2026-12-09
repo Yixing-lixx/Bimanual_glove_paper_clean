@@ -1,0 +1,30 @@
+pid 1077
+=== policies --all --workers 12  17:45:18
+exit 0  17:54:10
+p10_cs_cL 14 p10_cs_16 held back 33 max diff 1.188751586056469e-07
+3906 rows -> C:\26_Mar_Handrehab\Bimanual_code_clean\out\online_check\policies.csv; all pass
+=== hands --all  17:54:11
+exit 0  17:54:47
+p10_cs_16 all pass
+1674 rows -> C:\26_Mar_Handrehab\Bimanual_code_clean\out\online_check\hands.csv; all pass
+=== vision --all --workers 4  17:54:47
+exit 0  18:00:09
+p10_cs_16 band 0.9 identical
+286 rows -> C:\26_Mar_Handrehab\Bimanual_code_clean\out\online_check\vision.csv; all pass
+=== realtime --all --workers 6  18:00:10
+exit 1  18:15:16
+    raise KeyError(key) from err
+KeyError: 'identical'
+=== colour --workers 6  18:15:17
+exit 0  18:32:17
+p2_bp_cL exact MediaPipe: 0.596 offset 0.30 s +x: 0.595 noise 0.05 s: 0.596
+504 rows -> C:\26_Mar_Handrehab\Bimanual_code_clean\out\online_check\colour.csv; all pass
+=== training --workers 8  18:32:19
+exit 1  18:33:13
+ValueError: operands could not be broadcast together with shapes (251,) (252,) 
+sessions in C:\Users\chri6867\AppData\Local\Temp\glove_sessions_check_qg7952nw
+=== deploy --workers 6  18:33:14
+exit 0  18:33:56
+p10_cs_cL pass
+38 rows -> C:\26_Mar_Handrehab\Bimanual_code_clean\out\online_check\deploy.csv; all pass
+=== done 18:33:56

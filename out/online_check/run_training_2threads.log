@@ -1,0 +1,6 @@
+sessions in C:\Users\chri6867\AppData\Local\Temp\glove_sessions_check__r8r2svc
+p2_bp_cL 15 of 19 recordings, as S2: True, k 4 max |dR2| 2.2e-16, preds 0.0e+00
+p2_cs_cL 15 of 15 recordings, as S2: True, k 4 max |dR2| 2.2e-16, preds 0.0e+00
+p2_bp_cR 15 of 19 recordings, as S2: True, k 3 max |dR2| 1.2e-15, preds 0.0e+00
+p2_cs_cR 15 of 15 recordings, as S2: True, k 4 max |dR2| 1.1e-16, preds 0.0e+00
+28 rows -> C:\26_Mar_Handrehab\Bimanual_code_clean\out\online_check\training.csv; all pass

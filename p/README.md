@@ -8,7 +8,7 @@
 |---|---|
 | `p/README.md` | 本文件：图表清单、数据来源、样式规范 |
 | `p/style.py` | 全局样式：调色板、字体、尺寸、导出参数、模型和节奏的顺序与标签 |
-| `p/figures.py` | 画图 A–F（离线）；O1、O3–O7（在线；O4–O7 在用户确认前画到 `<BG_OUT>/po3/drafts/`，不入库） |
+| `p/figures.py` | 画图 A–F（离线）；O1、O3–O7（在线；O4–O7 在用户确认前画到 `<BG_OUT>/po3/drafts/`） |
 | `p/tables.py` | 表 1–5、附表 S1 的 LaTeX；表 4、附表 S1 的 csv；在线表 O1、O3 的 csv 和 LaTeX |
 | `p/figures/` | 图：`<名字>.pdf`、`.png`、`_data.csv`（画图实际用到的数据）、`params.json`（典型单位等选择规则的结果） |
 | `p/tables/` | 表：`<名字>.csv`（显示用的数值）和 `.tex` |

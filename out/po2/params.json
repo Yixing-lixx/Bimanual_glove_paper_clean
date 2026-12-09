@@ -1,0 +1,59 @@
+{
+  "sessions": [
+    "20261208_Testrun1",
+    "20261209_p2",
+    "20261209_p2test2"
+  ],
+  "root": "C:\\26_Mar_Handrehab\\Bimanual_code_clean\\glove_sessions",
+  "rest_s": 0.2,
+  "grid_hz": 1000.0,
+  "max_lag_s": 1.0,
+  "profile_hz": 50.0,
+  "example_rule": "used test with the most cycles, earliest of a tie",
+  "examples": [
+    {
+      "lo_kpa": 0.0,
+      "hi_kpa": 49.0,
+      "period_s": 4.0,
+      "session": "20261209_p2test2",
+      "test": "002_glovetest_sine",
+      "cycles_shown": [
+        2,
+        4
+      ],
+      "profile_tests": [
+        "20261209_p2test2/002_glovetest_sine"
+      ]
+    },
+    {
+      "lo_kpa": 0.0,
+      "hi_kpa": 50.0,
+      "period_s": 4.0,
+      "session": "20261209_p2",
+      "test": "003_glovetest_sine",
+      "cycles_shown": [
+        2,
+        4
+      ],
+      "profile_tests": [
+        "20261209_p2/003_glovetest_sine",
+        "20261209_p2test2/003_glovetest_sine"
+      ]
+    },
+    {
+      "lo_kpa": 0.0,
+      "hi_kpa": 100.0,
+      "period_s": 4.0,
+      "session": "20261209_p2",
+      "test": "004_glovetest_sine",
+      "cycles_shown": [
+        2,
+        4
+      ],
+      "profile_tests": [
+        "20261209_p2/004_glovetest_sine",
+        "20261209_p2test2/001_glovetest_sine"
+      ]
+    }
+  ]
+}

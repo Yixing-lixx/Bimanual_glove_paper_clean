@@ -1,0 +1,6 @@
+286 trials, 41312 frames -> C:\26_Mar_Handrehab\Bimanual_code_clean\out\s1
+det_rate_left   min/q25/median/q75/max = [0.509, 0.819, 0.904, 0.98, 1.0]
+det_rate_right  min/q25/median/q75/max = [0.468, 0.962, 0.993, 1.0, 1.0]
+det_rate_both   min/q25/median/q75/max = [0.38, 0.799, 0.871, 0.947, 1.0]
+det_rate_none   min/q25/median/q75/max = [0.0, 0.0, 0.0, 0.0, 0.148]
+frames: two_detections 35881, swapped 13, reassigned 211, collision 3026, duplicate 259, excluded 89, differ_from_old_rule 4087, jump 5, edge_detections 10

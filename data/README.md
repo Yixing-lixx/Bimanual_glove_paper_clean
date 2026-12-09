@@ -1,6 +1,6 @@
 # data/
 
-不入库。
+视频不入库；`hand_landmarker.task`（MediaPipe 模型）入库（CT0-3）。
 
 ## 原始视频
 
@@ -20,7 +20,7 @@
 
 ## 本仓库生成的数据
 
-都在 `out/`（不入库，环境变量 `BG_OUT` 可改位置），每一步一个子文件夹，里面有 `params.json` 记录参数和库版本。
+都在 `out/`（入库，被重跑取代的旧快照除外，CT0-3；环境变量 `BG_OUT` 可改位置），每一步一个子文件夹，里面有 `params.json` 记录参数和库版本。
 
 - `out/s0/manifest.csv`：每个视频一行，`trial_id`（如 `p1_bp_02` = `p1/bp/bp (2).mp4`）、分辨率、容器帧率、解码帧数、时长。
 - `out/s1/<trial_id>.npz`：关键点（S1，CT2-1b）。

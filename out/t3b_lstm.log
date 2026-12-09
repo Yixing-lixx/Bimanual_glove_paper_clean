@@ -1,0 +1,14 @@
+attempt 1 ok
+p10 seed 2: val p3, 41 epochs (best 16), n* 25, 258 s
+                R2                       RMSE                    
+tempo       global  local  none  pause global local   none  pause
+model                                                            
+Direct-LSTM  0.633  0.586  0.69  0.594  0.235  0.25  0.217  0.253
+model
+Direct-LSTM@0      0.236
+Direct-LSTM@100    0.706
+Direct-LSTM@200    0.674
+Direct-LSTM@25     0.693
+Direct-LSTM@50     0.689
+n* {25: 16, 50: 11, 100: 2, 200: 1}  params [104449]  causal 3.5762786865234375e-07 4.917383193969727e-07
+lstm done in 3309 s

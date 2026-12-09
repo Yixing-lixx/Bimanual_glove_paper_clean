@@ -1,0 +1,15 @@
+=== parts --all --workers 8  16:47:04
+p10_cs_14 identical
+p10_cs_15 identical
+p10_cs_16 identical
+4464 rows -> C:\26_Mar_Handrehab\Bimanual_code_clean\out\online_check\parts.csv; all pass
+=== policies --all --workers 8  16:47:47
+p2_cs_cL 13 p2_cs_14 held back 14 max diff 1.1625744189558418e-07
+p3_bp_cL 13 p3_bp_14 held back 0 max diff 5.953759618648746e-08
+p3_bp_cR 13 p3_bp_14 held back 0 max diff 1.1918123332677055e-07
+p1_bp_cR 7 p1_bp_09 held back 0 max diff 1.1774812858078576e-07
+=== hands --all  17:37:34
+p5_bp_07 all pass
+p5_bp_08 all pass
+p5_bp_09 all pass
+p5_bp_10 all pass

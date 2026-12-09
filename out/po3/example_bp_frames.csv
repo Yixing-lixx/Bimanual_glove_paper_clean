@@ -1,0 +1,5 @@
+k,event,t_event_s,t_frame_s,video_frame,frames_row,file,x0,y0,x1,y1
+1,open,0.3,0.2995,8,8,example_bp_1.png,70,157,1280,628
+2,close,0.9755,0.988,28,28,example_bp_2.png,70,157,1280,628
+3,peak,3.9354,3.9305,117,117,example_bp_3.png,70,157,1280,628
+4,release,3.9954,3.9985,119,119,example_bp_4.png,70,157,1280,628

@@ -1,0 +1,64 @@
+p4_bp_cL agree 0.974 Direct-Linear -0.034 Staged-T-Linear -0.057 Staged-rel-Linear -0.037 Direct-GMR -0.036 Staged-T-GMR -0.039 Staged-rel-GMR -0.037 Direct-GB -0.023
+p2_cs_cL agree 0.980 Direct-Linear +0.000 Staged-T-Linear +0.013 Staged-rel-Linear +0.015 Direct-GMR +0.009 Staged-T-GMR +0.013 Staged-rel-GMR +0.010 Direct-GB +0.008
+p3_bp_cL agree 0.956 Direct-Linear -0.003 Staged-T-Linear +0.008 Staged-rel-Linear -0.001 Direct-GMR -0.033 Staged-T-GMR -0.015 Staged-rel-GMR -0.031 Direct-GB -0.015
+p3_cs_cL agree 0.983 Direct-Linear -0.015 Staged-T-Linear -0.014 Staged-rel-Linear -0.003 Direct-GMR -0.006 Staged-T-GMR -0.006 Staged-rel-GMR -0.004 Direct-GB +0.010
+p4_bp_cR agree 0.974 Direct-Linear -0.028 Staged-T-Linear +0.000 Staged-rel-Linear -0.006 Direct-GMR -0.038 Staged-T-GMR -0.032 Staged-rel-GMR -0.035 Direct-GB -0.041
+p1_bp_cL agree 0.979 Direct-Linear -0.023 Staged-T-Linear -0.039 Staged-rel-Linear -0.010 Direct-GMR -0.008 Staged-T-GMR -0.011 Staged-rel-GMR -0.008 Direct-GB -0.006
+p2_cs_cR agree 0.980 Direct-Linear -0.019 Staged-T-Linear -0.020 Staged-rel-Linear -0.018 Direct-GMR -0.034 Staged-T-GMR -0.025 Staged-rel-GMR -0.024 Direct-GB -0.098
+p3_bp_cR agree 0.956 Direct-Linear +0.002 Staged-T-Linear -0.018 Staged-rel-Linear -0.022 Direct-GMR -0.030 Staged-T-GMR -0.029 Staged-rel-GMR -0.025 Direct-GB -0.051
+p2_bp_cL agree 0.980 Direct-Linear -0.002 Staged-T-Linear -0.006 Staged-rel-Linear -0.006 Direct-GMR +0.017 Staged-T-GMR +0.020 Staged-rel-GMR +0.018 Direct-GB -0.010
+p3_cs_cR agree 0.983 Direct-Linear -0.025 Staged-T-Linear -0.019 Staged-rel-Linear -0.020 Direct-GMR -0.000 Staged-T-GMR +0.004 Staged-rel-GMR +0.004 Direct-GB -0.002
+p5_bp_cL agree 0.940 Direct-Linear -0.015 Staged-T-Linear -0.056 Staged-rel-Linear -0.054 Direct-GMR -0.100 Staged-T-GMR -0.098 Staged-rel-GMR -0.089 Direct-GB -0.033
+p4_cs_cL agree 0.991 Direct-Linear +0.025 Staged-T-Linear +0.019 Staged-rel-Linear +0.036 Direct-GMR +0.010 Staged-T-GMR +0.016 Staged-rel-GMR +0.010 Direct-GB +0.013
+p5_cs_cL agree 0.943 Direct-Linear -0.013 Staged-T-Linear +0.017 Staged-rel-Linear -0.022 Direct-GMR +0.000 Staged-T-GMR +0.013 Staged-rel-GMR +0.001 Direct-GB -0.012
+p5_bp_cR agree 0.940 Direct-Linear -0.014 Staged-T-Linear +0.025 Staged-rel-Linear +0.025 Direct-GMR +0.013 Staged-T-GMR +0.016 Staged-rel-GMR +0.014 Direct-GB +0.041
+p6_bp_cL agree 0.974 Direct-Linear -0.006 Staged-T-Linear -0.063 Staged-rel-Linear -0.042 Direct-GMR -0.036 Staged-T-GMR -0.038 Staged-rel-GMR -0.024 Direct-GB +0.002
+p1_bp_cR agree 0.979 Direct-Linear +0.015 Staged-T-Linear -0.003 Staged-rel-Linear -0.026 Direct-GMR +0.004 Staged-T-GMR +0.012 Staged-rel-GMR +0.008 Direct-GB +0.011
+p4_cs_cR agree 0.991 Direct-Linear -0.021 Staged-T-Linear -0.012 Staged-rel-Linear -0.029 Direct-GMR -0.020 Staged-T-GMR -0.018 Staged-rel-GMR -0.019 Direct-GB -0.008
+p2_bp_cR agree 0.980 Direct-Linear -0.002 Staged-T-Linear -0.077 Staged-rel-Linear -0.046 Direct-GMR -0.046 Staged-T-GMR -0.042 Staged-rel-GMR -0.043 Direct-GB -0.002
+p5_cs_cR agree 0.943 Direct-Linear -0.078 Staged-T-Linear +0.005 Staged-rel-Linear -0.019 Direct-GMR -0.053 Staged-T-GMR -0.044 Staged-rel-GMR -0.036 Direct-GB +0.038
+p6_bp_cR agree 0.974 Direct-Linear -0.065 Staged-T-Linear -0.018 Staged-rel-Linear -0.003 Direct-GMR -0.042 Staged-T-GMR -0.049 Staged-rel-GMR -0.049 Direct-GB -0.064
+p7_bp_cL agree 0.955 Direct-Linear -0.091 Staged-T-Linear -0.095 Staged-rel-Linear -0.044 Direct-GMR -0.166 Staged-T-GMR -0.161 Staged-rel-GMR -0.168 Direct-GB -0.121
+p8_bp_cL agree 0.943 Direct-Linear +0.142 Staged-T-Linear +0.102 Staged-rel-Linear +0.099 Direct-GMR -0.067 Staged-T-GMR -0.069 Staged-rel-GMR -0.089 Direct-GB +0.091
+p6_cs_cL agree 0.997 Direct-Linear +0.019 Staged-T-Linear +0.022 Staged-rel-Linear +0.013 Direct-GMR -0.017 Staged-T-GMR -0.034 Staged-rel-GMR -0.019 Direct-GB -0.013
+p7_cs_cL agree 0.958 Direct-Linear -0.014 Staged-T-Linear -0.011 Staged-rel-Linear -0.015 Direct-GMR -0.035 Staged-T-GMR -0.033 Staged-rel-GMR -0.032 Direct-GB -0.008
+p7_bp_cR agree 0.955 Direct-Linear -0.057 Staged-T-Linear -0.034 Staged-rel-Linear -0.036 Direct-GMR -0.013 Staged-T-GMR -0.010 Staged-rel-GMR -0.017 Direct-GB -0.090
+p8_cs_cL agree 0.985 Direct-Linear -0.019 Staged-T-Linear +0.006 Staged-rel-Linear -0.023 Direct-GMR -0.004 Staged-T-GMR -0.004 Staged-rel-GMR +0.002 Direct-GB -0.025
+p8_bp_cR agree 0.943 Direct-Linear -0.038 Staged-T-Linear -0.006 Staged-rel-Linear -0.002 Direct-GMR -0.081 Staged-T-GMR -0.080 Staged-rel-GMR -0.082 Direct-GB -0.057
+p9_bp_cL agree 0.953 Direct-Linear +0.013 Staged-T-Linear -0.019 Staged-rel-Linear -0.004 Direct-GMR -0.006 Staged-T-GMR -0.006 Staged-rel-GMR -0.009 Direct-GB +0.020
+p7_cs_cR agree 0.958 Direct-Linear -0.027 Staged-T-Linear -0.032 Staged-rel-Linear -0.014 Direct-GMR -0.003 Staged-T-GMR -0.004 Staged-rel-GMR -0.006 Direct-GB -0.033
+p6_cs_cR agree 0.997 Direct-Linear +0.011 Staged-T-Linear +0.015 Staged-rel-Linear -0.019 Direct-GMR -0.032 Staged-T-GMR -0.035 Staged-rel-GMR -0.034 Direct-GB -0.006
+p8_cs_cR agree 0.985 Direct-Linear -0.032 Staged-T-Linear +0.008 Staged-rel-Linear -0.029 Direct-GMR -0.054 Staged-T-GMR -0.042 Staged-rel-GMR -0.049 Direct-GB -0.057
+p9_bp_cR agree 0.953 Direct-Linear -0.057 Staged-T-Linear -0.097 Staged-rel-Linear -0.064 Direct-GMR -0.050 Staged-T-GMR -0.055 Staged-rel-GMR -0.048 Direct-GB -0.082
+p9_cs_cL agree 0.977 Direct-Linear -0.003 Staged-T-Linear -0.003 Staged-rel-Linear +0.003 Direct-GMR +0.030 Staged-T-GMR +0.030 Staged-rel-GMR +0.022 Direct-GB +0.005
+p10_bp_cL agree 0.956 Direct-Linear -0.009 Staged-T-Linear +0.005 Staged-rel-Linear -0.005 Direct-GMR -0.016 Staged-T-GMR -0.011 Staged-rel-GMR -0.014 Direct-GB -0.026
+p10_cs_cL agree 0.963 Direct-Linear -0.012 Staged-T-Linear -0.004 Staged-rel-Linear -0.007 Direct-GMR +0.003 Staged-T-GMR +0.003 Staged-rel-GMR +0.003 Direct-GB -0.000
+p10_bp_cR agree 0.956 Direct-Linear -0.033 Staged-T-Linear +0.003 Staged-rel-Linear +0.004 Direct-GMR +0.034 Staged-T-GMR +0.034 Staged-rel-GMR +0.034 Direct-GB -0.029
+p9_cs_cR agree 0.977 Direct-Linear +0.005 Staged-T-Linear -0.011 Staged-rel-Linear -0.018 Direct-GMR -0.018 Staged-T-GMR -0.020 Staged-rel-GMR -0.064 Direct-GB -0.019
+p10_cs_cR agree 0.963 Direct-Linear -0.004 Staged-T-Linear -0.004 Staged-rel-Linear -0.016 Direct-GMR +0.019 Staged-T-GMR +0.029 Staged-rel-GMR +0.018 Direct-GB -0.020
+Traceback (most recent call last):
+  File "C:\26_Mar_Handrehab\Bimanual_code_clean\.venv\Lib\site-packages\pandas\core\indexes\base.py", line 3641, in get_loc
+    return self._engine.get_loc(casted_key)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "pandas/_libs/index.pyx", line 168, in pandas._libs.index.IndexEngine.get_loc
+  File "pandas/_libs/index.pyx", line 197, in pandas._libs.index.IndexEngine.get_loc
+  File "pandas/_libs/hashtable_class_helper.pxi", line 7668, in pandas._libs.hashtable.PyObjectHashTable.get_item
+  File "pandas/_libs/hashtable_class_helper.pxi", line 7676, in pandas._libs.hashtable.PyObjectHashTable.get_item
+KeyError: 'identical'
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "C:\26_Mar_Handrehab\Bimanual_code_clean\glove_console\check_online.py", line 1290, in <module>
+    main()
+  File "C:\26_Mar_Handrehab\Bimanual_code_clean\glove_console\check_online.py", line 1285, in main
+    ok = df['pass'].all() if 'pass' in df else df['identical'].all()
+                                               ~~^^^^^^^^^^^^^
+  File "C:\26_Mar_Handrehab\Bimanual_code_clean\.venv\Lib\site-packages\pandas\core\frame.py", line 4378, in __getitem__
+    indexer = self.columns.get_loc(key)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\26_Mar_Handrehab\Bimanual_code_clean\.venv\Lib\site-packages\pandas\core\indexes\base.py", line 3648, in get_loc
+    raise KeyError(key) from err
+KeyError: 'identical'

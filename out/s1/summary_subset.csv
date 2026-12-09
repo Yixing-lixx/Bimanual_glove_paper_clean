@@ -1,0 +1,2 @@
+trial_id,n_frames,width,height,fps_container,det_rate_left,det_rate_right,det_rate_both,det_rate_none,n_two_detections,n_swapped,n_reassigned,n_collision,n_duplicate,n_excluded,n_differ_from_old_rule,n_jump,n_edge_detections,mask_x_min,mask_first_frame
+p9_bp_04,128,1280,720,30.0,0.8828125,0.90625,0.7890625,0.0,101,0,0,46,0,0,46,0,0,0.9,40

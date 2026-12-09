@@ -1,0 +1,17 @@
+check,pass,detail
+"page defaults: sine, 0-50 kPa, period 4 s x 5, ADC 50 Hz during a test",True,"{'test_kind': 'sine', 'test_lo': 0.0, 'test_hi': 50.0, 'test_period': 4.0, 'test_cycles': 5, 'test_periods': '', 'test_adc_hz': 50.0}"
+ADC polled at 20 Hz outside a test,True,20.0 replies/s
+"refused: highest above p_max, a list that does not parse, a period < 0.2 s, lowest >= highest, ADC off",True,"最高气压 80 kPa 超过 p_max 60 kPa（在「 | 周期列表格式不对：4, x（例：4, 2, 1, 0.5） | 周期至少 0.2 s | 最低气压要 ≥ 0 且低于最高气压 | 手套测试要读实测气压：勾选「读取实测气压（ADC 通道 28"
+"no session open: today's <date>_p2 created, the test recorded into NNN_glovetest_sine",True,20261209_p2/001_glovetest_sine
+"adc.csv: one row per reply, ~50 Hz, times and seq increasing, no gap (99 % of intervals < 25 ms, all < 60 ms)",True,"304 rows, 50.0 Hz, interval median 20.0 ms, 99 % 20.5 ms, max 20.7 ms"
+"output.csv complete: a row every 20 ms over 6 s, target = the sine 10-40 kPa (max slope 47 kPa/s < 150: command = target after the first ramp)",True,"300 test rows, tick median 20.0 ms, max 20.8 ms, |target - sine(t)| max 0.0023 kPa, |cmd - target| after 0.2 s max 0.0000 kPa"
+"meta glovetest: waveform, kPa, periods, outlet, rate limit, ADC set and reached",True,"{'kind': 'sine', 'lo_kpa': 10.0, 'hi_kpa': 40.0, 'periods_s': [2.0], 'max_slope_kpa_s': [47.12388980384689]}"
+ADC back at 20 Hz after the test; one request at a time at 50 Hz,True,"during 49.5/s, after 20.0/s, requests unanswered when the next was sent: max 0"
+"period list 2, 1, 0.5 s x 2: segments with 2 s vented between (target 0 kPa, u empty), 11 s in all",True,"550 test rows, 200 vented; segments [(2.0, 0.0, 4.0), (1.0, 6.0, 8.0), (0.5, 10.0, 11.0)]"
+"rate limit unchanged (<= 3 kPa per tick); periods whose sine slope exceeds 150 kPa/s are flagged (log, meta)",True,"max 3.000 kPa per tick; slopes [94.2, 188.5, 377.0] kPa/s; flagged [1.0, 0.5]"
+"adc.csv over the whole list: ~50 Hz, increasing, no gap (as above)",True,"558 rows, 50.0 Hz, 99 % 20.5 ms, max 22.6 ms"
+"station answering after 30 ms: ADC rate = what it answers (<= 33 Hz), never a request sent before the last was answered, recorded",True,"27.3 Hz reached of 50 set, requests unanswered when the next was sent: max 0, timeout 0.25 s"
+"manual: held at the highest pressure, which follows the page live; recorded as glovetest_manual",True,20 -> 45 kPa in 0.18 s
+"E-STOP during a test: valves off at once, latched; the test recorded with the reason; ADC back to 20 Hz",True,005_glovetest_sine: 急停：check; ADC 20.0/s
+"browser heartbeat stops during a test: ending after 2 s, outlet off, recorded with the reason",True,ending after 2.02 s; 006_glovetest_sine: 浏览器断开
+station silent during a test at 50 Hz: E-STOP 2.0-2.1 s after its last reply,True,after 2.01 s (气压站 2 s 无应答)

@@ -1,0 +1,99 @@
+== scripts/s2_trials.py start 14:13:40
+ p1_bp_15       292       0.619863 not in the 15 with the highest both-hands rate
+ p2_bp_07       284       0.750000 not in the 15 with the highest both-hands rate
+ p2_bp_09       348       0.853448 not in the 15 with the highest both-hands rate
+ p2_bp_10       344       0.843023 not in the 15 with the highest both-hands rate
+ p2_bp_15       213       0.840376 not in the 15 with the highest both-hands rate
+p10_cs_12       142       0.704225 not in the 15 with the highest both-hands rate
+== scripts/s2_trials.py done in 4 s
+== scripts/s3_preprocess.py start 14:13:44
+std      47.547    0.103    0.201       0.336    0.313    0.081    0.202       0.217    0.371
+min      61.000    0.509    0.336       0.891    1.276    0.468    0.287       1.048    1.519
+25%     112.000    0.821    0.618       1.211    1.992    0.962    0.645       1.368    1.865
+50%     132.000    0.906    0.734       1.393    2.188    0.993    0.739       1.507    2.074
+75%     152.500    0.981    0.856       1.644    2.417    1.000    0.854       1.661    2.399
+max     374.000    1.000    1.539       2.412    3.010    1.000    1.310       2.221    3.359
+== scripts/s3_preprocess.py done in 33 s
+== scripts/s5_features.py start 14:14:17
+ p9_cs_cR        15  92.136          17                  tip0_to_a_wrist;tip1_to_a_wrist;tip2_to_a_wrist;tip3_to_a_wrist;tip4_to_a_wrist;palm_to_a_wrist;cos_palm            0.866             0.797         72            -96.214
+p10_bp_cL        15  66.900          17                 tip0_to_a_wrist;tip1_to_a_wrist;tip3_to_a_wrist;tip4_to_a_wrist;palm_to_a_wrist;cos_palm;nearest_tip_rate            0.906             0.827         72            -12.476
+p10_bp_cR        15  66.662          18                           tip0_to_a_wrist;tip1_to_a_wrist;tip2_to_a_wrist;tip3_to_a_wrist;tip4_to_a_wrist;palm_to_a_wrist            0.910             0.767         72            -20.850
+p10_cs_cL        15  67.735          18                                  tip0_to_a_wrist;tip1_to_a_wrist;tip2_to_a_wrist;tip4_to_a_wrist;palm_to_a_wrist;cos_palm            0.851             0.796         72            -38.786
+p10_cs_cR        15  81.545          16        tip0_to_a_wrist;tip1_to_a_wrist;tip2_to_a_wrist;tip3_to_a_wrist;tip4_to_a_wrist;palm_to_a_wrist;cos_palm;cos_index            0.895             0.791         72            -38.302
+f_rel kept 16 - 19 ; z_rel explained median 0.878 ; z_post explained median 0.796
+== scripts/s5_features.py done in 74 s
+== scripts/s6_phases.py start 14:15:32
+p10_bp_cL        15      4  15.670  14.493  13.164  12.839  12.371
+p10_bp_cR        15      3  17.158  14.936  13.959  13.542  13.091
+p10_cs_cL        15      5  17.133  15.613  14.198  12.714  12.492
+p10_cs_cR        15      4  16.326  14.412  12.781  12.351  12.069
+k_rel distribution: {3: 15, 4: 18, 5: 5}
+-> C:\26_Mar_Handrehab\Bimanual_code_clean\out\s6\examples.png
+== scripts/s6_phases.py done in 83 s
+== scripts/s8_tempo.py start 14:16:56
+        length  n_scored
+tempo                   
+global  118954    109754
+local   108722    100837
+none     79298     73835
+pause    91016     84650
+== scripts/s8_tempo.py done in 198 s
+== scripts/s7_models.py --force start 14:20:14
+Staged-T-Linear    0.216   0.237  0.254  0.248
+Staged-rel-Linear  0.215   0.245  0.253  0.249
+Direct-GMR         0.231   0.246  0.249  0.250
+Staged-T-GMR       0.231   0.242  0.250  0.250
+Staged-rel-GMR     0.232   0.240  0.249  0.250
+Direct-GB          0.214   0.237  0.255  0.242
+== scripts/s7_models.py --force done in 1197 s
+== scripts/s9_targets.py start 14:40:12
+thumb_fingers       38        0.769  0.693      0.020       0.999                 0.995            0.011      0.402                0.693              0.262             0.730                         21                        0    0.652                17                  0
+thumb_index         38        0.645  0.587      0.039       0.999                 0.988            0.009      0.264                0.588              0.076             0.631                          3                       32    0.535                 2                 31
+four_finger         38        0.669  0.620      0.029       0.999                 0.993            0.279      7.806                0.620              0.422             0.643                          2                       30    0.557                 2                 25
+total_bend          38        0.671  0.587      0.045       0.999                 0.993            2.938     88.682                0.588              0.485             0.622                          1                       32    0.542                 3                 29
+PCA1                38        0.735  0.711      0.026       0.999                 0.995            0.785     28.180                0.711              0.524             0.671                          6                       27    0.621                 7                 21
+PCA1 variance, median 0.565 ; identity with S7 Direct-GB, max |diff| 5.551115123125783e-17
+== scripts/s9_targets.py done in 1472 s
+== scripts/s9_segmentation.py start 15:04:45
+track_T                0.774  0.709  0.819
+units_track_rel_gt_T  38.000    NaN    NaN
+units_k3              15.000    NaN    NaN
+units_k4              18.000    NaN    NaN
+units_k5               5.000    NaN    NaN
+n_units               38.000    NaN    NaN
+== scripts/s9_segmentation.py done in 56 s
+== waiting for LSTM 15:05:41
+attempt 1 ok
+p10 seed 2: val p3, 37 epochs (best 12), n* 50, 271 s
+                R2                        RMSE                     
+tempo       global  local   none  pause global  local   none  pause
+model                                                              
+Direct-LSTM  0.648  0.594  0.683  0.601  0.232  0.244  0.224  0.248
+model
+Direct-LSTM@0      0.245
+Direct-LSTM@100    0.705
+Direct-LSTM@200    0.657
+Direct-LSTM@25     0.684
+Direct-LSTM@50     0.713
+n* {25: 16, 50: 11, 100: 2, 200: 1}  params [104449]  causal 2.384185791015625e-07 5.662441253662109e-07
+lstm done in 3374 s
+== scripts/s10_stats.py start 15:36:27
+  RMSE  pause   Staged-T-Linear vs Direct-Linear           -0.0087                      8              28 0.0098  0.0391         0.8909
+  RMSE  pause Staged-rel-Linear vs Direct-Linear           -0.0050                      9              27 0.0098  0.0391         0.8909
+  RMSE  pause         Staged-T-GMR vs Direct-GMR           -0.0012                      9              26 0.0098  0.0391         0.8909
+  RMSE  pause       Staged-rel-GMR vs Direct-GMR            0.0001                      5              18 0.7695  0.7695         0.1273
+quantity comparison  median_rel  median_T  n_participants  n_units  median_unit_diff  median_participant_diff  participants_improved  units_improved   W     p  rank_biserial  p_holm
+tracking   rel vs T      0.9251    0.7741              10       38            0.1556                   0.1456                     10              38 0.0 0.002            1.0   0.002
+== scripts/s10_stats.py done in 9 s
+== scripts/s11_tables.py start 15:36:36
+       Direct-GMR    0.636      0.622     0.585     0.532      0.231        0.246       0.249       0.250                       NaN       38
+     Staged-T-GMR    0.636      0.613     0.592     0.560      0.231        0.242       0.250       0.250                      23.0       38
+   Staged-rel-GMR    0.635      0.607     0.586     0.552      0.232        0.240       0.249       0.250                      20.0       38
+        Direct-GB    0.693      0.651     0.575     0.620      0.214        0.237       0.255       0.242                       NaN       38
+      Direct-LSTM    0.683      0.648     0.594     0.601      0.224        0.232       0.244       0.248                       NaN       38
+written: ['table1_dataset.csv', 'table1_dataset.tex', 'table2_target_candidates.csv', 'table2_target_candidates.tex', 'table3_segmentation.csv', 'table3_segmentation.tex', 'table4_models.csv', 'table4_models.tex', 'table5_stats.csv', 'table5_stats.tex', 'tableS1_folds.csv', 'tableS1_folds.tex']
+== scripts/s11_tables.py done in 4 s
+== scripts/s11_figures.py start 15:36:40
+typical unit p3_bp_cL example trial p3_bp_01 -> ['figA_target.png', 'figB_segmentation.png', 'figC_segmentation_compare.png', 'figD_main_r2.png', 'figE_tempo.png', 'figF_example.png']
+== scripts/s11_figures.py done in 25 s
+== all done 15:37:05

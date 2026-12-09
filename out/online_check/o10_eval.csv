@@ -1,0 +1,32 @@
+check,pass,detail
+"on: p2_bp_cL loaded, seed in eval_state.json",True,seed 3128777710
+model and method locked,True,评估模式下模型由抽取决定（先关闭评估模式） | 评估模式下模型由抽取决定（先关闭评估模式）
+pressurised trial needs a draw,True,评估模式：先按「下一个」抽取模型
+"dry run without a draw: free, not counted",True,001_bp_aR_Staged-T-Linear_dry
+draw: its model chosen; no second draw while open,True,#1 Direct-GB | 先标记当前抽到的 trial（成功 / 失败 / 不算）
+a draw not run can only be voided,True,这次抽取还没有运行加压 trial：只能标「不算」
+"dry run with a draw open: not counted, draw still open",True,002_bp_aR_Direct-GB_dry
+trial cancelled in the countdown: draw still open,True,003_bp_aR_Direct-GB
+pressurised trial runs the drawn model; draw waits for the mark,True,"004_bp_aR_Direct-GB: 101 output ticks with a command, 61 frames predicted"
+no pressurised trial before the mark,True,评估模式：先标记上一个 trial（成功 / 失败 / 不算）
+mark success,True,"{'model': 'Direct-GB', 'success': 1, 'failure': 0, 'void': 0, 'counted': 1, 'pending': 0, 'remaining': 9, 'terminated': False}"
+change the last mark: success -> failure -> void (slot back) -> success,True,"{'model': 'Direct-GB', 'success': 0, 'failure': 1, 'void': 0, 'counted': 1, 'pending': 0, 'remaining': 9, 'terminated': False} | {'model': 'Direct-GB', 'success': 0, 'failure': 0, 'void': 1, 'counted': 0, 'pending': 0, 'remaining': 10, 'terminated': False} | {'model': 'Direct-GB', 'success': 1, 'failure': 0, 'void': 0, 'counted': 1, 'pending': 0, 'remaining': 9, 'terminated': False}"
+failure counted; a draw voided before running returns its slot,True,"#2 Direct-GMR failure, #3 Direct-GMR void"
+no task switch with a draw open,True,先标记当前抽到的 trial（BP 抽取 #4，可标「不算」）再换任务
+task BO: p2_cs_cL loaded,True,p2_cs_cL
+BO: 5 failures -> terminated (0 / 5),True,"Direct-GMR: {'model': 'Direct-GMR', 'success': 0, 'failure': 5, 'void': 0, 'counted': 5, 'pending': 0, 'remaining': 0, 'terminated': True}, 74 draws"
+BO: changing the 5th mark lifts / restores the termination,True,"{'model': 'Direct-GMR', 'success': 1, 'failure': 4, 'void': 0, 'counted': 5, 'pending': 0, 'remaining': 5, 'terminated': False}"
+terminated model never drawn again,True,"60 draws, 7 models"
+"every trial run on a draw: its meta method = the drawn model, outlet driven, frames predicted",True,9 trials
+tally per task,True,"{'bp': 2, 'cs': 7}"
+"mode off: model free, pressurised trial not counted",True,013_cs_aR_Direct-GB
+mode on again: same draws and tally,True,138
+page state carries the evaluation,True,
+O10 meta.json eval of every trial run on a draw = its draw and mark (changed marks included),True,9 trials
+O10 trial cancelled in the countdown: eval block without a mark; dry runs and mode-off trials: none,True,"003_bp_aR_Direct-GB: {'task': 'bp', 'task_label': 'BP', 'model': 'Direct-GB', 'mark': None, 'draw': 1, 'n': 1, 'seed': 3128777710, 't_draw': '2026-12-08 22:33:08', 't_mark': None}"
+"O10 eval_log.csv: one row per trial run on a draw, marks as in the state",True,9 rows
+"O10 eval_state.json: seed, draws, remaining slots, terminated models, mode and task",True,"terminated {'bp': [], 'cs': ['Direct-GMR']}"
+"O10 page reopened: mode, task, model, seed, open draw, tally and remaining unchanged",True,open #5 Staged-T-GMR ran (014_bp_aR_Staged-T-GMR)
+O10 mark after reopening reaches the trial's meta.json,True,"{'task': 'bp', 'task_label': 'BP', 'model': 'Staged-T-GMR', 'mark': 'failure', 'draw': 139, 'n': 5, 'seed': 3128777710, 't_draw': '2026-12-08 22:34:32', 't_mark': '2026-12-08 22:34:37'}"
+O10 the draws continue as without the restart,True,#6 Direct-GB
+O10 another session has no evaluation; opening this one again restores it,True,

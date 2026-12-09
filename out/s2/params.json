@@ -1,0 +1,7 @@
+{
+  "input": "C:\\26_Mar_Handrehab\\Bimanual_code_clean\\out\\s1\\summary.csv",
+  "max_trials": 15,
+  "short_fraction": 0.5,
+  "rule": "CT4-1b: drop recordings shorter than short_fraction x group median (median over all recordings); if more than max_trials remain keep those with the highest det_rate_both, ties to the lower index",
+  "units": "CT4-2: <p>_<task>_cL / _cR, slot 0 = left, 1 = right"
+}

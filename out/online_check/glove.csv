@@ -1,0 +1,7 @@
+check,expected,got,pass
+every test recorded and analysed,5 tests,"5 (001_test_step, 002_test_square, 003_test_square, 004_test_ramp, 005_test_sine)",True
+step: steady-state error,|e| < 1 kPa,-0.01 kPa,True
+"square, no rate limit: 10-90 % rise / fall of the measured pressure",0.25-0.6 s (tau ln 9 = 0.26 s),0.286 / 0.289 s; command 0.075 s; 2.0 / 3.0 edges,True
+"square, 150 kPa/s: rise time of the command",0.53 s (80 kPa at 150 kPa/s),0.535 s; measured 0.590 s,True
+ramp: hysteresis and delay,"area > 0, branch difference 2 tau slope > 10 kPa, delay 0.1-0.3 s","1191 kPa², 13.8 kPa, 0.132 s",True
+sine: tracking error and delay,"RMSE > 0, delay 0.1-0.3 s","13.99 kPa, 0.130 s",True

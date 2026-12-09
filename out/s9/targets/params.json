@@ -1,0 +1,21 @@
+{
+  "candidates": [
+    "opening",
+    "thumb_fingers",
+    "thumb_index",
+    "four_finger",
+    "total_bend"
+  ],
+  "align_features": [
+    "wrist_dist",
+    "rel_x",
+    "rel_y",
+    "rel_z",
+    "cos_palm",
+    "cos_index"
+  ],
+  "band": 0.2,
+  "dba_iterations": 20,
+  "dba_tolerance": 0.0001,
+  "noise_gain_G": 0.18518518518518517
+}

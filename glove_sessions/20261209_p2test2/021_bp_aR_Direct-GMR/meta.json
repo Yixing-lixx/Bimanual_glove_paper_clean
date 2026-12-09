@@ -1,0 +1,132 @@
+{
+ "kind": "trial",
+ "role": "control",
+ "n": 21,
+ "session": "20261209_p2test2",
+ "slots": "anatomical",
+ "subject": "p2test2",
+ "task": "bp",
+ "a_hand": "R",
+ "c_hand": "L",
+ "method": "Direct-GMR",
+ "lock_c_hand": false,
+ "patch_worn": true,
+ "dry_run": false,
+ "model": {
+  "name": "p2_bp_cL",
+  "kind": "paper",
+  "source": "p2",
+  "unit": "p2_bp_cL",
+  "k": 4,
+  "n_trials": 15,
+  "wh": [
+   1920,
+   1080
+  ],
+  "fitted": "2026-12-08 20:07",
+  "a_input": "hand",
+  "file": "out\\deploy\\p2_bp_cL.pkl"
+ },
+ "y_range": [
+  0.8089509356050096,
+  2.2822583376934107
+ ],
+ "mapping": {
+  "p_max": 60.0,
+  "p_min": 0.0,
+  "invert": true,
+  "rate": 150.0,
+  "smooth_tau": 0.0,
+  "lost_ms": 500,
+  "lost_action": "hold"
+ },
+ "station": {
+  "port": "COM7",
+  "sim": false,
+  "outlet": 28
+ },
+ "camera": {
+  "source": "1",
+  "wh": [
+   1280,
+   720
+  ],
+  "detectors": 2,
+  "backend": "MSMF"
+ },
+ "wh": [
+  1280,
+  720
+ ],
+ "fps": 30.0,
+ "a_wrist": {
+  "source": "colour",
+  "offset": [
+   0.0,
+   0.0
+  ],
+  "offset_src": "zero",
+  "offset_px": [
+   0.0,
+   0.0
+  ],
+  "colours": [
+   {
+    "h": 3.21,
+    "lo": -1.211457170641907,
+    "hi": 0.788542829358093,
+    "s5": 194.0,
+    "v5": 147.45,
+    "s_med": 198.0,
+    "v_med": 161.0,
+    "bgr": [
+     36,
+     48,
+     161
+    ],
+    "s_min": 154.0,
+    "v_min": 97.44999999999999,
+    "area": 2532.0,
+    "conflict": false
+   }
+  ],
+  "bounds": [
+   "H 173-12  S>=154  V>=97"
+  ],
+  "margins": {
+   "dh": 8,
+   "ds": 0,
+   "dv": 0
+  },
+  "min_area": 30,
+  "scale": 0.5
+ },
+ "start": "2026-12-09 00:56:49",
+ "notes": "",
+ "use_for_training": false,
+ "eval": {
+  "task": "bp",
+  "task_label": "BP",
+  "model": "Direct-GMR",
+  "mark": "failure",
+  "draw": 18,
+  "n": 18,
+  "seed": 2082073803,
+  "t_draw": "2026-12-09 00:56:48",
+  "t_mark": "2026-12-09 00:57:06"
+ },
+ "end_reason": "按钮",
+ "events": [],
+ "summary": {
+  "frames": 259,
+  "duration_s": 8.88,
+  "lost": 0.0,
+  "det_L": 0.888,
+  "det_R": 0.0,
+  "fps": 29.9,
+  "det_c": 0.888,
+  "det_a": 0.0,
+  "patch": 1.0,
+  "p_cmd_max": 60.0
+ }
+}

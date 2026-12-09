@@ -8,7 +8,7 @@ Figure inputs (p/figures.py, figure O1): per amplitude, the example test = the u
 earliest of a tie); its cycles 2-4 as traces (command ticks and measured samples), and the cycle profile of all
 used cycles of the amplitude (mean, min, max of the measured pressure over the cycle; glove_char.profile).
 
-Input:  glove_sessions/<session>/NNN_glovetest_*/ (meta.json, output.csv, adc.csv); not in the repository
+Input:  glove_sessions/<session>/NNN_glovetest_*/ (meta.json, output.csv, adc.csv); committed (CT0-3)
 Output: results/online/glove_char_tests.csv    one row per glove test, used or not (with the reason)
         results/online/glove_char_cycles.csv   one row per used cycle
         results/online/glove_char.csv          per amplitude: median [min, max] (table O1)

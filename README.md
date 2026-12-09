@@ -28,4 +28,4 @@ python scripts/s11_tables.py
 python scripts/s11_figures.py
 ```
 
-入库的结果在 `results/`（表 csv + LaTeX、统计、图）；中间结果在 `out/`（不入库，见 `data/README.md`）。测试：`python tests/test_<名字>.py`。
+入库的结果在 `results/`（表 csv + LaTeX、统计、图）；中间结果在 `out/`（也入库，旧快照除外；视频不入库，CT0-3，见 `data/README.md`）。测试：`python tests/test_<名字>.py`。

@@ -1,0 +1,16 @@
+{
+  "k_range": [
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "n_folds": 5,
+  "seed": 0,
+  "var_floor": 0.01,
+  "min_run": 8,
+  "max_iter": 20,
+  "criterion": "held-out NLL per frame, Kneedle",
+  "features": "z_rel (s, pruning, robust z + PCA 8 fitted on all trials of the unit) + phi"
+}

@@ -1,0 +1,24 @@
+sessions in C:\Users\chri6867\AppData\Local\Temp\glove_sessions_check_vxwxp4vp
+Direct-Linear bp (1).mp4 fps 30.1, lost 0.0%, detect 24 ms, compute 2.6 ms, latency 28 / 42 ms (median / p95), CPU 27%
+Staged-T-Linear bp (1).mp4 fps 30.1, lost 0.0%, detect 24 ms, compute 3.6 ms, latency 30 / 44 ms (median / p95), CPU 29%
+Staged-rel-Linear bp (1).mp4 fps 30.1, lost 0.0%, detect 24 ms, compute 3.6 ms, latency 30 / 41 ms (median / p95), CPU 28%
+Direct-GMR bp (1).mp4 fps 30.1, lost 0.0%, detect 24 ms, compute 3.3 ms, latency 28 / 38 ms (median / p95), CPU 25%
+Staged-T-GMR bp (1).mp4 fps 30.1, lost 0.0%, detect 34 ms, compute 5.2 ms, latency 42 / 56 ms (median / p95), CPU 32%
+Staged-rel-GMR bp (1).mp4 fps 30.1, lost 0.0%, detect 35 ms, compute 5.7 ms, latency 43 / 77 ms (median / p95), CPU 38%
+Direct-GB bp (1).mp4 fps 30.1, lost 0.0%, detect 34 ms, compute 5.9 ms, latency 43 / 67 ms (median / p95), CPU 41%
+Direct-Linear bp (2).mp4 fps 30.1, lost 0.0%, detect 33 ms, compute 3.8 ms, latency 38 / 56 ms (median / p95), CPU 44%
+Staged-T-Linear bp (2).mp4 fps 30.1, lost 0.0%, detect 26 ms, compute 4.1 ms, latency 32 / 45 ms (median / p95), CPU 50%
+Staged-rel-Linear bp (2).mp4 fps 30.1, lost 0.0%, detect 24 ms, compute 3.6 ms, latency 28 / 45 ms (median / p95), CPU 35%
+Direct-GMR bp (2).mp4 fps 30.1, lost 0.0%, detect 24 ms, compute 3.4 ms, latency 28 / 41 ms (median / p95), CPU 29%
+Staged-T-GMR bp (2).mp4 fps 30.1, lost 0.0%, detect 30 ms, compute 5.0 ms, latency 37 / 56 ms (median / p95), CPU 37%
+Staged-rel-GMR bp (2).mp4 fps 30.1, lost 0.0%, detect 29 ms, compute 4.9 ms, latency 38 / 51 ms (median / p95), CPU 30%
+Direct-GB bp (2).mp4 fps 30.1, lost 0.0%, detect 31 ms, compute 5.2 ms, latency 40 / 53 ms (median / p95), CPU 31%
+Direct-Linear bp (3).mp4 fps 30.1, lost 0.0%, detect 33 ms, compute 3.5 ms, latency 40 / 56 ms (median / p95), CPU 31%
+Staged-T-Linear bp (3).mp4 fps 30.1, lost 0.0%, detect 33 ms, compute 4.5 ms, latency 40 / 54 ms (median / p95), CPU 32%
+Staged-rel-Linear bp (3).mp4 fps 30.1, lost 0.0%, detect 31 ms, compute 4.3 ms, latency 38 / 58 ms (median / p95), CPU 36%
+Direct-GMR bp (3).mp4 fps 30.1, lost 0.0%, detect 35 ms, compute 4.3 ms, latency 42 / 56 ms (median / p95), CPU 31%
+Staged-T-GMR bp (3).mp4 fps 30.1, lost 0.0%, detect 30 ms, compute 4.8 ms, latency 38 / 48 ms (median / p95), CPU 21%
+Staged-rel-GMR bp (3).mp4 fps 30.1, lost 0.0%, detect 36 ms, compute 5.5 ms, latency 44 / 62 ms (median / p95), CPU 32%
+Direct-GB bp (3).mp4 fps 30.1, lost 0.0%, detect 36 ms, compute 5.4 ms, latency 44 / 60 ms (median / p95), CPU 28%
+table O2 -> C:\26_Mar_Handrehab\Bimanual_code_clean\results\online\latency.csv
+28 rows -> C:\26_Mar_Handrehab\Bimanual_code_clean\out\online_check\latency.csv; all pass

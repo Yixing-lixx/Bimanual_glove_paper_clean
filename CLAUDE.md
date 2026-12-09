@@ -19,7 +19,7 @@ Claude Code 每次启动都会读这个文件。开始任何工作前，还要�
 - **代码和文档在同一个提交里更新**（steps / decisions / context / 方法详述）。
 - **数字必须来自本仓库实际运行的结果文件，并写明出处**。不引用旧仓库的数字作为结果，只能作为「与旧版对照」。
 - **语言**：回复和文档用中文；代码注释和 docstring 用英文。
-- **提交**：只有用户要求时才提交或推送。不提交数据、关键点、缓存和结果大文件（见 `.gitignore`）。
+- **提交**：只有用户要求时才提交或推送。视频（`*.mp4`、`*.avi`）不提交；其余结果都入库：`out/`、`glove_sessions/`、`data/` 里的非视频文件，包括关键点、缓存和模型（用户 2026-12-09，CT0-3；仓库公开）。被重跑取代的旧快照 `out/_t14/`、`out/_t3a/`、`out/_t3b_run2/`、`out/_results_t3b/` 不入库（见 `.gitignore`）。单次 push 不超过 2 GB，大批文件分几次提交、推送。
 
 ## 1 研究背景（与旧仓库相同）
 
@@ -43,12 +43,12 @@ Claude Code 每次启动都会读这个文件。开始任何工作前，还要�
 | `docs/paper/` | 论文 Methods / Experiments 原文（tex）与结构原则 |
 | `bgclean/` | 方法实现（Python 包，按步骤一个模块一个模块加） |
 | `scripts/` | 每一步的运行入口，顶部 docstring 写 `Run:` 命令 |
-| `data/` | 原始视频的位置说明与提取出的关键点（不入库） |
-| `out/` | 运行结果（不入库） |
+| `data/` | 原始视频的位置说明（视频不入库）与 MediaPipe 模型文件 |
+| `out/` | 运行结果（入库，CT0-3；旧快照除外） |
 | `results/` | 入库的统计结果：`table5_stats.csv`、`seg_stats.csv`（S10）；图和表在 `p/` |
 | `p/` | 作图与制表，只管可视化（CT14-2）：`style.py`、`figures.py`、`tables.py`，输出 `p/figures/`、`p/tables/`（入库）；清单和样式在 `p/README.md`；不含统计方法 |
 | `tests/` | 单元测试（`python tests/test_<名字>.py`） |
-| `glove_console/` | 在线控制台（CO1-1，O1 起从旧仓库搬入，策略核心用 bgclean）；会话数据 `glove_sessions/` 不入库 |
+| `glove_console/` | 在线控制台（CO1-1，O1 起从旧仓库搬入，策略核心用 bgclean）；会话数据 `glove_sessions/` 入库（视频除外，CT0-3） |
 
 ## 4 代码约定
 

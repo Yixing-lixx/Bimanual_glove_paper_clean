@@ -1,0 +1,9 @@
+session,trial,frames,lock_c_hand,offset,offset_src,patch_rate,max_abs_diff,pass,det_a,det_c,use
+20261208_SYN,007_bp_aR_Staged-T-Linear_dry,195,False,"[-0.013083248055422214, 0.01427740814233866]",model,1.0,0.0,True,,,
+20261208_SYN,008_bp_aR_Staged-T-Linear_dry,271,True,"[-0.013083248055422214, 0.01427740814233866]",model,1.0,0.0,True,,,
+20261208_SYN,001_bp_aR_collect,242,,,,1.0,,True,0.988,0.934,True
+20261208_SYN,002_bp_aR_collect,232,,,,1.0,,True,1.0,0.961,True
+20261208_SYN,003_bp_aR_collect,211,,,,1.0,,True,0.976,0.863,True
+20261208_SYN,004_bp_aR_collect,248,,,,1.0,,True,0.992,0.984,True
+20261208_SYN,005_bp_aR_collect,241,,,,1.0,,True,0.996,0.88,True
+20261208_SYN,006_bp_aR_collect,248,,,,1.0,,True,0.996,0.871,True

@@ -1,0 +1,10 @@
+check,pass,detail
+pyserial missing: ports and connect say how to install it,True,缺少 pyserial：.venv\Scripts\pip install pyserial
+sessions folder empty at the start,True,[]
+evaluation mode off with no session: nothing created,True,[]
+"evaluation mode on with no session: today's 20261209_p2 created and opened, p2_bp_cL loaded",True,['20261209_p2']; seed 3214819900
+"'new / open today's session' with p2 again: the same session, nothing new",True,"{'name': '20261209_p2', 'new': False}"
+colours picked on the control page saved into the session (and as the last colour set),True,C:\Users\chri6867\AppData\Local\Temp\glove_sessions_check_ibgurxcb\20261209_p2\colours.json
+"draw, dry run and pressurised trial in the new session; mark success",True,"#1 Direct-GB: 001_bp_aR_Direct-GB_dry, 002_bp_aR_Direct-GB"
+"page reopened, console running: session and evaluation unchanged",True,20261209_p2
+"console restarted: the page's rule opens today's session (not the newer-listed older one); evaluation, mode and colours restored",True,listed first 20261208_p2; opened 20261209_p2

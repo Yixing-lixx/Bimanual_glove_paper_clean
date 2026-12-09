@@ -1,0 +1,868 @@
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1796690670.510063   36448 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690670.520776   36448 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690670.586098   34620 landmark_projection_calculator.cc:81] Using NORM_RECT without IMAGE_DIMENSIONS is only supported for the square ROI. Provide IMAGE_DIMENSIONS or use PROJECTION_MATRIX.
+[1/286] p1_bp_01: 281 frames in 8.3 s
+W0000 00:00:1796690678.753306   41008 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690678.772238   41008 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[2/286] p1_bp_02: 40 frames in 1.3 s
+W0000 00:00:1796690680.096004   10280 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690680.106540   10280 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[3/286] p1_bp_03: 264 frames in 7.5 s
+W0000 00:00:1796690687.589584    3828 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690687.601823   21580 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[4/286] p1_bp_04: 246 frames in 6.8 s
+W0000 00:00:1796690694.462181   27204 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690694.472581   27204 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[5/286] p1_bp_05: 225 frames in 6.5 s
+W0000 00:00:1796690700.951418    5784 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690700.961838   40452 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[6/286] p1_bp_06: 225 frames in 6.2 s
+W0000 00:00:1796690707.236001   38464 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690707.248495   38464 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[7/286] p1_bp_07: 250 frames in 7.2 s
+W0000 00:00:1796690714.502203   20724 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690714.512942    7128 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[8/286] p1_bp_08: 224 frames in 8.8 s
+W0000 00:00:1796690723.335315    2608 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690723.353756   35212 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[9/286] p1_bp_09: 252 frames in 11.3 s
+W0000 00:00:1796690734.664327   35120 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690734.676123   35120 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[10/286] p1_bp_10: 204 frames in 11.4 s
+W0000 00:00:1796690746.087656   39120 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690746.118299   35028 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[11/286] p1_bp_11: 195 frames in 11.5 s
+W0000 00:00:1796690757.646516   18788 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690757.664845   18788 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[12/286] p1_bp_12: 205 frames in 10.7 s
+W0000 00:00:1796690768.350301   34096 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690768.361760   34096 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[13/286] p1_bp_13: 199 frames in 9.6 s
+W0000 00:00:1796690777.975177   29028 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690777.987292   29028 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[14/286] p1_bp_14: 214 frames in 8.0 s
+W0000 00:00:1796690785.996419   47972 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690786.010706   19136 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[15/286] p1_bp_15: 292 frames in 11.0 s
+W0000 00:00:1796690797.045601   39476 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690797.059107   39476 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[16/286] p1_bp_16: 370 frames in 18.8 s
+W0000 00:00:1796690815.973005   38496 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690815.987385   32784 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[17/286] p1_bp_17: 374 frames in 18.6 s
+W0000 00:00:1796690834.565969   40880 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690834.580440   39004 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[18/286] p2_bp_01: 252 frames in 14.5 s
+W0000 00:00:1796690849.088247   41344 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690849.103454   41344 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[19/286] p2_bp_02: 242 frames in 14.5 s
+W0000 00:00:1796690863.650868   46112 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690863.676130   46112 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[20/286] p2_bp_03: 221 frames in 12.1 s
+W0000 00:00:1796690875.817657   19436 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690875.831357   19436 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[21/286] p2_bp_04: 258 frames in 14.3 s
+W0000 00:00:1796690890.195815   37068 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690890.221592   46860 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[22/286] p2_bp_05: 251 frames in 14.6 s
+W0000 00:00:1796690904.759848   46448 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690904.773241   46448 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[23/286] p2_bp_06: 258 frames in 16.9 s
+W0000 00:00:1796690921.692555   43136 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690921.711610   43136 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[24/286] p2_bp_07: 284 frames in 20.6 s
+W0000 00:00:1796690942.271561   23152 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690942.287073   26724 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[25/286] p2_bp_08: 242 frames in 18.1 s
+W0000 00:00:1796690960.459484   47388 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690960.479402   47388 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[26/286] p2_bp_09: 348 frames in 18.1 s
+W0000 00:00:1796690978.526275   32100 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690978.549659   37512 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[27/286] p2_bp_10: 344 frames in 13.0 s
+W0000 00:00:1796690991.499515   45220 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796690991.510078   45220 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[28/286] p2_bp_11: 281 frames in 24.3 s
+W0000 00:00:1796691015.822365   25280 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691015.833962   25280 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[29/286] p2_bp_12: 312 frames in 38.7 s
+W0000 00:00:1796691054.661992   20844 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691054.691220   20844 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[30/286] p2_bp_13: 293 frames in 32.0 s
+W0000 00:00:1796691086.687753   38656 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691086.711824   26640 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[31/286] p2_bp_14: 264 frames in 30.8 s
+W0000 00:00:1796691117.604755   39520 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691117.625385   39520 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[32/286] p2_bp_15: 213 frames in 21.5 s
+W0000 00:00:1796691139.172932    5500 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691139.200654   39536 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[33/286] p2_bp_16: 207 frames in 26.3 s
+W0000 00:00:1796691165.510861   41020 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691165.539892   15708 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[34/286] p2_bp_17: 230 frames in 28.3 s
+W0000 00:00:1796691193.889403   32772 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691193.911311   24880 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[35/286] p2_bp_18: 264 frames in 33.5 s
+W0000 00:00:1796691227.445052   26676 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691227.467621    7544 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[36/286] p2_bp_19: 255 frames in 33.8 s
+W0000 00:00:1796691261.276232   39932 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691261.299908   39932 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[37/286] p2_cs_01: 122 frames in 14.0 s
+W0000 00:00:1796691275.290114   27592 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691275.316467   37492 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[38/286] p2_cs_02: 111 frames in 13.1 s
+W0000 00:00:1796691288.454442   38796 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691288.484461   47876 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[39/286] p2_cs_03: 122 frames in 14.0 s
+W0000 00:00:1796691302.495853   43596 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691302.520496    9240 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[40/286] p2_cs_04: 135 frames in 15.8 s
+W0000 00:00:1796691318.271684   22588 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691318.293376   22588 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[41/286] p2_cs_05: 144 frames in 16.4 s
+W0000 00:00:1796691334.802523   37108 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691334.821580   37108 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[42/286] p2_cs_06: 128 frames in 14.8 s
+W0000 00:00:1796691349.546368   24880 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691349.567087   24880 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[43/286] p2_cs_07: 113 frames in 12.9 s
+W0000 00:00:1796691362.518134   34328 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691362.537553   34328 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[44/286] p2_cs_08: 142 frames in 16.3 s
+W0000 00:00:1796691378.895933   43604 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691378.915517   43604 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[45/286] p2_cs_09: 138 frames in 16.1 s
+W0000 00:00:1796691395.013335   22752 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691395.037730   22752 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[46/286] p2_cs_10: 132 frames in 15.1 s
+W0000 00:00:1796691410.138188   39776 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691410.161019   41148 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[47/286] p2_cs_11: 121 frames in 13.6 s
+W0000 00:00:1796691423.828354   25248 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691423.847147   25248 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[48/286] p2_cs_12: 116 frames in 13.4 s
+W0000 00:00:1796691437.322501   38100 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691437.348433   17284 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[49/286] p2_cs_13: 132 frames in 15.8 s
+W0000 00:00:1796691453.090445   43404 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691453.111489   43404 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[50/286] p2_cs_14: 122 frames in 14.5 s
+W0000 00:00:1796691467.689090   33352 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691467.719538   33352 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[51/286] p2_cs_15: 132 frames in 15.3 s
+W0000 00:00:1796691482.990647   24804 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691483.008570   24804 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[52/286] p3_bp_01: 126 frames in 14.5 s
+W0000 00:00:1796691497.542851   27180 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691497.564666   27180 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[53/286] p3_bp_02: 158 frames in 14.7 s
+W0000 00:00:1796691512.311194   13624 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691512.332193   12880 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[54/286] p3_bp_03: 141 frames in 16.7 s
+W0000 00:00:1796691529.055196    4700 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691529.080113   37496 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[55/286] p3_bp_04: 126 frames in 15.0 s
+W0000 00:00:1796691544.046246   48844 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691544.068006   36536 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[56/286] p3_bp_05: 131 frames in 15.3 s
+W0000 00:00:1796691559.363809   32148 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691559.390923   41472 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[57/286] p3_bp_06: 161 frames in 18.4 s
+W0000 00:00:1796691577.886303   47424 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691577.907771   11000 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[58/286] p3_bp_07: 130 frames in 15.2 s
+W0000 00:00:1796691592.961072   36004 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691592.970669    2608 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[59/286] p3_bp_08: 124 frames in 6.5 s
+W0000 00:00:1796691599.473579   40712 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691599.484602   11000 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[60/286] p3_bp_09: 135 frames in 13.1 s
+W0000 00:00:1796691612.642433    4024 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691612.665548    4024 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[61/286] p3_bp_10: 141 frames in 17.0 s
+W0000 00:00:1796691629.709124   17284 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691629.729157   17284 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[62/286] p3_bp_11: 124 frames in 15.2 s
+W0000 00:00:1796691644.988474   46228 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691645.010800   46228 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[63/286] p3_bp_12: 122 frames in 14.7 s
+W0000 00:00:1796691659.732641   49736 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691659.751217   39756 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[64/286] p3_bp_13: 138 frames in 17.3 s
+W0000 00:00:1796691677.041905   40896 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691677.062682   40328 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[65/286] p3_bp_14: 127 frames in 15.4 s
+W0000 00:00:1796691692.554798   20948 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691692.585756   26604 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[66/286] p3_bp_15: 146 frames in 16.7 s
+W0000 00:00:1796691709.260597   44356 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691709.286339   46592 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[67/286] p3_cs_01: 142 frames in 15.8 s
+W0000 00:00:1796691725.139573   48264 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691725.160122   48264 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[68/286] p3_cs_02: 144 frames in 15.8 s
+W0000 00:00:1796691740.992568   39116 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691741.011759   41016 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[69/286] p3_cs_03: 139 frames in 16.2 s
+W0000 00:00:1796691757.215359   49488 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691757.237875   49488 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[70/286] p3_cs_04: 151 frames in 6.1 s
+W0000 00:00:1796691763.343346   48024 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691763.356039   48024 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[71/286] p3_cs_05: 161 frames in 8.8 s
+W0000 00:00:1796691772.158170   43056 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691772.180481   31544 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[72/286] p3_cs_06: 156 frames in 8.9 s
+W0000 00:00:1796691781.064026   45764 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691781.073199   45764 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[73/286] p3_cs_07: 165 frames in 8.8 s
+W0000 00:00:1796691789.905285   29952 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691789.918958   29952 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[74/286] p3_cs_08: 161 frames in 9.7 s
+W0000 00:00:1796691799.655112   26056 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691799.666108   26056 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[75/286] p3_cs_09: 153 frames in 8.2 s
+W0000 00:00:1796691807.912399   40540 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691807.921354   40540 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[76/286] p3_cs_10: 138 frames in 6.9 s
+W0000 00:00:1796691814.851638   20152 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691814.866179   20152 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[77/286] p3_cs_11: 148 frames in 7.2 s
+W0000 00:00:1796691822.067589   29008 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691822.076014   29008 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[78/286] p3_cs_12: 162 frames in 7.4 s
+W0000 00:00:1796691829.476471   38428 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691829.487868   38428 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[79/286] p3_cs_13: 138 frames in 5.9 s
+W0000 00:00:1796691835.358805   23360 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691835.365724   23360 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[80/286] p3_cs_14: 152 frames in 7.2 s
+W0000 00:00:1796691842.558398   37480 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691842.568677   37480 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[81/286] p3_cs_15: 152 frames in 8.2 s
+W0000 00:00:1796691850.797317    5452 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691850.805652    5452 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[82/286] p4_bp_01: 136 frames in 6.1 s
+W0000 00:00:1796691856.889608   38076 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691856.897895   36108 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[83/286] p4_bp_02: 117 frames in 5.1 s
+W0000 00:00:1796691862.000299   34984 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691862.007364   34984 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[84/286] p4_bp_03: 110 frames in 5.5 s
+W0000 00:00:1796691867.529956   15252 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691867.537808   15252 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[85/286] p4_bp_04: 112 frames in 5.7 s
+W0000 00:00:1796691873.253184   29704 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691873.263876   29704 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[86/286] p4_bp_05: 131 frames in 5.6 s
+W0000 00:00:1796691878.878064   49516 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691878.896506   35328 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[87/286] p4_bp_06: 98 frames in 4.6 s
+W0000 00:00:1796691883.482834   36572 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691883.490134   36572 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[88/286] p4_bp_07: 96 frames in 4.0 s
+W0000 00:00:1796691887.565712   34292 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691887.580300   39508 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[89/286] p4_bp_08: 115 frames in 5.7 s
+W0000 00:00:1796691893.359724   35524 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691893.371444   35524 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[90/286] p4_bp_09: 112 frames in 5.9 s
+W0000 00:00:1796691899.278767   49196 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691899.287710   49196 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[91/286] p4_bp_10: 106 frames in 4.3 s
+W0000 00:00:1796691903.597050   24624 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691903.609209   27836 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[92/286] p4_bp_11: 111 frames in 5.1 s
+W0000 00:00:1796691908.772459   33528 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691908.779487   33528 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[93/286] p4_bp_12: 116 frames in 5.0 s
+W0000 00:00:1796691913.755178   36648 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691913.762232   36648 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[94/286] p4_bp_13: 108 frames in 4.5 s
+W0000 00:00:1796691918.332056   49284 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691918.339017   49284 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[95/286] p4_bp_14: 124 frames in 5.4 s
+W0000 00:00:1796691923.780925   41108 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691923.795786   49436 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[96/286] p4_bp_15: 104 frames in 4.2 s
+W0000 00:00:1796691927.969474   32588 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691927.983123   32588 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[97/286] p4_cs_01: 142 frames in 6.4 s
+W0000 00:00:1796691934.344632   19136 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691934.351724   19136 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[98/286] p4_cs_02: 145 frames in 5.8 s
+W0000 00:00:1796691940.195767   49232 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691940.203287   49232 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[99/286] p4_cs_03: 146 frames in 6.7 s
+W0000 00:00:1796691946.958609   36016 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691946.965837   36600 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[100/286] p4_cs_04: 130 frames in 5.2 s
+W0000 00:00:1796691952.211500   30988 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691952.222543   43380 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[101/286] p4_cs_05: 140 frames in 5.5 s
+W0000 00:00:1796691957.801339   23228 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691957.808246   23228 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[102/286] p4_cs_06: 150 frames in 6.6 s
+W0000 00:00:1796691964.366939   49840 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691964.374473   44472 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[103/286] p4_cs_07: 148 frames in 6.2 s
+W0000 00:00:1796691970.633488   20524 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691970.645209   20524 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[104/286] p4_cs_08: 150 frames in 6.1 s
+W0000 00:00:1796691976.716257   44328 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691976.726377   44328 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[105/286] p4_cs_09: 146 frames in 7.8 s
+W0000 00:00:1796691984.575544   23064 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691984.589292   23064 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[106/286] p4_cs_10: 124 frames in 7.1 s
+W0000 00:00:1796691991.719247   48248 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796691991.732829   48248 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[107/286] p4_cs_11: 147 frames in 8.8 s
+W0000 00:00:1796692000.507821   35788 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692000.519597   35788 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[108/286] p4_cs_12: 136 frames in 8.0 s
+W0000 00:00:1796692008.596589    8504 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692008.608295    8504 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[109/286] p4_cs_13: 163 frames in 8.7 s
+W0000 00:00:1796692017.245877   49560 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692017.253157   49560 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[110/286] p4_cs_14: 149 frames in 7.2 s
+W0000 00:00:1796692024.518254   15252 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692024.536458   49472 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[111/286] p5_bp_01: 92 frames in 4.7 s
+W0000 00:00:1796692029.215181   30404 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692029.231188   30404 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[112/286] p5_bp_02: 61 frames in 3.4 s
+W0000 00:00:1796692032.656293   20908 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692032.663422   20908 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[113/286] p5_bp_03: 83 frames in 4.4 s
+W0000 00:00:1796692037.132170   45756 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692037.150074   38740 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[114/286] p5_bp_04: 79 frames in 4.6 s
+W0000 00:00:1796692041.782356   23776 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692041.796122   23776 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[115/286] p5_bp_05: 94 frames in 4.7 s
+W0000 00:00:1796692046.535360   16996 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692046.548758   12792 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[116/286] p5_bp_06: 69 frames in 3.7 s
+W0000 00:00:1796692050.285368   35444 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692050.297958   35444 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[117/286] p5_bp_07: 86 frames in 4.1 s
+W0000 00:00:1796692054.440983   31000 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692054.454018   29028 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[118/286] p5_bp_08: 70 frames in 2.8 s
+W0000 00:00:1796692057.190898   39072 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692057.198507   43984 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[119/286] p5_bp_09: 85 frames in 5.2 s
+W0000 00:00:1796692062.415673   38732 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692062.429973   38732 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[120/286] p5_bp_10: 103 frames in 6.0 s
+W0000 00:00:1796692068.439212   25748 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692068.449069   25448 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[121/286] p5_bp_11: 93 frames in 5.1 s
+W0000 00:00:1796692073.572923   45120 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692073.583724   45120 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[122/286] p5_bp_12: 85 frames in 4.0 s
+W0000 00:00:1796692077.576206   31404 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692077.583946   31404 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[123/286] p5_bp_13: 72 frames in 3.7 s
+W0000 00:00:1796692081.295157   16812 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692081.304152   16812 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[124/286] p5_bp_14: 72 frames in 3.5 s
+W0000 00:00:1796692084.809879   49024 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692084.819008   49024 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[125/286] p5_bp_15: 84 frames in 4.0 s
+W0000 00:00:1796692088.831714   42480 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692088.841330   42480 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[126/286] p5_cs_01: 114 frames in 5.9 s
+W0000 00:00:1796692094.764798   29460 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692094.772771   29460 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[127/286] p5_cs_02: 121 frames in 5.6 s
+W0000 00:00:1796692100.472688   25996 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692100.488000   25996 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[128/286] p5_cs_03: 114 frames in 5.4 s
+W0000 00:00:1796692105.861786   44724 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692105.871627   22956 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[129/286] p5_cs_04: 104 frames in 6.6 s
+W0000 00:00:1796692112.552267   46216 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692112.570546   46216 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[130/286] p5_cs_05: 139 frames in 8.4 s
+W0000 00:00:1796692120.984037   33500 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692121.000770   33500 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[131/286] p5_cs_06: 142 frames in 7.8 s
+W0000 00:00:1796692128.817771   41672 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692128.825742   41672 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[132/286] p5_cs_07: 109 frames in 5.9 s
+W0000 00:00:1796692134.729230   39012 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692134.736819   39012 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[133/286] p5_cs_08: 165 frames in 9.5 s
+W0000 00:00:1796692144.301490   16840 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692144.325731   26604 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[134/286] p5_cs_09: 116 frames in 6.5 s
+W0000 00:00:1796692150.818983    2704 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692150.840066    2704 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[135/286] p5_cs_10: 119 frames in 6.6 s
+W0000 00:00:1796692157.416963   44444 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692157.424143   44444 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[136/286] p5_cs_11: 108 frames in 5.4 s
+W0000 00:00:1796692162.878374   50100 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692162.889516   16560 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[137/286] p5_cs_12: 105 frames in 6.0 s
+W0000 00:00:1796692168.888398   14744 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692168.900798   50076 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[138/286] p5_cs_13: 117 frames in 6.8 s
+W0000 00:00:1796692175.640708   35788 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692175.649160   35788 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[139/286] p5_cs_14: 110 frames in 5.8 s
+W0000 00:00:1796692181.471869   48816 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692181.482615   48816 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[140/286] p5_cs_15: 116 frames in 7.1 s
+W0000 00:00:1796692188.612124   20908 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692188.625056   20908 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[141/286] p6_bp_01: 131 frames in 7.5 s
+W0000 00:00:1796692196.114867   36904 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692196.131798   36904 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[142/286] p6_bp_02: 120 frames in 8.3 s
+W0000 00:00:1796692204.517703   49404 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692204.525424   49404 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[143/286] p6_bp_03: 128 frames in 7.5 s
+W0000 00:00:1796692212.029369   10280 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692212.047370   10280 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[144/286] p6_bp_04: 123 frames in 6.4 s
+W0000 00:00:1796692218.454409   34864 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692218.464734   34864 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[145/286] p6_bp_05: 142 frames in 6.7 s
+W0000 00:00:1796692225.237261   42832 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692225.257493   30204 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[146/286] p6_bp_06: 143 frames in 7.9 s
+W0000 00:00:1796692233.170792   49404 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692233.183724   40756 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[147/286] p6_bp_07: 145 frames in 7.6 s
+W0000 00:00:1796692240.794649   39828 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692240.811874   39828 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[148/286] p6_bp_08: 115 frames in 6.8 s
+W0000 00:00:1796692247.613976   20312 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692247.626789   20312 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[149/286] p6_bp_09: 126 frames in 7.7 s
+W0000 00:00:1796692255.339797   45396 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692255.349975   45396 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[150/286] p6_bp_10: 156 frames in 8.7 s
+W0000 00:00:1796692264.038247   32648 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692264.051816   32648 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[151/286] p6_bp_11: 234 frames in 12.7 s
+W0000 00:00:1796692276.852333   49760 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692276.872546   43492 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[152/286] p6_bp_12: 118 frames in 6.2 s
+W0000 00:00:1796692283.105366   45764 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692283.119543   45764 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[153/286] p6_bp_13: 131 frames in 6.5 s
+W0000 00:00:1796692289.617139    9632 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692289.629315   49604 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[154/286] p6_bp_14: 130 frames in 7.5 s
+W0000 00:00:1796692297.129548   23508 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692297.140169   23508 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[155/286] p6_bp_15: 116 frames in 6.9 s
+W0000 00:00:1796692304.050997   32840 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692304.063533   50088 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[156/286] p6_cs_01: 148 frames in 6.9 s
+W0000 00:00:1796692311.047049   26580 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692311.060223   26580 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[157/286] p6_cs_02: 192 frames in 10.3 s
+W0000 00:00:1796692321.412786   40800 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692321.427220   16812 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[158/286] p6_cs_03: 181 frames in 9.6 s
+W0000 00:00:1796692331.058023   45588 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692331.069685   24304 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[159/286] p6_cs_04: 175 frames in 10.0 s
+W0000 00:00:1796692341.057165   45708 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692341.071554   47088 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[160/286] p6_cs_05: 184 frames in 9.8 s
+W0000 00:00:1796692350.910849   46368 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692350.928406   39348 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[161/286] p6_cs_06: 143 frames in 7.4 s
+W0000 00:00:1796692358.283368   41672 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692358.297301   41672 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[162/286] p6_cs_07: 128 frames in 6.4 s
+W0000 00:00:1796692364.758452   39744 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692364.767075   39744 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[163/286] p6_cs_08: 148 frames in 7.2 s
+W0000 00:00:1796692371.963049   38744 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692371.971304   45708 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[164/286] p6_cs_09: 143 frames in 7.7 s
+W0000 00:00:1796692379.696611   34848 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692379.710866   16812 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[165/286] p6_cs_10: 145 frames in 7.3 s
+W0000 00:00:1796692387.069224   29568 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692387.083593   29568 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[166/286] p6_cs_11: 158 frames in 7.7 s
+W0000 00:00:1796692394.811946   20312 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692394.819267   20312 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[167/286] p6_cs_12: 170 frames in 8.6 s
+W0000 00:00:1796692403.510708   50048 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692403.527214   50048 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[168/286] p6_cs_13: 146 frames in 8.5 s
+W0000 00:00:1796692412.110121   20260 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692412.138073   20260 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[169/286] p6_cs_14: 139 frames in 8.6 s
+W0000 00:00:1796692420.791454   13300 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692420.806038   40712 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[170/286] p6_cs_15: 146 frames in 9.6 s
+W0000 00:00:1796692430.353327   49484 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692430.364831   49484 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[171/286] p7_bp_01: 111 frames in 7.1 s
+W0000 00:00:1796692437.534498   33420 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692437.566206   22476 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[172/286] p7_bp_02: 104 frames in 6.9 s
+W0000 00:00:1796692444.492687   29592 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692444.523322   29592 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[173/286] p7_bp_03: 116 frames in 8.0 s
+W0000 00:00:1796692452.545000   48984 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692452.567533   48984 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[174/286] p7_bp_04: 107 frames in 6.1 s
+W0000 00:00:1796692458.663169   40952 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692458.670748   37496 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[175/286] p7_bp_05: 125 frames in 6.6 s
+W0000 00:00:1796692465.354457   49460 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692465.373941   49460 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[176/286] p7_bp_06: 103 frames in 5.5 s
+W0000 00:00:1796692470.842300   16588 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692470.867980   49372 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[177/286] p7_bp_07: 123 frames in 7.4 s
+W0000 00:00:1796692478.277426   49476 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692478.288807   49476 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[178/286] p7_bp_08: 153 frames in 8.1 s
+W0000 00:00:1796692486.430587   39912 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692486.439486   43480 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[179/286] p7_bp_09: 106 frames in 6.3 s
+W0000 00:00:1796692492.777195   41632 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692492.786340   50024 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[180/286] p7_bp_10: 101 frames in 6.3 s
+W0000 00:00:1796692499.118269   49944 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692499.128245   49944 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[181/286] p7_bp_11: 107 frames in 6.3 s
+W0000 00:00:1796692505.500459   49172 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692505.525037   49172 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[182/286] p7_cs_01: 114 frames in 5.1 s
+W0000 00:00:1796692510.542942   48524 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692510.552784   48524 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[183/286] p7_cs_02: 114 frames in 6.3 s
+W0000 00:00:1796692516.923729   35896 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692516.936117   35896 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[184/286] p7_cs_03: 141 frames in 7.8 s
+W0000 00:00:1796692524.731158   44056 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692524.748944   44056 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[185/286] p7_cs_04: 127 frames in 6.6 s
+W0000 00:00:1796692531.365379   33816 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692531.380612     324 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[186/286] p7_cs_05: 135 frames in 6.4 s
+W0000 00:00:1796692537.733895   16620 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692537.745226   16620 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[187/286] p7_cs_06: 129 frames in 6.7 s
+W0000 00:00:1796692544.478117   26820 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692544.488704   26820 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[188/286] p7_cs_07: 152 frames in 8.7 s
+W0000 00:00:1796692553.208928   23508 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692553.217977   23508 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[189/286] p7_cs_08: 118 frames in 6.4 s
+W0000 00:00:1796692559.660235   49484 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692559.672799   49484 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[190/286] p7_cs_09: 115 frames in 6.2 s
+W0000 00:00:1796692565.935410   46368 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692565.946443   46368 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[191/286] p7_cs_10: 111 frames in 5.7 s
+W0000 00:00:1796692571.668317   42920 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692571.677678   42920 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[192/286] p7_cs_11: 116 frames in 5.9 s
+W0000 00:00:1796692577.567037   45408 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692577.574345   45408 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[193/286] p7_cs_12: 116 frames in 5.6 s
+W0000 00:00:1796692583.237595   49720 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692583.246253    7600 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[194/286] p7_cs_13: 132 frames in 7.0 s
+W0000 00:00:1796692590.269455   37204 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692590.276730   37204 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[195/286] p7_cs_14: 101 frames in 5.0 s
+W0000 00:00:1796692595.322972   49400 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692595.332397   50104 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[196/286] p7_cs_15: 110 frames in 6.2 s
+W0000 00:00:1796692601.570230   39828 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692601.577973   49864 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[197/286] p8_bp_01: 102 frames in 9.8 s
+W0000 00:00:1796692611.470113   35896 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692611.490703   47416 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[198/286] p8_bp_02: 99 frames in 11.1 s
+W0000 00:00:1796692622.570495   38512 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692622.590511   38512 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[199/286] p8_bp_03: 119 frames in 13.8 s
+W0000 00:00:1796692636.425593   49908 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692636.446372   36248 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[200/286] p8_bp_04: 109 frames in 12.4 s
+W0000 00:00:1796692648.898153   38100 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692648.919704   16600 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[201/286] p8_bp_05: 107 frames in 10.8 s
+W0000 00:00:1796692659.678508   49560 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692659.687084   30840 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[202/286] p8_bp_06: 104 frames in 5.5 s
+W0000 00:00:1796692665.228265   29204 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692665.238055   29204 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[203/286] p8_bp_07: 91 frames in 11.2 s
+W0000 00:00:1796692676.552757     548 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692676.574157   39396 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[204/286] p8_bp_08: 107 frames in 12.4 s
+W0000 00:00:1796692688.940349   11308 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692688.962342   39940 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[205/286] p8_bp_09: 111 frames in 12.9 s
+W0000 00:00:1796692701.848357   49928 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692701.869997   49928 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[206/286] p8_bp_10: 113 frames in 13.4 s
+W0000 00:00:1796692715.293570   32412 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692715.312895   32412 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[207/286] p8_bp_11: 100 frames in 11.9 s
+W0000 00:00:1796692727.201530   38100 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692727.224191   49752 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[208/286] p8_bp_12: 107 frames in 12.4 s
+W0000 00:00:1796692739.687003   31792 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692739.706367   31792 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[209/286] p8_bp_13: 94 frames in 11.3 s
+W0000 00:00:1796692751.034170    9016 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692751.057871    9016 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[210/286] p8_bp_14: 103 frames in 12.4 s
+W0000 00:00:1796692763.434032   36620 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692763.455062   36620 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[211/286] p8_cs_01: 117 frames in 13.7 s
+W0000 00:00:1796692777.135689   47500 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692777.169445   47500 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[212/286] p8_cs_02: 98 frames in 11.0 s
+W0000 00:00:1796692788.022854   10676 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692788.032374   10676 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[213/286] p8_cs_03: 98 frames in 6.4 s
+W0000 00:00:1796692794.543890   45960 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692794.565413   40384 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[214/286] p8_cs_04: 104 frames in 12.0 s
+W0000 00:00:1796692806.603995   47340 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692806.625752   38860 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[215/286] p8_cs_05: 110 frames in 12.5 s
+W0000 00:00:1796692819.163584   34620 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692819.183101   34620 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[216/286] p8_cs_06: 114 frames in 12.4 s
+W0000 00:00:1796692831.596159   40068 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692831.619171   43804 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[217/286] p8_cs_07: 115 frames in 13.4 s
+W0000 00:00:1796692845.036632   27528 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692845.061215   50096 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[218/286] p8_cs_08: 112 frames in 13.1 s
+W0000 00:00:1796692858.198260   12104 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692858.218327   12104 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[219/286] p8_cs_09: 106 frames in 11.7 s
+W0000 00:00:1796692869.955613   15164 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692869.976316   22296 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[220/286] p8_cs_10: 107 frames in 12.1 s
+W0000 00:00:1796692882.124082   35956 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692882.145844   34600 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[221/286] p8_cs_11: 93 frames in 10.4 s
+W0000 00:00:1796692892.635950    9024 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692892.657215   43284 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[222/286] p8_cs_12: 111 frames in 11.0 s
+W0000 00:00:1796692903.563120   23468 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692903.571978   46112 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[223/286] p8_cs_13: 91 frames in 5.1 s
+W0000 00:00:1796692908.784414   31536 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692908.807508   49624 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[224/286] p8_cs_14: 99 frames in 13.1 s
+W0000 00:00:1796692921.917701   24104 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692921.937741   24104 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[225/286] p8_cs_15: 109 frames in 12.7 s
+W0000 00:00:1796692934.657510   48188 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692934.684266   32848 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[226/286] p9_bp_01: 105 frames in 13.0 s
+W0000 00:00:1796692947.700028   47312 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692947.718557   45376 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[227/286] p9_bp_02: 105 frames in 12.6 s
+W0000 00:00:1796692960.342356   42920 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692960.368068   20472 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[228/286] p9_bp_03: 165 frames in 21.1 s
+W0000 00:00:1796692981.493675   49848 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692981.522654   49332 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[229/286] p9_bp_04: 128 frames in 15.9 s
+W0000 00:00:1796692997.376283   26420 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796692997.397468   27848 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[230/286] p9_bp_05: 125 frames in 14.3 s
+W0000 00:00:1796693011.720657   21736 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693011.742867   39572 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[231/286] p9_bp_06: 122 frames in 15.5 s
+W0000 00:00:1796693027.328202   20260 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693027.347740   20260 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[232/286] p9_bp_07: 118 frames in 14.8 s
+W0000 00:00:1796693042.168502   37844 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693042.194298   37844 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[233/286] p9_bp_08: 101 frames in 12.7 s
+W0000 00:00:1796693054.920283   25316 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693054.939372   38464 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[234/286] p9_bp_09: 113 frames in 13.2 s
+W0000 00:00:1796693068.159466    6580 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693068.179318    6580 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[235/286] p9_bp_10: 128 frames in 14.7 s
+W0000 00:00:1796693082.896128   43916 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693082.922941   43916 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[236/286] p9_bp_11: 112 frames in 12.8 s
+W0000 00:00:1796693095.779173   27160 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693095.802977   27160 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[237/286] p9_bp_12: 101 frames in 13.1 s
+W0000 00:00:1796693108.919109   43572 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693108.950031   45144 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[238/286] p9_bp_13: 104 frames in 13.8 s
+W0000 00:00:1796693122.758301   22676 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693122.780083   18568 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[239/286] p9_bp_14: 101 frames in 12.3 s
+W0000 00:00:1796693135.086370   38076 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693135.113707    5504 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[240/286] p9_bp_15: 99 frames in 13.1 s
+W0000 00:00:1796693148.188213   47012 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693148.207973   49612 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[241/286] p9_cs_01: 169 frames in 19.6 s
+W0000 00:00:1796693167.767849   42612 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693167.788518   49516 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[242/286] p9_cs_02: 167 frames in 20.0 s
+W0000 00:00:1796693187.792238   42924 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693187.818658   42924 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[243/286] p9_cs_03: 201 frames in 24.3 s
+W0000 00:00:1796693212.128878   45120 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693212.153822   22252 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[244/286] p9_cs_04: 194 frames in 23.3 s
+W0000 00:00:1796693235.507480   31932 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693235.532282   31932 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[245/286] p9_cs_05: 174 frames in 20.6 s
+W0000 00:00:1796693256.099452   40880 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693256.120881   40880 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[246/286] p9_cs_06: 145 frames in 17.5 s
+W0000 00:00:1796693273.647202   31244 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693273.678414   23736 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[247/286] p9_cs_07: 203 frames in 24.6 s
+W0000 00:00:1796693298.296171   21168 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693298.317386   20404 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[248/286] p9_cs_08: 153 frames in 18.9 s
+W0000 00:00:1796693317.230556    4836 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693317.258568    4836 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[249/286] p9_cs_09: 170 frames in 20.6 s
+W0000 00:00:1796693337.884414   49444 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693337.910699   24368 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[250/286] p9_cs_10: 190 frames in 23.6 s
+W0000 00:00:1796693361.529269   32480 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693361.555523   45700 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[251/286] p9_cs_11: 152 frames in 18.8 s
+W0000 00:00:1796693380.355061   45708 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693380.378932   45708 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[252/286] p9_cs_12: 157 frames in 18.8 s
+W0000 00:00:1796693399.190842   26564 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693399.211572   46216 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[253/286] p9_cs_13: 155 frames in 17.6 s
+W0000 00:00:1796693416.872913   11884 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693416.888938   11884 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[254/286] p9_cs_14: 155 frames in 18.6 s
+W0000 00:00:1796693435.568008   45268 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693435.596030   31756 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[255/286] p9_cs_15: 180 frames in 22.6 s
+W0000 00:00:1796693458.173251   36920 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693458.194162    8868 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[256/286] p10_bp_01: 158 frames in 18.6 s
+W0000 00:00:1796693476.849454   49984 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693476.869249   49984 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[257/286] p10_bp_02: 134 frames in 15.6 s
+W0000 00:00:1796693492.426179   20472 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693492.445134   20472 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[258/286] p10_bp_03: 129 frames in 15.1 s
+W0000 00:00:1796693507.631729   14732 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693507.652684   45652 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[259/286] p10_bp_04: 133 frames in 15.9 s
+W0000 00:00:1796693523.582416   40184 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693523.602504   40184 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[260/286] p10_bp_05: 133 frames in 15.7 s
+W0000 00:00:1796693539.388899   49252 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693539.408523   49252 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[261/286] p10_bp_06: 135 frames in 15.5 s
+W0000 00:00:1796693554.910851   41008 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693554.933281   44964 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[262/286] p10_bp_07: 145 frames in 14.3 s
+W0000 00:00:1796693569.244990   33112 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693569.262417   33112 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[263/286] p10_bp_08: 133 frames in 14.0 s
+W0000 00:00:1796693583.301984   44856 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693583.323881   24360 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[264/286] p10_bp_09: 115 frames in 12.5 s
+W0000 00:00:1796693595.857787   31544 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693595.877885   31544 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[265/286] p10_bp_10: 142 frames in 15.0 s
+W0000 00:00:1796693610.962948   43556 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693610.982014   43556 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[266/286] p10_bp_11: 141 frames in 14.1 s
+W0000 00:00:1796693625.115196   33140 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693625.134091   37496 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[267/286] p10_bp_12: 142 frames in 14.5 s
+W0000 00:00:1796693639.642495   21980 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693639.661381   21980 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[268/286] p10_bp_13: 143 frames in 14.9 s
+W0000 00:00:1796693654.569178   38908 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693654.596789   38908 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[269/286] p10_bp_14: 137 frames in 15.6 s
+W0000 00:00:1796693670.246313   15864 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693670.266847   15864 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[270/286] p10_bp_15: 133 frames in 15.4 s
+W0000 00:00:1796693685.693637   16540 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693685.716358   19008 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[271/286] p10_cs_01: 187 frames in 21.3 s
+W0000 00:00:1796693707.048516   44752 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693707.069570   35444 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[272/286] p10_cs_02: 165 frames in 19.6 s
+W0000 00:00:1796693726.699788   40132 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693726.723143   35024 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[273/286] p10_cs_03: 145 frames in 15.8 s
+W0000 00:00:1796693742.482121   27216 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693742.492460   27216 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[274/286] p10_cs_04: 132 frames in 8.9 s
+W0000 00:00:1796693751.474458   15940 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693751.495977   35460 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[275/286] p10_cs_05: 152 frames in 18.1 s
+W0000 00:00:1796693769.681727   32228 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693769.702575   40240 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[276/286] p10_cs_06: 138 frames in 15.8 s
+W0000 00:00:1796693785.496407   21376 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693785.518882   21376 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[277/286] p10_cs_07: 130 frames in 14.8 s
+W0000 00:00:1796693800.282029   35112 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693800.301159   35112 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[278/286] p10_cs_08: 140 frames in 15.8 s
+W0000 00:00:1796693816.160000   37556 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693816.182851   37556 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[279/286] p10_cs_09: 153 frames in 17.8 s
+W0000 00:00:1796693834.026140   38312 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693834.054385   35824 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[280/286] p10_cs_10: 146 frames in 16.6 s
+W0000 00:00:1796693850.697597   40576 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693850.723820   40576 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[281/286] p10_cs_11: 158 frames in 17.8 s
+W0000 00:00:1796693868.519545   39728 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693868.538343   16100 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[282/286] p10_cs_12: 142 frames in 15.8 s
+W0000 00:00:1796693884.326266    5784 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693884.349343   50052 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[283/286] p10_cs_13: 149 frames in 16.7 s
+W0000 00:00:1796693901.041032   33548 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693901.061435   33548 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[284/286] p10_cs_14: 149 frames in 17.4 s
+W0000 00:00:1796693918.488287   25300 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693918.505016   23204 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[285/286] p10_cs_15: 154 frames in 17.7 s
+W0000 00:00:1796693936.301006   44760 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796693936.336103   32432 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+[286/286] p10_cs_16: 166 frames in 18.7 s
+286 trials, 41312 frames -> C:\26_Mar_Handrehab\Bimanual_code_clean\out\s1
+det_rate_left   min/q25/median/q75/max = [0.723, 0.959, 0.992, 1.0, 1.0]
+det_rate_right  min/q25/median/q75/max = [0.534, 0.826, 0.909, 0.982, 1.0]
+det_rate_both   min/q25/median/q75/max = [0.508, 0.797, 0.876, 0.947, 1.0]
+det_rate_none   min/q25/median/q75/max = [0.0, 0.0, 0.0, 0.0, 0.068]
+frames: two detections 35750, swapped 3974, reassigned 682, collision 3597, differ from old rule 8054
+exit code 0

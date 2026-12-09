@@ -1,0 +1,130 @@
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1796763590.915194   39996 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763590.918985   18416 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763590.928679   48144 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763590.929928   52412 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763590.959766   32312 landmark_projection_calculator.cc:81] Using NORM_RECT without IMAGE_DIMENSIONS is only supported for the square ROI. Provide IMAGE_DIMENSIONS or use PROJECTION_MATRIX.
+W0000 00:00:1796763595.575779   36348 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763595.581041   48388 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763595.588125   44328 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763595.591288   48388 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+sessions in C:\Users\chri6867\AppData\Local\Temp\glove_sessions_check_yy3hmnlm
+Direct-Linear bp (1).mp4 fps 30.1, lost 0.0%, detect 27 ms, compute 3.2 ms, latency 33 / 51 ms (median / p95), CPU 34%
+W0000 00:00:1796763606.373727   31312 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763606.384534   18536 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763606.391666   46212 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763606.395236   53656 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Staged-T-Linear bp (1).mp4 fps 30.1, lost 0.0%, detect 26 ms, compute 3.9 ms, latency 32 / 44 ms (median / p95), CPU 30%
+W0000 00:00:1796763617.065361   52252 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763617.074377   47100 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763617.079250   51064 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763617.086038   22584 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Staged-rel-Linear bp (1).mp4 fps 30.1, lost 0.0%, detect 25 ms, compute 3.9 ms, latency 30 / 43 ms (median / p95), CPU 31%
+W0000 00:00:1796763627.851699    4980 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763627.855122   41804 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763627.862306    4980 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763627.865443   34800 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Direct-GMR bp (1).mp4 fps 30.1, lost 0.0%, detect 24 ms, compute 3.6 ms, latency 29 / 43 ms (median / p95), CPU 24%
+W0000 00:00:1796763638.632788   51712 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763638.634112   50828 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763638.645886   47576 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763638.646539   50828 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Staged-T-GMR bp (1).mp4 fps 30.1, lost 0.0%, detect 25 ms, compute 4.7 ms, latency 32 / 50 ms (median / p95), CPU 26%
+W0000 00:00:1796763649.749660   27632 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763649.752404   38960 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763649.760353   27632 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763649.762520   49508 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Staged-rel-GMR bp (1).mp4 fps 30.1, lost 0.0%, detect 25 ms, compute 4.7 ms, latency 32 / 44 ms (median / p95), CPU 22%
+W0000 00:00:1796763660.525703   39044 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763660.528740   46532 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763660.537383   51308 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763660.540034   26840 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Direct-GB bp (1).mp4 fps 30.1, lost 0.0%, detect 25 ms, compute 4.7 ms, latency 31 / 41 ms (median / p95), CPU 22%
+W0000 00:00:1796763671.257403   26836 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763671.258358   37364 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763671.269698   37364 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763671.269824   40860 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Direct-LSTM bp (1).mp4 fps 30.1, lost 0.0%, detect 24 ms, compute 4.5 ms, latency 30 / 41 ms (median / p95), CPU 23%
+W0000 00:00:1796763682.201369   45708 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763682.204170   53264 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763682.226111   39632 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763682.227656   37528 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Direct-Linear bp (2).mp4 fps 30.1, lost 0.0%, detect 25 ms, compute 2.8 ms, latency 29 / 43 ms (median / p95), CPU 27%
+W0000 00:00:1796763692.756136   49308 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763692.756191   45244 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763692.766971   45244 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763692.767162   49308 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Staged-T-Linear bp (2).mp4 fps 30.1, lost 0.0%, detect 25 ms, compute 3.9 ms, latency 30 / 42 ms (median / p95), CPU 28%
+W0000 00:00:1796763703.210780    2676 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763703.211422   29136 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763703.217994   52248 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763703.218699   39368 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Staged-rel-Linear bp (2).mp4 fps 30.1, lost 0.0%, detect 25 ms, compute 3.8 ms, latency 30 / 44 ms (median / p95), CPU 30%
+W0000 00:00:1796763713.614113   21312 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763713.614737   53236 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763713.625458   21120 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763713.625931     564 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Direct-GMR bp (2).mp4 fps 30.1, lost 0.0%, detect 26 ms, compute 3.8 ms, latency 32 / 52 ms (median / p95), CPU 30%
+W0000 00:00:1796763724.127965   32864 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763724.137024   53044 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763724.137660   32864 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763724.147366   34776 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Staged-T-GMR bp (2).mp4 fps 30.1, lost 0.0%, detect 25 ms, compute 4.6 ms, latency 31 / 44 ms (median / p95), CPU 24%
+W0000 00:00:1796763734.605606   40524 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763734.608793   27096 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763734.618179   23020 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763734.619175   37300 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Staged-rel-GMR bp (2).mp4 fps 30.1, lost 0.0%, detect 25 ms, compute 4.5 ms, latency 30 / 41 ms (median / p95), CPU 21%
+W0000 00:00:1796763745.114264   39312 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763745.115562   28960 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763745.123657   50296 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763745.125693   49572 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Direct-GB bp (2).mp4 fps 30.1, lost 0.0%, detect 25 ms, compute 4.5 ms, latency 31 / 42 ms (median / p95), CPU 21%
+W0000 00:00:1796763755.599984   52472 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763755.604819   53496 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763755.609544   52472 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763755.611929   53112 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Direct-LSTM bp (2).mp4 fps 30.1, lost 0.0%, detect 24 ms, compute 4.6 ms, latency 30 / 42 ms (median / p95), CPU 23%
+W0000 00:00:1796763766.069741   49608 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763766.071432   16676 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763766.079449   52972 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763766.081584   30552 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Direct-Linear bp (3).mp4 fps 30.1, lost 0.0%, detect 25 ms, compute 2.9 ms, latency 30 / 42 ms (median / p95), CPU 22%
+W0000 00:00:1796763775.800551   49992 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763775.805189   49844 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763775.810532   49992 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763775.814934   49844 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Staged-T-Linear bp (3).mp4 fps 30.1, lost 0.0%, detect 25 ms, compute 3.8 ms, latency 30 / 43 ms (median / p95), CPU 22%
+W0000 00:00:1796763785.699680    1644 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763785.700239   49724 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763785.716260   53264 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763785.716316    1644 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Staged-rel-Linear bp (3).mp4 fps 30.1, lost 0.0%, detect 25 ms, compute 3.9 ms, latency 31 / 50 ms (median / p95), CPU 31%
+W0000 00:00:1796763795.529632   49248 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763795.541841   49428 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763795.545294   42192 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763795.559173   42192 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Direct-GMR bp (3).mp4 fps 30.1, lost 0.0%, detect 26 ms, compute 3.8 ms, latency 31 / 47 ms (median / p95), CPU 32%
+W0000 00:00:1796763805.421506   38988 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763805.434519   50780 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763805.439626   30696 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763805.450056   39236 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Staged-T-GMR bp (3).mp4 fps 30.1, lost 0.0%, detect 26 ms, compute 4.8 ms, latency 33 / 46 ms (median / p95), CPU 31%
+W0000 00:00:1796763815.217306   31724 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763815.220025   51872 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763815.227174   49876 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763815.228448   41084 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Staged-rel-GMR bp (3).mp4 fps 30.1, lost 0.0%, detect 25 ms, compute 4.6 ms, latency 32 / 48 ms (median / p95), CPU 31%
+W0000 00:00:1796763824.971564   47580 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763824.974516   37876 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763824.980292   47580 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763824.982387   45036 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Direct-GB bp (3).mp4 fps 30.1, lost 0.0%, detect 25 ms, compute 4.7 ms, latency 31 / 45 ms (median / p95), CPU 24%
+W0000 00:00:1796763834.828883   41356 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763834.832438   38596 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763834.839843   41356 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796763834.842803   38596 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+Direct-LSTM bp (3).mp4 fps 30.1, lost 0.0%, detect 25 ms, compute 4.8 ms, latency 31 / 43 ms (median / p95), CPU 23%
+table O2 -> C:\26_Mar_Handrehab\Bimanual_code_clean\results\online\latency.csv
+32 rows -> C:\26_Mar_Handrehab\Bimanual_code_clean\out\online_check\latency.csv; all pass

@@ -26,7 +26,7 @@ Figures O4-O7 stay drafts (written to <BG_OUT>/po3/drafts/ by p/figures.py) unti
 the example frames and crop and chosen the models and the alignment (tasks.md PO3).
 
 Input:  glove_sessions/<session>/ (eval_log.csv, eval_state.json, NNN_*/meta.json, frames.csv, output.csv,
-        landmarks.npy, policy_input.npy, video.mp4); not in the repository
+        landmarks.npy, policy_input.npy, video.mp4); committed except video.mp4 (CT0-3)
 Output: results/online/eval_trials.csv     one row per pressurised evaluation trial (see eval_results.trial_row)
         results/online/eval_summary.csv    per session x task x model: successes, counted, rate, terminated, ...
         results/online/eval_checks.csv     disagreements between the records (empty: none)

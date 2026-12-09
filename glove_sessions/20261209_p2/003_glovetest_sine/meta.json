@@ -1,0 +1,115 @@
+{
+ "kind": "test",
+ "role": null,
+ "n": 3,
+ "session": "20261209_p2",
+ "slots": "anatomical",
+ "subject": "p2",
+ "task": "bp",
+ "a_hand": "R",
+ "c_hand": "L",
+ "method": null,
+ "lock_c_hand": false,
+ "patch_worn": false,
+ "dry_run": true,
+ "model": null,
+ "y_range": [
+  null,
+  null
+ ],
+ "mapping": {
+  "p_max": 100.0,
+  "p_min": 0.0,
+  "invert": true,
+  "rate": 150.0,
+  "smooth_tau": 0.0,
+  "lost_ms": 500,
+  "lost_action": "hold"
+ },
+ "station": {
+  "port": "COM7",
+  "sim": false,
+  "outlet": 28
+ },
+ "camera": {
+  "source": "1",
+  "wh": [
+   1280,
+   720
+  ],
+  "detectors": 2,
+  "backend": "MSMF"
+ },
+ "wh": [
+  1280,
+  720
+ ],
+ "fps": 30.0,
+ "a_wrist": {
+  "source": "hand",
+  "offset": [
+   0.0,
+   0.0
+  ],
+  "offset_src": "zero",
+  "offset_px": [
+   0.0,
+   0.0
+  ]
+ },
+ "start": "2026-12-09 00:25:11",
+ "notes": "",
+ "use_for_training": false,
+ "glovetest": {
+  "kind": "sine",
+  "lo_kpa": 0.0,
+  "hi_kpa": 50.0,
+  "periods_s": [
+   4.0
+  ],
+  "cycles": 10,
+  "pause_s": null,
+  "segments": [
+   {
+    "period_s": 4.0,
+    "cycles": 10,
+    "t0": 0.0,
+    "t1": 40.0
+   }
+  ],
+  "duration_s": 40.0,
+  "outlet": 28,
+  "p_max": 100.0,
+  "rate_kpa_s": 150.0,
+  "smooth_tau": 0.0,
+  "max_slope_kpa_s": [
+   39.269908169872416
+  ],
+  "rate_limited_periods_s": [],
+  "adc": {
+   "hz_set": 50.0,
+   "hz_normal": 20.0,
+   "one_request_at_a_time": true,
+   "timeout_s": 0.25,
+   "channel": 28,
+   "station_sim": false,
+   "n": 1332,
+   "hz_reached": 33.31,
+   "dt_ms_median": 29.3,
+   "dt_ms_p95": 34.9,
+   "dt_ms_max": 66.4
+  }
+ },
+ "end_reason": "测试完成",
+ "events": [],
+ "summary": {
+  "frames": 0,
+  "duration_s": 39.98,
+  "p_cmd_max": 50.0,
+  "adc_n": 1332,
+  "adc_hz_reached": 33.31,
+  "adc_dt_ms_median": 29.3,
+  "adc_dt_ms_p95": 34.9,
+  "adc_dt_ms_max": 66.4
+ }
+}

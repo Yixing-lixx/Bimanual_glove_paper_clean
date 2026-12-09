@@ -1,0 +1,6 @@
+sessions in C:\Users\chri6867\AppData\Local\Temp\glove_sessions_check_fjo44f_l
+p2_bp_cL 15 of 19 recordings, as S2: True, k 4 max |dR2| 0.0e+00, preds 0.0e+00 Direct-LSTM dR2 -0.0004
+p2_cs_cL 15 of 15 recordings, as S2: True, k 4 max |dR2| 0.0e+00, preds 0.0e+00 Direct-LSTM dR2 -0.0022
+p2_bp_cR 15 of 19 recordings, as S2: True, k 3 max |dR2| 0.0e+00, preds 0.0e+00 Direct-LSTM dR2 -0.0013
+p2_cs_cR 15 of 15 recordings, as S2: True, k 4 max |dR2| 0.0e+00, preds 0.0e+00 Direct-LSTM dR2 -0.0004
+32 rows -> C:\26_Mar_Handrehab\Bimanual_code_clean\out\online_check\training.csv; all pass

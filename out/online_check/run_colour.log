@@ -1,0 +1,7 @@
+p8_bp_cR exact MediaPipe: 0.108 offset 0.30 s +x: 0.105 noise 0.05 s: 0.078
+p5_cs_cL exact MediaPipe: 0.489 offset 0.30 s +x: 0.466 noise 0.05 s: 0.498
+p2_cs_cL exact MediaPipe: 0.742 offset 0.30 s +x: 0.649 noise 0.05 s: 0.736
+p3_bp_cR exact MediaPipe: 0.766 offset 0.30 s +x: 0.712 noise 0.05 s: 0.677
+p6_cs_cR exact MediaPipe: 0.772 offset 0.30 s +x: 0.742 noise 0.05 s: 0.636
+p2_bp_cL exact MediaPipe: 0.596 offset 0.30 s +x: 0.595 noise 0.05 s: 0.596
+504 rows -> C:\26_Mar_Handrehab\Bimanual_code_clean\out\online_check\colour.csv; all pass

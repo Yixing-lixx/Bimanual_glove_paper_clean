@@ -12,7 +12,7 @@
 
 - 启动后浏览器自动打开页面（`--no-browser` 不打开，`--port` 改端口）。页面只监听本机。Ctrl+C 退出；控制页退出时会关闭出气口。
 - 采集和控制共用一个摄像头：页面在浏览器里开着就占用摄像头，关掉它的浏览器标签约 10 s 后释放，另一个页面会自动接过去。训练页不用摄像头，可以和它们同时开。
-- 三个页面之间只通过会话文件夹传数据（`glove_sessions/<日期>_<受试者>/`，不入库），互不调用。
+- 三个页面之间只通过会话文件夹传数据（`glove_sessions/<日期>_<受试者>/`，视频以外入库，CT0-3），互不调用。
 - 用 `.venv` 的 Python 启动（`.venv\Scripts\python`，包见 `requirements.txt`）。稳压站的串口要 pyserial：没装时页面提示「缺少 pyserial：.venv\Scripts\pip install pyserial」（O12）；系统自带的 `python` 没装这些包。
 - `python -m glove_console` 只打印这三个命令。Windows 终端是 cp1252 时，要先设 `PYTHONIOENCODING=utf-8`，否则打印中文会报错。
 - 需要 `data/hand_landmarker.task`（与 S1 相同，sha256 以 `fbc2a30080c3` 开头）。

@@ -1,0 +1,41 @@
+p1 seed 0: val p2, 36 epochs (best 11), n* 50, 322 s
+p3 seed 0: val p4, 41 epochs (best 16), n* 50, 460 s
+p2 seed 0: val p3, 44 epochs (best 19), n* 25, 464 s
+p4 seed 0: val p5, 26 epochs (best 1), n* 50, 437 s
+p5 seed 0: val p6, 31 epochs (best 6), n* 50, 446 s
+p6 seed 0: val p7, 45 epochs (best 20), n* 25, 455 s
+p7 seed 0: val p8, 28 epochs (best 3), n* 25, 437 s
+p8 seed 0: val p9, 41 epochs (best 16), n* 25, 461 s
+p9 seed 0: val p10, 43 epochs (best 18), n* 25, 468 s
+p10 seed 0: val p1, 27 epochs (best 2), n* 100, 299 s
+p1 seed 1: val p3, 35 epochs (best 10), n* 25, 217 s
+p2 seed 1: val p4, 60 epochs (best 35), n* 25, 304 s
+p3 seed 1: val p5, 26 epochs (best 1), n* 50, 285 s
+p4 seed 1: val p6, 33 epochs (best 8), n* 50, 273 s
+p5 seed 1: val p7, 46 epochs (best 21), n* 25, 275 s
+p6 seed 1: val p8, 27 epochs (best 2), n* 25, 271 s
+p7 seed 1: val p9, 46 epochs (best 21), n* 25, 246 s
+p8 seed 1: val p10, 46 epochs (best 21), n* 25, 270 s
+p9 seed 1: val p1, 26 epochs (best 1), n* 100, 225 s
+p10 seed 1: val p2, 27 epochs (best 2), n* 200, 274 s
+p1 seed 2: val p4, 42 epochs (best 17), n* 50, 197 s
+p2 seed 2: val p5, 47 epochs (best 22), n* 25, 281 s
+p3 seed 2: val p6, 46 epochs (best 21), n* 50, 277 s
+p4 seed 2: val p7, 40 epochs (best 15), n* 25, 267 s
+p5 seed 2: val p8, 28 epochs (best 3), n* 25, 266 s
+p6 seed 2: val p9, 26 epochs (best 1), n* 50, 263 s
+p7 seed 2: val p10, 69 epochs (best 44), n* 25, 254 s
+p8 seed 2: val p1, 42 epochs (best 17), n* 50, 210 s
+p9 seed 2: val p2, 35 epochs (best 10), n* 50, 256 s
+p10 seed 2: val p3, 41 epochs (best 16), n* 25, 258 s
+                R2                       RMSE                    
+tempo       global  local  none  pause global local   none  pause
+model                                                            
+Direct-LSTM  0.633  0.586  0.69  0.594  0.235  0.25  0.217  0.253
+model
+Direct-LSTM@0      0.236
+Direct-LSTM@100    0.706
+Direct-LSTM@200    0.674
+Direct-LSTM@25     0.693
+Direct-LSTM@50     0.689
+n* {25: 16, 50: 11, 100: 2, 200: 1}  params [104449]  causal 3.5762786865234375e-07 4.917383193969727e-07

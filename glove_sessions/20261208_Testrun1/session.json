@@ -1,0 +1,15 @@
+{
+ "name": "20261208_Testrun1",
+ "subject": "Testrun1",
+ "created": "2026-12-08 23:15:46",
+ "camera": {
+  "camera": "1",
+  "cam_w": 1280,
+  "cam_h": 720,
+  "detectors": 2,
+  "wh": [
+   1280,
+   720
+  ]
+ }
+}

@@ -1,0 +1,7 @@
+{
+  "video_root": "C:\\26_Mar_Handrehab\\Bimanual_code_clean\\data\\videos",
+  "python": "3.12.12",
+  "opencv": "5.0.0",
+  "platform": "Windows-11-10.0.26100-SP0",
+  "nominal_fps": 30.0
+}

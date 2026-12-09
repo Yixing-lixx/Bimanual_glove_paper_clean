@@ -1,0 +1,715 @@
+{
+ "seed": 3161619931,
+ "on": true,
+ "task": "bp",
+ "quota": 10,
+ "stop_after": 5,
+ "models": [
+  "Direct-Linear",
+  "Staged-T-Linear",
+  "Staged-rel-Linear",
+  "Direct-GMR",
+  "Staged-T-GMR",
+  "Staged-rel-GMR",
+  "Direct-GB",
+  "Direct-LSTM"
+ ],
+ "source": {
+  "bp": "p2_bp_cL",
+  "cs": "p2_cs_cL"
+ },
+ "remaining": {
+  "bp": {
+   "Direct-Linear": 3,
+   "Staged-T-Linear": 4,
+   "Staged-rel-Linear": 4,
+   "Direct-GMR": 6,
+   "Staged-T-GMR": 0,
+   "Staged-rel-GMR": 0,
+   "Direct-GB": 5,
+   "Direct-LSTM": 4
+  },
+  "cs": {
+   "Direct-Linear": 10,
+   "Staged-T-Linear": 10,
+   "Staged-rel-Linear": 10,
+   "Direct-GMR": 10,
+   "Staged-T-GMR": 10,
+   "Staged-rel-GMR": 10,
+   "Direct-GB": 10,
+   "Direct-LSTM": 10
+  }
+ },
+ "terminated": {
+  "bp": [
+   "Staged-T-GMR",
+   "Staged-rel-GMR"
+  ],
+  "cs": []
+ },
+ "tally": {
+  "bp": [
+   {
+    "model": "Direct-Linear",
+    "success": 4,
+    "failure": 3,
+    "void": 0,
+    "counted": 7,
+    "pending": 0,
+    "remaining": 3,
+    "terminated": false
+   },
+   {
+    "model": "Staged-T-Linear",
+    "success": 3,
+    "failure": 3,
+    "void": 0,
+    "counted": 6,
+    "pending": 0,
+    "remaining": 4,
+    "terminated": false
+   },
+   {
+    "model": "Staged-rel-Linear",
+    "success": 4,
+    "failure": 2,
+    "void": 1,
+    "counted": 6,
+    "pending": 0,
+    "remaining": 4,
+    "terminated": false
+   },
+   {
+    "model": "Direct-GMR",
+    "success": 0,
+    "failure": 4,
+    "void": 0,
+    "counted": 4,
+    "pending": 0,
+    "remaining": 6,
+    "terminated": false
+   },
+   {
+    "model": "Staged-T-GMR",
+    "success": 0,
+    "failure": 5,
+    "void": 0,
+    "counted": 5,
+    "pending": 0,
+    "remaining": 0,
+    "terminated": true
+   },
+   {
+    "model": "Staged-rel-GMR",
+    "success": 0,
+    "failure": 5,
+    "void": 0,
+    "counted": 5,
+    "pending": 0,
+    "remaining": 0,
+    "terminated": true
+   },
+   {
+    "model": "Direct-GB",
+    "success": 3,
+    "failure": 1,
+    "void": 0,
+    "counted": 4,
+    "pending": 1,
+    "remaining": 5,
+    "terminated": false
+   },
+   {
+    "model": "Direct-LSTM",
+    "success": 2,
+    "failure": 4,
+    "void": 0,
+    "counted": 6,
+    "pending": 0,
+    "remaining": 4,
+    "terminated": false
+   }
+  ],
+  "cs": [
+   {
+    "model": "Direct-Linear",
+    "success": 0,
+    "failure": 0,
+    "void": 0,
+    "counted": 0,
+    "pending": 0,
+    "remaining": 10,
+    "terminated": false
+   },
+   {
+    "model": "Staged-T-Linear",
+    "success": 0,
+    "failure": 0,
+    "void": 0,
+    "counted": 0,
+    "pending": 0,
+    "remaining": 10,
+    "terminated": false
+   },
+   {
+    "model": "Staged-rel-Linear",
+    "success": 0,
+    "failure": 0,
+    "void": 0,
+    "counted": 0,
+    "pending": 0,
+    "remaining": 10,
+    "terminated": false
+   },
+   {
+    "model": "Direct-GMR",
+    "success": 0,
+    "failure": 0,
+    "void": 0,
+    "counted": 0,
+    "pending": 0,
+    "remaining": 10,
+    "terminated": false
+   },
+   {
+    "model": "Staged-T-GMR",
+    "success": 0,
+    "failure": 0,
+    "void": 0,
+    "counted": 0,
+    "pending": 0,
+    "remaining": 10,
+    "terminated": false
+   },
+   {
+    "model": "Staged-rel-GMR",
+    "success": 0,
+    "failure": 0,
+    "void": 0,
+    "counted": 0,
+    "pending": 0,
+    "remaining": 10,
+    "terminated": false
+   },
+   {
+    "model": "Direct-GB",
+    "success": 0,
+    "failure": 0,
+    "void": 0,
+    "counted": 0,
+    "pending": 0,
+    "remaining": 10,
+    "terminated": false
+   },
+   {
+    "model": "Direct-LSTM",
+    "success": 0,
+    "failure": 0,
+    "void": 0,
+    "counted": 0,
+    "pending": 0,
+    "remaining": 10,
+    "terminated": false
+   }
+  ]
+ },
+ "draws": [
+  {
+   "i": 1,
+   "task": "bp",
+   "n": 1,
+   "model": "Direct-Linear",
+   "state": "marked",
+   "mark": "success",
+   "trial": "005_bp_aR_Direct-Linear",
+   "t_draw": "2026-12-09 00:29:40",
+   "t_mark": "2026-12-09 00:30:25"
+  },
+  {
+   "i": 2,
+   "task": "bp",
+   "n": 2,
+   "model": "Direct-GMR",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "006_bp_aR_Direct-GMR",
+   "t_draw": "2026-12-09 00:30:27",
+   "t_mark": "2026-12-09 00:30:47"
+  },
+  {
+   "i": 3,
+   "task": "bp",
+   "n": 3,
+   "model": "Staged-T-Linear",
+   "state": "marked",
+   "mark": "success",
+   "trial": "007_bp_aR_Staged-T-Linear",
+   "t_draw": "2026-12-09 00:30:49",
+   "t_mark": "2026-12-09 00:31:08"
+  },
+  {
+   "i": 4,
+   "task": "bp",
+   "n": 4,
+   "model": "Direct-LSTM",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "008_bp_aR_Direct-LSTM",
+   "t_draw": "2026-12-09 00:31:10",
+   "t_mark": "2026-12-09 00:31:29"
+  },
+  {
+   "i": 5,
+   "task": "bp",
+   "n": 5,
+   "model": "Staged-rel-Linear",
+   "state": "marked",
+   "mark": "success",
+   "trial": "009_bp_aR_Staged-rel-Linear",
+   "t_draw": "2026-12-09 00:31:31",
+   "t_mark": "2026-12-09 00:31:51"
+  },
+  {
+   "i": 6,
+   "task": "bp",
+   "n": 6,
+   "model": "Staged-T-GMR",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "010_bp_aR_Staged-T-GMR",
+   "t_draw": "2026-12-09 00:31:53",
+   "t_mark": "2026-12-09 00:32:12"
+  },
+  {
+   "i": 7,
+   "task": "bp",
+   "n": 7,
+   "model": "Staged-rel-Linear",
+   "state": "marked",
+   "mark": "success",
+   "trial": "011_bp_aR_Staged-rel-Linear",
+   "t_draw": "2026-12-09 00:32:14",
+   "t_mark": "2026-12-09 00:32:35"
+  },
+  {
+   "i": 8,
+   "task": "bp",
+   "n": 8,
+   "model": "Staged-rel-GMR",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "012_bp_aR_Staged-rel-GMR",
+   "t_draw": "2026-12-09 00:32:36",
+   "t_mark": "2026-12-09 00:32:53"
+  },
+  {
+   "i": 9,
+   "task": "bp",
+   "n": 9,
+   "model": "Direct-LSTM",
+   "state": "marked",
+   "mark": "success",
+   "trial": "013_bp_aR_Direct-LSTM",
+   "t_draw": "2026-12-09 00:32:55",
+   "t_mark": "2026-12-09 00:33:19"
+  },
+  {
+   "i": 10,
+   "task": "bp",
+   "n": 10,
+   "model": "Staged-rel-GMR",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "014_bp_aR_Staged-rel-GMR",
+   "t_draw": "2026-12-09 00:33:20",
+   "t_mark": "2026-12-09 00:33:36"
+  },
+  {
+   "i": 11,
+   "task": "bp",
+   "n": 11,
+   "model": "Direct-LSTM",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "015_bp_aR_Direct-LSTM",
+   "t_draw": "2026-12-09 00:33:38",
+   "t_mark": "2026-12-09 00:34:13"
+  },
+  {
+   "i": 12,
+   "task": "bp",
+   "n": 12,
+   "model": "Direct-GB",
+   "state": "marked",
+   "mark": "success",
+   "trial": "016_bp_aR_Direct-GB",
+   "t_draw": "2026-12-09 00:34:14",
+   "t_mark": "2026-12-09 00:34:36"
+  },
+  {
+   "i": 13,
+   "task": "bp",
+   "n": 13,
+   "model": "Staged-rel-Linear",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "017_bp_aR_Staged-rel-Linear",
+   "t_draw": "2026-12-09 00:34:37",
+   "t_mark": "2026-12-09 00:34:56"
+  },
+  {
+   "i": 14,
+   "task": "bp",
+   "n": 14,
+   "model": "Staged-rel-GMR",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "018_bp_aR_Staged-rel-GMR",
+   "t_draw": "2026-12-09 00:34:58",
+   "t_mark": "2026-12-09 00:35:15"
+  },
+  {
+   "i": 15,
+   "task": "bp",
+   "n": 15,
+   "model": "Direct-GB",
+   "state": "marked",
+   "mark": "success",
+   "trial": "019_bp_aR_Direct-GB",
+   "t_draw": "2026-12-09 00:35:16",
+   "t_mark": "2026-12-09 00:35:35"
+  },
+  {
+   "i": 16,
+   "task": "bp",
+   "n": 16,
+   "model": "Direct-Linear",
+   "state": "marked",
+   "mark": "success",
+   "trial": "020_bp_aR_Direct-Linear",
+   "t_draw": "2026-12-09 00:35:37",
+   "t_mark": "2026-12-09 00:36:22"
+  },
+  {
+   "i": 17,
+   "task": "bp",
+   "n": 17,
+   "model": "Staged-T-GMR",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "021_bp_aR_Staged-T-GMR",
+   "t_draw": "2026-12-09 00:36:23",
+   "t_mark": "2026-12-09 00:36:37"
+  },
+  {
+   "i": 18,
+   "task": "bp",
+   "n": 18,
+   "model": "Staged-T-Linear",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "022_bp_aR_Staged-T-Linear",
+   "t_draw": "2026-12-09 00:36:38",
+   "t_mark": "2026-12-09 00:36:55"
+  },
+  {
+   "i": 19,
+   "task": "bp",
+   "n": 19,
+   "model": "Staged-rel-Linear",
+   "state": "marked",
+   "mark": "success",
+   "trial": "023_bp_aR_Staged-rel-Linear",
+   "t_draw": "2026-12-09 00:37:12",
+   "t_mark": "2026-12-09 00:37:31"
+  },
+  {
+   "i": 20,
+   "task": "bp",
+   "n": 20,
+   "model": "Staged-rel-Linear",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "024_bp_aR_Staged-rel-Linear",
+   "t_draw": "2026-12-09 00:37:33",
+   "t_mark": "2026-12-09 00:37:55"
+  },
+  {
+   "i": 21,
+   "task": "bp",
+   "n": 21,
+   "model": "Direct-Linear",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "025_bp_aR_Direct-Linear",
+   "t_draw": "2026-12-09 00:37:57",
+   "t_mark": "2026-12-09 00:38:13"
+  },
+  {
+   "i": 22,
+   "task": "bp",
+   "n": 22,
+   "model": "Direct-Linear",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "026_bp_aR_Direct-Linear",
+   "t_draw": "2026-12-09 00:38:14",
+   "t_mark": "2026-12-09 00:38:32"
+  },
+  {
+   "i": 23,
+   "task": "bp",
+   "n": 23,
+   "model": "Staged-rel-Linear",
+   "state": "marked",
+   "mark": "void",
+   "trial": "027_bp_aR_Staged-rel-Linear",
+   "t_draw": "2026-12-09 00:38:33",
+   "t_mark": "2026-12-09 00:38:58"
+  },
+  {
+   "i": 24,
+   "task": "bp",
+   "n": 24,
+   "model": "Staged-T-GMR",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "028_bp_aR_Staged-T-GMR",
+   "t_draw": "2026-12-09 00:39:03",
+   "t_mark": "2026-12-09 00:39:20"
+  },
+  {
+   "i": 25,
+   "task": "bp",
+   "n": 25,
+   "model": "Staged-T-GMR",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "029_bp_aR_Staged-T-GMR",
+   "t_draw": "2026-12-09 00:39:21",
+   "t_mark": "2026-12-09 00:39:36"
+  },
+  {
+   "i": 26,
+   "task": "bp",
+   "n": 26,
+   "model": "Direct-Linear",
+   "state": "marked",
+   "mark": "success",
+   "trial": "030_bp_aR_Direct-Linear",
+   "t_draw": "2026-12-09 00:39:37",
+   "t_mark": "2026-12-09 00:39:59"
+  },
+  {
+   "i": 27,
+   "task": "bp",
+   "n": 27,
+   "model": "Staged-T-Linear",
+   "state": "marked",
+   "mark": "success",
+   "trial": "031_bp_aR_Staged-T-Linear",
+   "t_draw": "2026-12-09 00:40:00",
+   "t_mark": "2026-12-09 00:40:17"
+  },
+  {
+   "i": 28,
+   "task": "bp",
+   "n": 28,
+   "model": "Staged-T-Linear",
+   "state": "marked",
+   "mark": "success",
+   "trial": "032_bp_aR_Staged-T-Linear",
+   "t_draw": "2026-12-09 00:40:19",
+   "t_mark": "2026-12-09 00:40:39"
+  },
+  {
+   "i": 29,
+   "task": "bp",
+   "n": 29,
+   "model": "Staged-rel-GMR",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "033_bp_aR_Staged-rel-GMR",
+   "t_draw": "2026-12-09 00:40:40",
+   "t_mark": "2026-12-09 00:40:55"
+  },
+  {
+   "i": 30,
+   "task": "bp",
+   "n": 30,
+   "model": "Direct-Linear",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "034_bp_aR_Direct-Linear",
+   "t_draw": "2026-12-09 00:41:30",
+   "t_mark": "2026-12-09 00:41:46"
+  },
+  {
+   "i": 31,
+   "task": "bp",
+   "n": 31,
+   "model": "Direct-GB",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "035_bp_aR_Direct-GB",
+   "t_draw": "2026-12-09 00:41:48",
+   "t_mark": "2026-12-09 00:42:07"
+  },
+  {
+   "i": 32,
+   "task": "bp",
+   "n": 32,
+   "model": "Staged-T-GMR",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "036_bp_aR_Staged-T-GMR",
+   "t_draw": "2026-12-09 00:42:08",
+   "t_mark": "2026-12-09 00:42:24"
+  },
+  {
+   "i": 33,
+   "task": "bp",
+   "n": 33,
+   "model": "Direct-GMR",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "037_bp_aR_Direct-GMR",
+   "t_draw": "2026-12-09 00:42:27",
+   "t_mark": "2026-12-09 00:42:45"
+  },
+  {
+   "i": 34,
+   "task": "bp",
+   "n": 34,
+   "model": "Staged-T-Linear",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "038_bp_aR_Staged-T-Linear",
+   "t_draw": "2026-12-09 00:42:46",
+   "t_mark": "2026-12-09 00:43:01"
+  },
+  {
+   "i": 35,
+   "task": "bp",
+   "n": 35,
+   "model": "Staged-rel-Linear",
+   "state": "marked",
+   "mark": "success",
+   "trial": "039_bp_aR_Staged-rel-Linear",
+   "t_draw": "2026-12-09 00:43:02",
+   "t_mark": "2026-12-09 00:43:21"
+  },
+  {
+   "i": 36,
+   "task": "bp",
+   "n": 36,
+   "model": "Direct-LSTM",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "040_bp_aR_Direct-LSTM",
+   "t_draw": "2026-12-09 00:43:22",
+   "t_mark": "2026-12-09 00:43:36"
+  },
+  {
+   "i": 37,
+   "task": "bp",
+   "n": 37,
+   "model": "Staged-T-Linear",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "041_bp_aR_Staged-T-Linear",
+   "t_draw": "2026-12-09 00:43:37",
+   "t_mark": "2026-12-09 00:43:53"
+  },
+  {
+   "i": 38,
+   "task": "bp",
+   "n": 38,
+   "model": "Direct-GMR",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "042_bp_aR_Direct-GMR",
+   "t_draw": "2026-12-09 00:43:54",
+   "t_mark": "2026-12-09 00:44:15"
+  },
+  {
+   "i": 39,
+   "task": "bp",
+   "n": 39,
+   "model": "Direct-GMR",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "043_bp_aR_Direct-GMR",
+   "t_draw": "2026-12-09 00:44:20",
+   "t_mark": "2026-12-09 00:44:39"
+  },
+  {
+   "i": 40,
+   "task": "bp",
+   "n": 40,
+   "model": "Staged-rel-GMR",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "044_bp_aR_Staged-rel-GMR",
+   "t_draw": "2026-12-09 00:44:40",
+   "t_mark": "2026-12-09 00:44:58"
+  },
+  {
+   "i": 41,
+   "task": "bp",
+   "n": 41,
+   "model": "Direct-GB",
+   "state": "marked",
+   "mark": "success",
+   "trial": "045_bp_aR_Direct-GB",
+   "t_draw": "2026-12-09 00:45:00",
+   "t_mark": "2026-12-09 00:45:19"
+  },
+  {
+   "i": 42,
+   "task": "bp",
+   "n": 42,
+   "model": "Direct-Linear",
+   "state": "marked",
+   "mark": "success",
+   "trial": "046_bp_aR_Direct-Linear",
+   "t_draw": "2026-12-09 00:45:20",
+   "t_mark": "2026-12-09 00:45:43"
+  },
+  {
+   "i": 43,
+   "task": "bp",
+   "n": 43,
+   "model": "Direct-LSTM",
+   "state": "marked",
+   "mark": "failure",
+   "trial": "047_bp_aR_Direct-LSTM",
+   "t_draw": "2026-12-09 00:45:44",
+   "t_mark": "2026-12-09 00:46:57"
+  },
+  {
+   "i": 44,
+   "task": "bp",
+   "n": 44,
+   "model": "Direct-LSTM",
+   "state": "marked",
+   "mark": "success",
+   "trial": "048_bp_aR_Direct-LSTM",
+   "t_draw": "2026-12-09 00:46:58",
+   "t_mark": "2026-12-09 00:47:14"
+  },
+  {
+   "i": 45,
+   "task": "bp",
+   "n": 45,
+   "model": "Direct-GB",
+   "state": "drawn",
+   "mark": null,
+   "trial": null,
+   "t_draw": "2026-12-09 00:47:15",
+   "t_mark": null
+  }
+ ],
+ "updated": "2026-12-09 00:48:45",
+ "created": "2026-12-09 00:27:41"
+}

@@ -1,0 +1,24 @@
+{
+  "candidates": [
+    "opening",
+    "thumb_fingers",
+    "thumb_index",
+    "four_finger",
+    "total_bend",
+    "PCA1"
+  ],
+  "align_features": [
+    "wrist_dist",
+    "rel_x",
+    "rel_y",
+    "rel_z",
+    "cos_palm",
+    "cos_index"
+  ],
+  "band": 0.2,
+  "dba_iterations": 20,
+  "dba_tolerance": 0.0001,
+  "noise_gain_G": 0.18518518518518517,
+  "gb": "as S7 Direct-GB",
+  "identity_thumb_fingers_vs_s7_direct_gb_maxdiff": 0.0
+}

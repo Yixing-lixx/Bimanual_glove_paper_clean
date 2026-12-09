@@ -1,0 +1,108 @@
+{
+  "sessions": [
+    "20261209_p2",
+    "20261209_p2test2"
+  ],
+  "formal": [
+    "20261209_p2test2"
+  ],
+  "confirmed": true,
+  "n_frames": 4,
+  "events": "first",
+  "margin_frame_height": 0.15,
+  "aspect": null,
+  "align": "norm",
+  "example": {
+    "bp": {
+      "session": "20261209_p2test2",
+      "trial": "049_bp_aR_Direct-Linear",
+      "model": "Direct-Linear",
+      "draw": 46,
+      "duration_s": 7.7155,
+      "p_max_kpa": 60.0,
+      "events": {
+        "open": 0.3,
+        "close": 0.9755,
+        "peak": 3.9354,
+        "release": 3.9954
+      },
+      "frames": [
+        "open",
+        "close",
+        "peak",
+        "release"
+      ],
+      "not_found": [],
+      "box_px": [
+        70,
+        157,
+        1280,
+        628
+      ]
+    },
+    "cs": {
+      "session": "20261209_p2test2",
+      "trial": "074_cs_aR_Staged-rel-GMR",
+      "model": "Staged-rel-GMR",
+      "draw": 71,
+      "duration_s": 12.5159,
+      "p_max_kpa": 60.0,
+      "events": {
+        "open": 0.3,
+        "close": 1.5156,
+        "peak": 9.1355,
+        "release": 10.2557
+      },
+      "frames": [
+        "open",
+        "close",
+        "peak",
+        "release"
+      ],
+      "not_found": [],
+      "box_px": [
+        69,
+        44,
+        1280,
+        636
+      ]
+    }
+  },
+  "commands": {
+    "bp": {
+      "candidates": [
+        "Direct-Linear",
+        "Staged-rel-Linear"
+      ],
+      "models": [
+        "Direct-Linear",
+        "Staged-rel-Linear"
+      ],
+      "no_close": {}
+    },
+    "cs": {
+      "candidates": [
+        "Staged-T-GMR",
+        "Staged-rel-GMR"
+      ],
+      "models": [
+        "Staged-T-GMR",
+        "Staged-rel-GMR"
+      ],
+      "no_close": {}
+    }
+  },
+  "rules": {
+    "example": "successful trial with video, duration closest to the median (earlier draw on a tie)",
+    "events": {
+      "open": "0.3 s after the go",
+      "close": "command first above 50 % of p_max",
+      "peak": "measured pressure maximum",
+      "release": "after the peak, command first below 50 % of p_max",
+      "grasp": "start of the longest stretch with the command above 50 % of p_max",
+      "hold": "middle of that stretch",
+      "grasp_end": "end of that stretch"
+    },
+    "commands": "counted trials of a 10 / 10 model; median where at least half have data"
+  }
+}

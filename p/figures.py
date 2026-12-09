@@ -18,7 +18,7 @@ its data as csv, in p/figures/.
        measured pressure (right axis) over the trial, the frame times marked
     O6, O7 the command pressure of the 10 counted trials of each chosen 10 / 10 model (one panel each), BP / BO,
        aligned at the start of closing or over the trial's duration, with the median
-    O4-O7 are drafts in <BG_OUT>/po3/drafts/ (not in the repository: the frames show the participant's hands) until
+    O4-O7 are drafts in <BG_OUT>/po3/drafts/ (kept apart from p/figures/: the frames show the participant's hands) until
     scripts/po3_eval.py has run with --confirmed (tasks.md PO3); the drafts of O6, O7 show each model with both time
     axes.
 Typical unit: the unit whose original-tempo Direct-Linear R2 is closest to the median over the 38 units; example

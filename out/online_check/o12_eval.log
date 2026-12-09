@@ -1,0 +1,92 @@
+sessions in C:\Users\chri6867\AppData\Local\Temp\glove_sessions_check_jwsdp3hb
+ok   on: p2_bp_cL loaded, seed in eval_state.json seed 2971748806
+ok   model and method locked 评估模式下模型由抽取决定（先关闭评估模式） | 评估模式下模型由抽取决定（先关闭评估模式）
+ok   pressurised trial needs a draw 评估模式：先按「下一个」抽取模型
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1796773280.373402   21884 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773280.374884   37200 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773280.390186   37200 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773280.390675   46920 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773280.420721   50304 landmark_projection_calculator.cc:81] Using NORM_RECT without IMAGE_DIMENSIONS is only supported for the square ROI. Provide IMAGE_DIMENSIONS or use PROJECTION_MATRIX.
+ok   dry run without a draw: free, not counted 001_bp_aR_Staged-T-Linear_dry
+ok   draw: its model chosen; no second draw while open #1 Staged-rel-GMR | 先标记当前抽到的 trial（成功 / 失败 / 不算）
+ok   a draw not run can only be voided 这次抽取还没有运行加压 trial：只能标「不算」
+W0000 00:00:1796773281.552201   47496 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773281.555116   11884 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773281.568403   54220 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773281.569301   50272 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+ok   dry run with a draw open: not counted, draw still open 002_bp_aR_Staged-rel-GMR_dry
+W0000 00:00:1796773284.397476   48284 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773284.399482   47976 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773284.415246   29252 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773284.416031    7700 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+ok   trial cancelled in the countdown: draw still open 003_bp_aR_Staged-rel-GMR
+W0000 00:00:1796773285.014434   30656 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773285.017351   12056 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773285.026539   30656 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773285.029455   12056 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+ok   pressurised trial runs the drawn model; draw waits for the mark 004_bp_aR_Staged-rel-GMR: 101 output ticks with a command, 60 frames predicted
+ok   no pressurised trial before the mark 评估模式：先标记上一个 trial（成功 / 失败 / 不算）
+ok   mark success {'model': 'Staged-rel-GMR', 'success': 1, 'failure': 0, 'void': 0, 'counted': 1, 'pending': 0, 'remaining': 9, 'terminated': False}
+ok   change the last mark: success -> failure -> void (slot back) -> success {'model': 'Staged-rel-GMR', 'success': 0, 'failure': 1, 'void': 0, 'counted': 1, 'pending': 0, 'remaining': 9, 'terminated': False} | {'model': 'Staged-rel-GMR', 'success': 0, 'failure': 0, 'void': 1, 'counted': 0, 'pending': 0, 'remaining': 10, 'terminated': False} | {'model': 'Staged-rel-GMR', 'success': 1, 'failure': 0, 'void': 0, 'counted': 1, 'pending': 0, 'remaining': 9, 'terminated': False}
+W0000 00:00:1796773288.763871   29024 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773288.775508   54080 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773288.776182   29024 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773288.787238   54080 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+ok   failure counted; a draw voided before running returns its slot #2 Direct-GMR failure, #3 Staged-T-Linear void
+ok   no task switch with a draw open 先标记当前抽到的 trial（BP 抽取 #4，可标「不算」）再换任务
+ok   task BO: p2_cs_cL loaded p2_cs_cL
+W0000 00:00:1796773292.480772   17600 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773292.497528   43080 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773292.498030   38724 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773292.509842    1644 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773295.467363   49232 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773295.470855   49364 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773295.479390   12860 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773295.482398   49364 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773298.640520     968 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773298.652351   15948 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773298.656640   26124 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773298.666599   15948 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773301.877963   15424 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773301.880312   49512 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773301.892987   15424 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773301.893587   49512 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773305.058239   22492 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773305.061328   22880 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773305.071900   21304 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773305.073809   51484 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773312.121086   52260 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773312.157422   42208 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773312.162019   40048 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773312.186227   47804 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773322.765160   16248 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773322.779979   52592 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773322.804901   52184 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773322.816818   52184 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+ok   BO: 5 failures -> terminated (0 / 5) Staged-T-Linear: {'model': 'Staged-T-Linear', 'success': 0, 'failure': 5, 'void': 0, 'counted': 5, 'pending': 0, 'remaining': 0, 'terminated': True}, 34 draws
+ok   BO: changing the 5th mark lifts / restores the termination {'model': 'Staged-T-Linear', 'success': 1, 'failure': 4, 'void': 0, 'counted': 5, 'pending': 0, 'remaining': 5, 'terminated': False}
+ok   terminated model never drawn again 60 draws, 7 models
+ok   every trial run on a draw: its meta method = the drawn model, outlet driven, frames predicted 9 trials
+ok   tally per task {'bp': 2, 'cs': 7}
+W0000 00:00:1796773357.978968   50920 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773357.990523   49948 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773357.995360   33204 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773358.002264   49948 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+ok   mode off: model free, pressurised trial not counted 013_cs_aR_Direct-GB
+ok   mode on again: same draws and tally 98
+ok   page state carries the evaluation 
+ok   O10 meta.json eval of every trial run on a draw = its draw and mark (changed marks included) 9 trials
+ok   O10 trial cancelled in the countdown: eval block without a mark; dry runs and mode-off trials: none 003_bp_aR_Staged-rel-GMR: {'task': 'bp', 'task_label': 'BP', 'model': 'Staged-rel-GMR', 'mark': None, 'draw': 1, 'n': 1, 'seed': 2971748806, 't_draw': '2026-12-08 23:41:20', 't_mark': None}
+ok   O10 eval_log.csv: one row per trial run on a draw, marks as in the state 9 rows
+ok   O10 eval_state.json: seed, draws, remaining slots, terminated models, mode and task terminated {'bp': [], 'cs': ['Staged-T-Linear']}
+W0000 00:00:1796773363.020970   39692 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773363.026519   28116 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773363.035218   39692 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1796773363.040912   41896 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+ok   O10 page reopened: mode, task, model, seed, open draw, tally and remaining unchanged open #5 Staged-T-Linear ran (014_bp_aR_Staged-T-Linear)
+ok   O10 mark after reopening reaches the trial's meta.json {'task': 'bp', 'task_label': 'BP', 'model': 'Staged-T-Linear', 'mark': 'failure', 'draw': 99, 'n': 5, 'seed': 2971748806, 't_draw': '2026-12-08 23:42:41', 't_mark': '2026-12-08 23:42:47'}
+ok   O10 the draws continue as without the restart #6 Direct-LSTM
+ok   O10 another session has no evaluation; opening this one again restores it 
+31 rows -> C:\26_Mar_Handrehab\Bimanual_code_clean\out\online_check\eval.csv; all pass

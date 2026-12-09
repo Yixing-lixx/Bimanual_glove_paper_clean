@@ -1,0 +1,31 @@
+trial_id,check,frames,observed,pass
+p2_bp_03,"lock / colour wrist, a = L (c slot 1)",199,"lock: c hand in slot 1 198, none 1, wrong 0; a slot = patch 199; WristInput: c hand in slot 1 199, wrong 0",True
+p2_bp_03,"lock / colour wrist, a = R (c slot 0)",199,"lock: c hand in slot 0 199, none 0, wrong 0; a slot = patch 199; WristInput: c hand in slot 0 199, wrong 0",True
+p2_bp_03,"old trial read back, a = L",221,"legacy True, a_hand_of L, landmarks = S1; trial row: a L, det c / a 0.991 / 0.910 (S1 0.991 / 0.910)",True
+p2_bp_03,"new trial read back, a = L",221,"legacy False, a_hand_of L, landmarks = S1; trial row: a L, det c / a 0.991 / 0.910 (S1 0.991 / 0.910)",True
+p2_bp_03,"old trial read back, a = R",221,"legacy True, a_hand_of R, landmarks = S1; trial row: a R, det c / a 0.910 / 0.991 (S1 0.910 / 0.991)",True
+p2_bp_03,"new trial read back, a = R",221,"legacy False, a_hand_of R, landmarks = S1; trial row: a R, det c / a 0.910 / 0.991 (S1 0.910 / 0.991)",True
+p5_cs_03,"lock / colour wrist, a = L (c slot 1)",55,"lock: c hand in slot 1 54, none 1, wrong 0; a slot = patch 55; WristInput: c hand in slot 1 55, wrong 0",True
+p5_cs_03,"lock / colour wrist, a = R (c slot 0)",55,"lock: c hand in slot 0 55, none 0, wrong 0; a slot = patch 55; WristInput: c hand in slot 0 55, wrong 0",True
+p5_cs_03,"old trial read back, a = L",114,"legacy True, a_hand_of L, landmarks = S1; trial row: a L, det c / a 0.904 / 0.544 (S1 0.904 / 0.544)",True
+p5_cs_03,"new trial read back, a = L",114,"legacy False, a_hand_of L, landmarks = S1; trial row: a L, det c / a 0.904 / 0.544 (S1 0.904 / 0.544)",True
+p5_cs_03,"old trial read back, a = R",114,"legacy True, a_hand_of R, landmarks = S1; trial row: a R, det c / a 0.544 / 0.904 (S1 0.544 / 0.904)",True
+p5_cs_03,"new trial read back, a = R",114,"legacy False, a_hand_of R, landmarks = S1; trial row: a R, det c / a 0.544 / 0.904 (S1 0.544 / 0.904)",True
+p3_bp_02,"lock / colour wrist, a = L (c slot 1)",130,"lock: c hand in slot 1 130, none 0, wrong 0; a slot = patch 130; WristInput: c hand in slot 1 130, wrong 0",True
+p3_bp_02,"lock / colour wrist, a = R (c slot 0)",130,"lock: c hand in slot 0 130, none 0, wrong 0; a slot = patch 130; WristInput: c hand in slot 0 130, wrong 0",True
+p3_bp_02,"old trial read back, a = L",158,"legacy True, a_hand_of L, landmarks = S1; trial row: a L, det c / a 0.994 / 0.829 (S1 0.994 / 0.829)",True
+p3_bp_02,"new trial read back, a = L",158,"legacy False, a_hand_of L, landmarks = S1; trial row: a L, det c / a 0.994 / 0.829 (S1 0.994 / 0.829)",True
+p3_bp_02,"old trial read back, a = R",158,"legacy True, a_hand_of R, landmarks = S1; trial row: a R, det c / a 0.829 / 0.994 (S1 0.829 / 0.994)",True
+p3_bp_02,"new trial read back, a = R",158,"legacy False, a_hand_of R, landmarks = S1; trial row: a R, det c / a 0.829 / 0.994 (S1 0.829 / 0.994)",True
+p9_cs_05,"lock / colour wrist, a = L (c slot 1)",161,"lock: c hand in slot 1 156, none 5, wrong 0; a slot = patch 161; WristInput: c hand in slot 1 161, wrong 0",True
+p9_cs_05,"lock / colour wrist, a = R (c slot 0)",161,"lock: c hand in slot 0 159, none 2, wrong 0; a slot = patch 161; WristInput: c hand in slot 0 161, wrong 0",True
+p9_cs_05,"old trial read back, a = L",174,"legacy True, a_hand_of L, landmarks = S1; trial row: a L, det c / a 0.989 / 0.937 (S1 0.989 / 0.937)",True
+p9_cs_05,"new trial read back, a = L",174,"legacy False, a_hand_of L, landmarks = S1; trial row: a L, det c / a 0.989 / 0.937 (S1 0.989 / 0.937)",True
+p9_cs_05,"old trial read back, a = R",174,"legacy True, a_hand_of R, landmarks = S1; trial row: a R, det c / a 0.937 / 0.989 (S1 0.937 / 0.989)",True
+p9_cs_05,"new trial read back, a = R",174,"legacy False, a_hand_of R, landmarks = S1; trial row: a R, det c / a 0.937 / 0.989 (S1 0.937 / 0.989)",True
+p10_bp_01,"lock / colour wrist, a = L (c slot 1)",130,"lock: c hand in slot 1 130, none 0, wrong 0; a slot = patch 130; WristInput: c hand in slot 1 130, wrong 0",True
+p10_bp_01,"lock / colour wrist, a = R (c slot 0)",130,"lock: c hand in slot 0 130, none 0, wrong 0; a slot = patch 130; WristInput: c hand in slot 0 130, wrong 0",True
+p10_bp_01,"old trial read back, a = L",158,"legacy True, a_hand_of L, landmarks = S1; trial row: a L, det c / a 0.918 / 0.905 (S1 0.918 / 0.905)",True
+p10_bp_01,"new trial read back, a = L",158,"legacy False, a_hand_of L, landmarks = S1; trial row: a L, det c / a 0.918 / 0.905 (S1 0.918 / 0.905)",True
+p10_bp_01,"old trial read back, a = R",158,"legacy True, a_hand_of R, landmarks = S1; trial row: a R, det c / a 0.905 / 0.918 (S1 0.905 / 0.918)",True
+p10_bp_01,"new trial read back, a = R",158,"legacy False, a_hand_of R, landmarks = S1; trial row: a R, det c / a 0.905 / 0.918 (S1 0.905 / 0.918)",True

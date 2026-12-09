@@ -1,0 +1,19 @@
+check,expected,observed,pass
+p_max above the hard limit is clipped,200 kPa,200 kPa,True
+step to u = 1 with p_max 500 -> command never above 200 kPa,max 200 kPa,max 200.00 kPa,True
+rate limit 150 kPa/s (per 50 Hz tick <= 3 kPa),"<= 3.000 kPa per tick, 0 -> 200 kPa in about 1.33 s","max 3.000 kPa per tick, 0 -> 200 kPa in 1.35 s",True
+p_max 60 kPa -> command never above 60 kPa,max 60 kPa,max 60.00 kPa,True
+simulated station follows the command,measured near 60 kPa at the end of the step,59.8 kPa,True
+"E-STOP: valves off at once, latched until reset","mode estop, mv None, new test refused, idle after reset","estop True, refused True, still latched after 0.3 s True, after reset idle",True
+"browser heartbeat stops -> the test ends and the outlet ramps down, after 2 s","ending 2.0-2.1 s after the last heartbeat, then idle with the outlet off","ending after 2.02 s, idle 0.33 s later, out_on False, mv None",True
+"measured above max(p_max, command) + 15 kPa for 0.3 s -> E-STOP; 0.2 s does not",no E-STOP after 0.2 s; E-STOP 0.3-0.4 s after the over-pressure starts,0.2 s: mode test; E-STOP after 0.34 s (实测气压 120 kPa 超过 115 kPa),True
+serial link lost during a test -> E-STOP,E-STOP within one tick,after 0.021 s (串口连接丢失),True
+no reply from the station for 2 s while the outlet is driven -> E-STOP,E-STOP 2.0-2.1 s after the last reply,after 2.01 s (气压站 2 s 无应答),True
+STANDALONE mode blocks pressurising (tests and trials),"refused, reason STANDALONE",test: 气压站处于 STANDALONE 模式，串口命令（含急停）无效; trial check: ['气压站处于 STANDALONE 模式，串口命令（含急停）无效'],True
+"both hands lost for > lost_ms 500 ms, lost_action hold","lost flagged after 0.5 s, command -> 80 kPa","lost after 0.49 s, command 80.0 kPa",True
+"both hands lost for > lost_ms 500 ms, lost_action zero","lost flagged after 0.5 s, command -> 0 kPa","lost after 0.50 s, command 0.0 kPa",True
+maximum trial duration -> the trial ends and the outlet ramps down,ending 1.0 s after the go (max_s 1 s),"after 1.01 s (达到最长时长), then idle, out_on False",True
+error in the output thread -> E-STOP,E-STOP,after 0.011 s (输出线程错误),True
+error in the policy thread -> E-STOP,E-STOP,after 0.010 s (策略计算错误),True
+collect page has no station path,connect and test_start refused; no regulator,connect: 采集页不连接气压站; test_start: 采集页没有气压测试; reg None,True
+connect('sim') and a 30 % step at p_max 100 kPa,measured near 30 kPa,30.1 kPa,True

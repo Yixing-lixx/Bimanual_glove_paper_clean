@@ -501,7 +501,7 @@ def draw_hand(ax, pts: np.ndarray, color: str):
     ax.scatter(pts[:, 0], pts[:, 1], s=3, color=color, zorder=3, linewidth=0)
 
 
-def fig_online_example(task: str, draft: bool):
+def fig_online_example(task: str, folder: Path = None):
     """Figure O4 (BP) / O5 (BO): video frames of one trial with the overlay, then y-hat and pressure over time."""
     import matplotlib.image as mpimg
     par = po3_params()['example'][task]
@@ -511,8 +511,8 @@ def fig_online_example(task: str, draft: bool):
     n = len(fr)
     w, h = fr.x1[0] - fr.x0[0], fr.y1[0] - fr.y0[0]
     # layout in inches (CPO3-1c): the frames span the whole width, the plot keeps room for its two y labels; mid holds
-    # the circled numbers and the one-line title of (b)
-    gap, plot_h, bottom, mid, top = 0.05, 1.3, 0.75, 0.32, 0.38
+    # the circled numbers and the one-line title of (b). Text 11-12 pt: the figure is shrunk in the paper (CPO3-1f)
+    gap, plot_h, bottom, mid, top = 0.05, 1.6, 1.07, 0.47, 0.5
     fw = (W2 - (n - 1) * gap) / n
     img_h = fw * h / w
     H = bottom + plot_h + mid + img_h + top
@@ -530,7 +530,7 @@ def fig_online_example(task: str, draft: bool):
         if len(q):
             ax.scatter(q.x, q.y, s=60, facecolor='none', edgecolor=HAND_COLOR['patch'], linewidth=1.4, zorder=4,
                        path_effects=[pe.Stroke(linewidth=2.6, foreground='white'), pe.Normal()])
-        ax.set_title(f'{circled(r.k)}  {r.t_frame_s:.2f} s', loc='left', fontsize=7.5, pad=2)
+        ax.set_title(f'{circled(r.k)}  {r.t_frame_s:.2f} s', loc='left', fontsize=11, pad=3)
         ax.set_xticks([])
         ax.set_yticks([])
         ax.grid(False)
@@ -538,19 +538,19 @@ def fig_online_example(task: str, draft: bool):
             sp.set_visible(False)
         if k == 0:
             ax.annotate('(a) Video frames, cropped to the hands',
-                        (0, 1), xycoords='axes fraction', xytext=(0, 14), textcoords='offset points', fontsize=7.5,
+                        (0, 1), xycoords='axes fraction', xytext=(0, 19), textcoords='offset points', fontsize=12,
                         va='bottom')
     leg = [plt.Line2D([], [], color=HAND_COLOR['c'], lw=1.2, marker='.', ms=3, label='c hand (MediaPipe)'),
            plt.Line2D([], [], ls='', marker='o', ms=6, mfc='none', mec=HAND_COLOR['patch'], mew=1.4,
                       label='a wrist (colour patch)')]
     if (ov.part == 'a').any():
         leg.insert(1, plt.Line2D([], [], color=HAND_COLOR['a'], lw=1.2, label='a hand (MediaPipe, when found)'))
-    ax = fig.add_axes([0.72 / W2, bottom / H, (W2 - 1.27) / W2, plot_h / H])
+    ax = fig.add_axes([0.98 / W2, bottom / H, (W2 - 1.6) / W2, plot_h / H])
     y = tr[tr.signal == 'y_hat']
     col = color_of(par['model'])
     ax.plot(y.t_s, y.value, color=col, lw=1.3, label=f"ŷ, {par['model']}")
-    ax.set_ylabel('ŷ, a-hand opening\n(palm lengths, axis\ninverted: up = closed)', fontsize=7)
-    ax.set_xlabel('time from the go (s)')
+    ax.set_ylabel('ŷ, a-hand opening\n(palm lengths, axis\ninverted: up = closed)', fontsize=11)
+    ax.set_xlabel('time from the go (s)', fontsize=12)
     ax2 = ax.twinx()
     c = tr[tr.signal == 'p_cmd']
     m = tr[tr.signal == 'p_meas']
@@ -558,7 +558,9 @@ def fig_online_example(task: str, draft: bool):
     ax2.step(m.t_s, m.value, where='post', color=P_MEAS_COLOR, lw=1.0, label='measured (ADC, last reply held)')
     p_max = par['p_max_kpa']
     ax2.axhline(0.5 * p_max, color=AXIS, lw=0.8, ls=(0, (2, 2)), label=f'50 % of p_max = {0.5 * p_max:g} kPa')
-    ax2.set_ylabel('pressure (kPa)')
+    ax2.set_ylabel('pressure (kPa)', fontsize=12)
+    for a in (ax, ax2):
+        a.tick_params(labelsize=11)
     ax2.spines['right'].set_visible(True)
     ax2.grid(False)
     top = np.nanmax([m.value.max(), c.value.max()])
@@ -574,19 +576,19 @@ def fig_online_example(task: str, draft: bool):
     for (_, r), dx in zip(fr.iterrows(), shift):
         ax.axvline(r.t_frame_s, color=INK2, lw=0.8, ls=(0, (3, 2)), zorder=1)
         ax.annotate(circled(r.k), (r.t_frame_s, 1.0), xycoords=('data', 'axes fraction'), xytext=(dx, 2),
-                    textcoords='offset points', ha='center', va='bottom', fontsize=8, color=INK)
+                    textcoords='offset points', ha='center', va='bottom', fontsize=12, color=INK)
     ax.set_xlim(0, t_end)
     ax.set_title(f"(b) {task_label(task)}, {par['model']}, one successful trial ({par['duration_s']:.1f} s)",
-                 fontsize=7.5, loc='left', pad=12)
+                 fontsize=12, loc='left', pad=18)
     h1, l1 = ax.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()
-    ax.legend(h1 + h2 + leg, l1 + l2 + [x.get_label() for x in leg], loc='upper center', ncol=3, fontsize=6.5,
-              bbox_to_anchor=(0.5, -0.3))
+    fig.legend(h1 + h2 + leg, l1 + l2 + [x.get_label() for x in leg], loc='lower center', ncol=3, fontsize=11,
+               bbox_to_anchor=(0.5, 0.0), borderaxespad=0.2, handlelength=1.8, columnspacing=1.2, labelspacing=0.3)
     name = {'bp': 'figO4_online_example_bp', 'cs': 'figO5_online_example_bo'}[task]
     data = pd.concat([tr.assign(part='trace'), fr.assign(part='frame'), ov.rename(columns={'part': 'overlay'})
                       .assign(part='overlay')], ignore_index=True).assign(task=task, task_label=task_label(task),
                                                                           session=par['session'], trial=par['trial'])
-    save(fig, name, data, DRAFTS if draft else None)
+    save(fig, name, data, folder, exact=True)
     return name
 
 
@@ -674,7 +676,7 @@ def fig_online(want: set):
     draft = not par.get('confirmed')
     for f, task in (('O4', 'bp'), ('O5', 'cs')):
         if f in want:
-            out.append(('drafts/' if draft else '') + fig_online_example(task, draft))
+            out.append(('drafts/' if draft else '') + fig_online_example(task, DRAFTS if draft else None))
     for f, task in (('O6', 'bp'), ('O7', 'cs')):
         if f in want and par['commands'][task]['models']:
             out.append(('drafts/' if draft else '') + fig_commands(task, draft))
@@ -685,14 +687,21 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('figs', nargs='*', choices=list(FIGS), help='only these figures (default: all)')
     ap.add_argument('--draft', action='store_true',
-                    help='figures A-F into p/figures/drafts/ (not committed); nothing else is written')
+                    help='figures A-F, O4, O5 into p/figures/drafts/ (not committed); nothing else is written')
     a = ap.parse_args()
     style()
     want = set(a.figs or FIGS)
     if a.draft:
         want = set(a.figs or 'ABCDEF')
-        if want - set('ABCDEF'):
-            ap.error('--draft: only figures A-F')
+        if want - {*'ABCDEF', 'O4', 'O5'}:
+            ap.error('--draft: only figures A-F, O4, O5')
+        for f, task in (('O4', 'bp'), ('O5', 'cs')):
+            if f in want:
+                fig_online_example(task, FIG / 'drafts')
+        want -= {'O4', 'O5'}
+        if not want:
+            print('drafts ->', FIG / 'drafts')
+            return
     if want <= set(ONLINE):
         if 'O1' in want:
             fig_o1()

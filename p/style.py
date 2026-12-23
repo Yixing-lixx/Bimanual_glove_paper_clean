@@ -4,9 +4,9 @@ Only presentation; no analysis.
 
 Colours: the reference categorical palette of the dataviz guide (slots 1-3, validated all-pairs there): Direct blue,
 Staged-T orange, Staged-rel aqua; baselines in neutral greys with distinct markers; phases of rel
-and T with one ordinal ramp each (CT14-5): the hue of Staged-rel / Staged-T, 5 steps of equal OKLCH lightness distance
-(0.76 to 0.42, the same in both), light to dark; lightest step at least 2:1 on white. The blue ramp serves other
-ordinal values (amplitude in figure O1).
+and T with one ordinal ramp each, light to dark (CT14-5b): rel the blue ramp (steps 250-650), T an orange ramp (hue of
+Staged-T, 5 steps of equal OKLCH lightness distance, 0.76 to 0.42). The blue ramp also serves other ordinal values
+(amplitude in figure O1).
 """
 
 import matplotlib.pyplot as plt
@@ -15,9 +15,8 @@ INK, INK2, GRID, AXIS = '#191919', '#666666', '#e7e7e7', '#c2c2c2'
 STRUCT = {'Direct': '#257de0', 'Staged-T': '#f47230', 'Staged-rel': '#00b894'}
 BASE = {'Direct-GB': ('#666666', 's'), 'Direct-LSTM': ('#9c9c9c', 'D')}
 RAMP = ['#84b9f3', '#519ced', '#257de0', '#1b64be', '#0f4a96']
-RAMP_REL = ['#34cca7', '#05b08e', '#019376', '#03765e', '#015b48']
 RAMP_T = ['#ff8f5b', '#ec6b27', '#cb5201', '#a54102', '#803100']
-PHASE_RAMP = {'rel': RAMP_REL, 'T': RAMP_T}
+PHASE_RAMP = {'rel': RAMP, 'T': RAMP_T}
 MODELS = ['Direct-Linear', 'Staged-T-Linear', 'Staged-rel-Linear', 'Direct-GMR', 'Staged-T-GMR', 'Staged-rel-GMR',
           'Direct-GB', 'Direct-LSTM']
 TEMPO_LABEL = {'none': 'Original', 'global': 'Global ×1.5', 'local': 'Local ×2.5', 'pause': 'Pause 0.7 s'}

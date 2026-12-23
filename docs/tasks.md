@@ -91,7 +91,7 @@
 - 结果：会话 `20261209_p2test2`（137 次抽取，BP 65、BO 70 个计数试次）；三处记录一致（只多一个倒计时中取消、0 帧的文件夹）。成功 / 计数：BP Direct-Linear 10 / 10、Staged-T-Linear 8 / 10、Staged-rel-Linear 10 / 10、三个 GMR 0 / 5 终止、Direct-GB 6 / 10、Direct-LSTM 9 / 10；BO Direct-Linear 2 / 10、Staged-T-Linear 和 Staged-rel-Linear 0 / 5 终止、Direct-GMR 9 / 10、Staged-T-GMR 10 / 10、Staged-rel-GMR 10 / 10、Direct-GB 1 / 10、Direct-LSTM 9 / 10。见 steps.md「PO3 记录」。
 - 用户确认后定稿（见上「PO3 定稿」，CPO3-1b）。
 
-### T14.d 图 B 里 rel 和 T 用不同颜色（CT14-5·FIG；用户 2026-12-23）（2026-12-23 完成）
+### T14.d 图 B 里 rel 和 T 用不同颜色（CT14-5a、CT14-5b·FIG；用户 2026-12-23）（2026-12-23 完成）
 - 现在两条带都用同一个蓝色阶（`RAMP`，`phase_color`），分不出哪条是 rel、哪条是 T。改成两种色相，各自仍按阶段从浅到深：
   - rel（上带）：Staged-rel 的青绿色（`STRUCT['Staged-rel']` #00b894）为基础的 5 级色阶；
   - T（下带）：Staged-T 的橙色（`STRUCT['Staged-T']` #f47230）为基础的 5 级色阶。
@@ -100,7 +100,7 @@
 - 图 F 的两行阶段后验也跟着改，保持一致：Staged-T 行用 T 色阶，Staged-rel 行用 rel 色阶；底部的阶段图例改成两行（T、rel 各一行）。
 - `phase_color` 只在图 B、F 用；其他图（O1 的幅值色阶等）不动。数据 csv 数值不变。重新生成图 B、F，看一下 png。`p/README.md` 的样式一节同步。
 - 记录：steps.md「T14.d 记录」，方法详述第 8 节加一行，context 一句；本条移到「已完成」；一次提交。
-- 做了：见 steps.md「T14.d 记录」。
+- 做了：先按青绿 / 橙画；用户看图后改为 rel 用原来的蓝色阶、T 用橙色阶（CT14-5b）。见 steps.md「T14.d 记录」。
 
 ### T14.c 图 B、C、F 的标注说清楚，说明都画在图里（用户要求，2026-12-09；只改 `p/figures.py` 的标注，数值不变）（2026-12-09 完成）
 - **原则（用户）**：图里画了什么，就在图里标出来是什么。读图需要的说明都要在图片里（图例、坐标轴标签、刻度条、图内文字），不能只靠论文图注或 README。

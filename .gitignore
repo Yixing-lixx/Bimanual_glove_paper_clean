@@ -14,3 +14,6 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 ~$*
+
+# figure drafts for the user to check (T14.e)
+p/figures/drafts/

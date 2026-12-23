@@ -70,13 +70,21 @@ def labelled(d: pd.DataFrame) -> pd.DataFrame:
     return d.assign(unit_label=d.unit.map(unit_label), task_label=d.task.map(task_label))
 
 
-def save(fig, name: str, data: pd.DataFrame, folder: Path = None):
+def save(fig, name: str, data: pd.DataFrame, folder: Path = None, exact: bool = False):
+    """exact: keep the canvas as it is (its size is the printed size); otherwise crop to the drawing."""
     folder = folder or FIG
     folder.mkdir(parents=True, exist_ok=True)
-    fig.savefig(folder / f'{name}.pdf', bbox_inches='tight')
-    fig.savefig(folder / f'{name}.png', bbox_inches='tight')
+    kw = {} if exact else {'bbox_inches': 'tight'}
+    fig.savefig(folder / f'{name}.pdf', **kw)
+    fig.savefig(folder / f'{name}.png', **kw)
     data.to_csv(folder / f'{name}_data.csv', index=False)
     plt.close(fig)
+
+
+def axes_in(fig, left: float, top: float, w: float, h: float, **kw):
+    """Axes placed in inches from the left and top edges of the canvas (single-column figures, CT14-6)."""
+    W, H = fig.get_size_inches()
+    return fig.add_axes([left / W, 1 - (top + h) / H, w / W, h / H], **kw)
 
 
 def typical_unit(units: pd.DataFrame) -> str:
@@ -90,16 +98,15 @@ def s8_y(unit: str) -> tuple[list[str], list[np.ndarray], list[np.ndarray]]:
         return ids, [z[f't{i}_none_y'] for i in range(len(ids))], [z[f't{i}_none_mask'] for i in range(len(ids))]
 
 
-def fig_a(unit: str):
+def fig_a(unit: str, folder: Path = None):
     ids, ys, ms = s8_y(unit)
     with np.load(C.out_root() / 's9' / 'targets' / 'aligned' / f'{unit}.npz') as z:
         al = z['aligned'][:, :, list(z['candidates']).index('thumb_fingers')].astype(float)
     yall = np.concatenate([y[m] for y, m in zip(ys, ms)])
     al = al * (yall.std() + 1e-12) + yall.mean()
-    fig = plt.figure(figsize=(W2, 4.6))
-    gs = fig.add_gridspec(2, 6, height_ratios=(1.0, 1.0), hspace=0.75, wspace=0.9)
-    ax = [fig.add_subplot(gs[0, :3])]
-    ax.append(fig.add_subplot(gs[0, 3:], sharey=ax[0]))
+    fig = plt.figure(figsize=(W1, 5.9))
+    ax = [axes_in(fig, 0.48, 0.25, 2.94, 1.2)]
+    ax.append(axes_in(fig, 0.48, 2.13, 2.94, 1.2, sharey=ax[0]))
     rows = []
     for tid, y, m in zip(ids, ys, ms):
         t = np.arange(len(y)) / (len(y) - 1)
@@ -118,24 +125,26 @@ def fig_a(unit: str):
     rows += [{'panel': 'dba_aligned', 'trial_id': 'mean', 'label': 'mean', 'x': x, 'y': v} for x, v in zip(tm, tmpl)]
     ax[0].set(xlabel='normalised time', ylabel='y (palm lengths)',
               title=f'(a) {unit_label(unit)}: {len(ids)} trials, linear time')
-    ax[1].set(xlabel='DBA template axis (normalised)', title='(b) aligned on bimanual relation (DBA)')
-    ax[1].legend(loc='upper right')
+    ax[1].set(xlabel='DBA template axis (normalised)', ylabel='y (palm lengths)',
+              title='(b) aligned on bimanual relation (DBA)')
+    ax[1].legend(loc='upper right', fontsize=8, borderaxespad=0)
     # (c-e) candidates over the 38 units: y highlighted, the others in neutral grey; bar = median
     cand = pd.read_csv(C.out_root() / 's9' / 'targets' / 'units.csv')
     for j, (col, title) in enumerate((('consistency', '(c) consistency C'), ('roughness', '(d) roughness'),
-                                      ('R2_ceiling', '(e) noise ceiling R²max'))):
-        a = fig.add_subplot(gs[1, 2 * j:2 * j + 2])
+                                      ('R2_ceiling', '(e) noise ceiling\nR²max'))):
+        a = axes_in(fig, (0.32, 1.45, 2.66)[j], 4.12, 0.77, 1.0)
         for i, c in enumerate(CAND_ORDER):
             v = cand.loc[cand.candidate == c, col].to_numpy()
             x = i + np.random.default_rng(i).uniform(-0.18, 0.18, len(v))
-            a.scatter(x, v, s=6, color=STRUCT['Direct'] if c == 'thumb_fingers' else INK2,
+            a.scatter(x, v, s=4, color=STRUCT['Direct'] if c == 'thumb_fingers' else INK2,
                       alpha=0.8 if c == 'thumb_fingers' else 0.45, linewidth=0, zorder=2)
             a.plot([i - 0.3, i + 0.3], [np.median(v)] * 2, color=INK, lw=1.6, zorder=3)
             rows += [{'panel': col, 'trial_id': u, 'label': unit_label(u), 'x': c, 'y': w}
                      for u, w in zip(cand.loc[cand.candidate == c, 'unit'], v)]
-        a.set_xticks(range(len(CAND_ORDER)), [CAND_LABEL[c] for c in CAND_ORDER], rotation=60, ha='right')
+        a.set_xticks(range(len(CAND_ORDER)), [CAND_LABEL[c] for c in CAND_ORDER], rotation=90)
         a.set_title(title)
-    save(fig, 'figA_target', pd.DataFrame(rows))
+        a.title.set_x(-0.3)
+    save(fig, 'figA_target', pd.DataFrame(rows), folder, exact=True)
 
 
 def bands(ax, lab: np.ndarray, y0: float, h: float, k: int, seg: str):
@@ -204,21 +213,22 @@ def fig_b(unit: str):
     save(fig, 'figB_segmentation', pd.DataFrame(rows))
 
 
-def fig_c():
+def fig_c(folder: Path = None):
     seg = pd.read_csv(C.out_root() / 's9' / 'segmentation' / 'units.csv')
-    fig, ax = plt.subplots(1, 2, figsize=(W1 * 1.25, 2.3))
+    fig = plt.figure(figsize=(W1, 2.75))
+    ax = [axes_in(fig, 0.45, 0.4, 0.82, 1.9), axes_in(fig, 1.74, 0.4, 1.7, 1.9)]
     a = ax[0]                                   # AMI(rel, T): one value per unit, deterministic jitter
     jit = np.random.default_rng(0).uniform(-0.15, 0.15, len(seg))
     a.scatter(jit, seg.AMI_rel_T, s=14, color=STRUCT['Staged-rel'], edgecolor='white', linewidth=0.6, zorder=2)
     a.plot([-0.25, 0.25], [seg.AMI_rel_T.median()] * 2, color=INK, lw=2.0, zorder=3)
-    a.annotate(f'{seg.AMI_rel_T.median():.2f}', (0.28, seg.AMI_rel_T.median()), va='center', fontsize=7, color=INK)
+    a.annotate(f'{seg.AMI_rel_T.median():.2f}', (0.28, seg.AMI_rel_T.median()), va='center', fontsize=8, color=INK)
     a.set_xticks([])
     a.tick_params(axis='x', bottom=False)
     a.spines['bottom'].set_visible(False)       # no x quantity: the points are only spread sideways
-    a.set_xlim(-0.5, 0.75)
+    a.set_xlim(-0.32, 0.72)
     a.set_ylim(0, 1)
     a.set_ylabel('AMI(rel, T)')
-    a.set_title(f'{len(seg)} units (points jittered)')
+    a.set_title(f'{len(seg)} units\n(points jittered)')
     a = ax[1]
     q = ('track_T', 'track_rel')
     for _, r in seg.iterrows():
@@ -226,53 +236,59 @@ def fig_c():
     for x, col, c in ((0, q[0], STRUCT['Staged-T']), (1, q[1], STRUCT['Staged-rel'])):
         a.scatter(np.full(len(seg), x), seg[col], s=14, color=c, edgecolor='white', linewidth=0.6, zorder=2)
         a.plot([x - 0.18, x + 0.18], [seg[col].median()] * 2, color=INK, lw=2.0, zorder=3)
-        a.annotate(f'{seg[col].median():.2f}', (x + 0.2, seg[col].median()), va='center', fontsize=7, color=INK)
+        out = -1 if x == 0 else 1                # medians outside the pair, clear of the lines
+        a.annotate(f'{seg[col].median():.2f}', (x + 0.21 * out, seg[col].median()), va='center',
+                   ha='right' if x == 0 else 'left', fontsize=8, color=INK)
     better = int((seg[q[1]] > seg[q[0]]).sum())
     a.set_xticks([0, 1], ['Staged-T\n(gate T)', 'Staged-rel\n(gate rel)'])
-    a.set_xlim(-0.4, 1.55)
+    a.set_xlim(-0.6, 1.6)
     low = float(seg[list(q)].min().min())
-    a.set_ylim(low - 0.09, 1.01)
+    a.set_ylim(low - 0.13, 1.01)
     a.set_ylabel('online tracking rate')
-    a.set_title(f'rel > T in {better}/{len(seg)} units')
-    a.text(1.53, low - 0.085, 'share of frames where the\nonline phase = offline label;\nline = same unit', ha='right',
-           va='bottom', fontsize=6.5, color=INK2, linespacing=1.1)
-    fig.tight_layout(w_pad=1.2)
+    a.set_title(f'rel > T in\n{better}/{len(seg)} units')
+    a.text(1.58, low - 0.125, 'share of frames where the\nonline phase = offline label;\nline = same unit', ha='right',
+           va='bottom', fontsize=7, color=INK2, linespacing=1.1)
     save(fig, 'figC_segmentation_compare', labelled(seg[['unit', 'participant', 'task', 'c_hand', 'k', 'AMI_rel_T',
-                                                          'track_rel', 'track_T']]))
+                                                          'track_rel', 'track_T']]), folder, exact=True)
 
 
-def fig_d(units: pd.DataFrame):
+def fig_d(units: pd.DataFrame, folder: Path = None):
     d = units[units.tempo == 'none']
-    pos = [0, 1, 2, 3.6, 4.6, 5.6, 7.2, 8.2]
-    fig, ax = plt.subplots(figsize=(W2, 2.6))
+    pos = [0, 1, 2, 3.5, 4.5, 5.5, 7, 8]
+    fig = plt.figure(figsize=(W1, 3.4))
+    ax = axes_in(fig, 1.05, 0.25, 1.95, 2.7)                # models down the axis, medians in a column at the right
     rng = np.random.default_rng(0)
     for x, m in zip(pos, MODELS):
         v = d[d.model == m].R2.values
         if not len(v):
             continue
-        ax.boxplot(v, positions=[x], widths=0.5, showfliers=False, medianprops={'color': INK, 'lw': 1.5},
-                   boxprops={'color': AXIS}, whiskerprops={'color': AXIS}, capprops={'color': AXIS})
+        ax.boxplot(v, positions=[x], widths=0.62, showfliers=False, orientation='horizontal',
+                   medianprops={'color': INK, 'lw': 1.5}, boxprops={'color': AXIS}, whiskerprops={'color': AXIS},
+                   capprops={'color': AXIS})
         mk = BASE[m][1] if m in BASE else 'o'
-        ax.scatter(x + rng.uniform(-0.17, 0.17, len(v)), v, s=10, marker=mk, color=color_of(m), edgecolor='white',
-                   linewidth=0.5, zorder=3)
-        ax.annotate(f'{np.median(v):.3f}', (x, 1.02), ha='center', fontsize=7, color=INK, annotation_clip=False,
-                    xycoords=('data', 'axes fraction'))
-    ax.set_xticks(pos, [m.replace('-Linear', '').replace('-GMR', '').replace('Direct-', 'Direct-\n')
-                        if m not in BASE else m.replace('Direct-', 'Direct-\n') for m in MODELS])
-    for x, name in ((1, 'Linear'), (4.6, 'GMR'), (7.7, 'baselines')):
-        ax.annotate(name, (x, -0.24), xycoords=('data', 'axes fraction'), ha='center', fontsize=8, color=INK2)
-    ax.set_ylabel('R² (original tempo)')
+        ax.scatter(v, x + rng.uniform(-0.2, 0.2, len(v)), s=9, marker=mk, color=color_of(m), edgecolor='white',
+                   linewidth=0.4, zorder=3)
+        ax.annotate(f'{np.median(v):.3f}', (1.03, x), va='center', fontsize=8, color=INK, annotation_clip=False,
+                    xycoords=('axes fraction', 'data'))
+    ax.set_yticks(pos, MODELS, fontsize=8)
+    ax.set_ylim(8.6, -0.6)
+    ax.annotate('median', (1.03, 1.02), xycoords='axes fraction', va='bottom', fontsize=8, color=INK2,
+                annotation_clip=False)
+    ax.set_xlabel('R² (original tempo)')
     lo = np.floor(d.R2.min() * 10) / 10
-    ax.set_ylim(max(lo, -0.6), 1.0)
-    ax.set_title('Original-tempo R² of 38 units; numbers = medians', pad=14)
+    ax.set_xlim(max(lo, -0.6), 1.0)
+    ax.set_xticks([0, 0.25, 0.5, 0.75, 1.0], ['0', '0.25', '0.5', '0.75', '1'])
+    ax.set_title('38 units, original tempo')
     save(fig, 'figD_main_r2', labelled(d[d.model.isin(MODELS)][['unit', 'participant', 'task', 'c_hand', 'model', 'R2',
-                                                                 'RMSE', 'n_frames']]))
+                                                                 'RMSE', 'n_frames']]), folder, exact=True)
 
 
-def fig_e(units: pd.DataFrame):
+def fig_e(units: pd.DataFrame, folder: Path = None):
     g = units.groupby(['model', 'tempo']).R2
     s = pd.DataFrame({'median': g.median(), 'q25': g.quantile(0.25), 'q75': g.quantile(0.75)}).reset_index()
-    fig, ax = plt.subplots(1, 3, figsize=(W2, 2.3), sharey=True)
+    fig = plt.figure(figsize=(W1, 5.3))
+    ax = [axes_in(fig, 0.5, 0.25, 2.9, 1.2)]
+    ax += [axes_in(fig, 0.5, top, 2.9, 1.2, sharex=ax[0], sharey=ax[0]) for top in (1.75, 3.25)]
     x = np.arange(len(EV.TEMPOS))
     groups = (('Linear', MODELS[0:3]), ('GMR', MODELS[3:6]), ('Baselines', MODELS[6:8]))
     for a, (name, ms) in zip(ax, groups):
@@ -284,13 +300,17 @@ def fig_e(units: pd.DataFrame):
             mk = BASE[m][1] if m in BASE else 'o'
             a.errorbar(x + off, r['median'], yerr=[r['median'] - r.q25, r.q75 - r['median']], color=color_of(m),
                        marker=mk, ms=4, lw=1.4, elinewidth=0.8, capsize=0, label=m)
-        a.set_xticks(x, [TEMPO_LABEL[t].replace(' ', '\n', 1) for t in EV.TEMPOS])
+        a.set_xticks(x, [TEMPO_LABEL[t].replace(' ', '\n', 1) for t in EV.TEMPOS], fontsize=8)
         a.set_title(name)
-    ax[0].set_ylabel('R² (median, IQR)')
+        a.set_ylabel('R² (median, IQR)')
+        a.tick_params(labelbottom=a is ax[-1])
     handles = ([plt.Line2D([], [], color=c, marker='o', ms=4, lw=1.4) for c in STRUCT.values()]
                + [plt.Line2D([], [], color=c, marker=mk, ms=4, lw=1.4) for c, mk in BASE.values()])
-    fig.legend(handles, list(STRUCT) + list(BASE), loc='lower center', ncol=5, bbox_to_anchor=(0.5, -0.17))
-    save(fig, 'figE_tempo', s[s.model.isin(MODELS)])
+    names = list(STRUCT) + list(BASE)
+    for part, y in ((slice(0, 3), 0.04), (slice(3, 5), 0.0)):
+        fig.legend(handles[part], names[part], loc='lower center', ncol=3, bbox_to_anchor=(0.53, y), fontsize=8,
+                   borderaxespad=0.2)
+    save(fig, 'figE_tempo', s[s.model.isin(MODELS)], folder, exact=True)
 
 
 def example_trial(unit: str) -> str:
@@ -304,13 +324,19 @@ def example_trial(unit: str) -> str:
     return ids[int(np.argsort(r2)[len(r2) // 2])]
 
 
-def fig_f(units: pd.DataFrame, unit: str) -> str:
+def fig_f(units: pd.DataFrame, unit: str, folder: Path = None) -> str:
     z = np.load(C.out_root() / 's7' / 'pred' / f'{unit}.npz')
     ids = [str(t) for t in z['trial_ids']]
     tid = example_trial(unit)
     show = ['Direct-Linear', 'Staged-T-Linear', 'Staged-rel-Linear', 'Direct-LSTM']
-    gates = (('T', 'Staged-T gate (phases of T)'), ('rel', 'Staged-rel gate (phases of rel)'))
-    fig, ax = plt.subplots(3, 2, figsize=(W2, 4.0), sharex='col', gridspec_kw={'height_ratios': [2.2, 0.8, 0.8]})
+    gates = (('T', 'Staged-T gate'), ('rel', 'Staged-rel gate'))
+    fig = plt.figure(figsize=(W1, 5.12))
+    ax = np.empty((3, 2), dtype=object)
+    for c, left in enumerate((0.46, 2.02)):
+        for r_, (top, h) in enumerate(((0.25, 1.65), (2.02, 0.62), (2.74, 0.62))):
+            ax[r_, c] = axes_in(fig, left, top, 1.42, h, sharex=ax[0, c] if r_ else None,
+                                sharey=ax[r_, 0] if c else None)
+            ax[r_, c].tick_params(labelbottom=r_ == 2, labelleft=c == 0)
     rows = []
     k = 1
     for c, w in enumerate(('none', 'pause')):
@@ -328,7 +354,7 @@ def fig_f(units: pd.DataFrame, unit: str) -> str:
             rows += [{'tempo': w, 'series': name, 't_s': a_, 'value': float(b)} for a_, b in zip(t, p)]
         rows += [{'tempo': w, 'series': 'y', 't_s': a_, 'value': float(b), 'scored': bool(s_)}
                  for a_, b, s_ in zip(t, y, m)]
-        a.set_title(f'({"ab"[c]}) {trial_label(tid)}, {TEMPO_LABEL[w].lower()}')
+        a.set_title(f'(a) {trial_label(tid)}, original' if c == 0 else f'(b) same, {TEMPO_LABEL[w].lower()}')
         for r_, (p, name) in zip((1, 2), gates):
             g = z[f'{key}_gamma_{p}'].astype(float)
             k = g.shape[1]
@@ -337,7 +363,7 @@ def fig_f(units: pd.DataFrame, unit: str) -> str:
             ax[r_, c].set_yticks([0, 1])
             ax[r_, c].spines['left'].set_bounds(0, 1)
             ax[r_, c].grid(False)
-            ax[r_, c].text(0.0, 1.0, name, transform=ax[r_, c].transAxes, ha='left', va='top', fontsize=7,
+            ax[r_, c].text(0.0, 1.0, name, transform=ax[r_, c].transAxes, ha='left', va='top', fontsize=8,
                            color=INK)
             rows += [{'tempo': w, 'series': f'gamma_{p}_{j + 1}', 't_s': a_, 'value': float(b)}
                      for j in range(k) for a_, b in zip(t, g[:, j])]
@@ -356,18 +382,18 @@ def fig_f(units: pd.DataFrame, unit: str) -> str:
         ax[2, c].set_xlabel('time (s)')
     ax[0, 0].set_ylabel('y (palm lengths)')
     ax[1, 0].set_ylabel('phase posterior γ')
-    p1, p2 = ax[1, 0].get_position(), ax[2, 0].get_position()
-    ax[0, 0].yaxis.set_label_coords(-0.1, 0.5)
-    ax[1, 0].yaxis.set_label_coords(-0.1, ((p1.y1 + p2.y0) / 2 - p1.y0) / p1.height)
+    ax[0, 0].yaxis.set_label_coords(-0.23, 0.5)
+    ax[1, 0].yaxis.set_label_coords(-0.23, -0.08)           # middle of the two rows
     h, l_ = ax[0, 0].get_legend_handles_labels()
-    fig.legend(h, l_, loc='lower center', ncol=5, bbox_to_anchor=(0.5, -0.07), handlelength=2.4, columnspacing=1.2)
+    H = fig.get_figheight()
+    kw = {'loc': 'upper center', 'fontsize': 8, 'borderaxespad': 0, 'handletextpad': 0.5}
+    fig.legend(h, l_, ncol=2, bbox_to_anchor=(0.5, 1 - 3.82 / H), handlelength=2.2, columnspacing=1.5, **kw)
     # phase legend, one row per segmentation (the legend fills column by column)
     phases = [plt.Rectangle((0, 0), 1, 1, color=phase_color(j, k, p), lw=0) for j in range(k) for p, _ in gates]
-    fig.legend(phases, [f'{p} phase {j + 1}' for j in range(k) for p, _ in gates], loc='upper center', ncol=k,
-               bbox_to_anchor=(0.5, -0.045),
-               title='γ rows, stacked: probability of each phase from the online HMM (sums to 1)',
-               title_fontsize=7)
-    save(fig, 'figF_example', pd.DataFrame(rows))
+    fig.legend(phases, [f'{p} phase {j + 1}' for j in range(k) for p, _ in gates], ncol=k,
+               bbox_to_anchor=(0.5, 1 - 4.4 / H), handlelength=1.0, columnspacing=0.8,
+               title='γ rows, stacked: probability of each phase\nfrom the online HMM (sums to 1)', title_fontsize=8, **kw)
+    save(fig, 'figF_example', pd.DataFrame(rows), folder, exact=True)
     return tid
 
 
@@ -657,9 +683,15 @@ def fig_online(want: set):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('figs', nargs='*', choices=list(FIGS), help='only these figures (default: all)')
+    ap.add_argument('--draft', action='store_true',
+                    help='figures A, C-F into p/figures/drafts/ (not committed); nothing else is written')
     a = ap.parse_args()
     style()
     want = set(a.figs or FIGS)
+    if a.draft:
+        want = set(a.figs or 'ACDEF')
+        if want - set('ACDEF'):
+            ap.error('--draft: only figures A, C, D, E, F')
     if want <= set(ONLINE):
         if 'O1' in want:
             fig_o1()
@@ -667,12 +699,16 @@ def main():
         return
     units = pd.read_csv(C.out_root() / 's7' / 'units.csv')
     unit = typical_unit(units)
-    draw = {'A': lambda: fig_a(unit), 'B': lambda: fig_b(unit), 'C': fig_c, 'D': lambda: fig_d(units),
-            'E': lambda: fig_e(units)}
+    to = FIG / 'drafts' if a.draft else None
+    draw = {'A': lambda: fig_a(unit, to), 'B': lambda: fig_b(unit), 'C': lambda: fig_c(to),
+            'D': lambda: fig_d(units, to), 'E': lambda: fig_e(units, to)}
     for f in 'ABCDE':
         if f in want:
             draw[f]()
-    tid = fig_f(units, unit) if 'F' in want else None
+    tid = fig_f(units, unit, to) if 'F' in want else None
+    if a.draft:
+        print('drafts ->', to)
+        return
     if tid is None:                                          # the example trial of params.json without drawing F
         tid = example_trial(unit)
     json.dump({'typical_unit': unit, 'typical_unit_label': unit_label(unit),

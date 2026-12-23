@@ -1513,3 +1513,9 @@ RMSE：
 - 图 O5 换试次：扫了 p2test2 全部成功的 BO 试次，按两次握持（指令高于 30 kPa 至少 0.5 s）之间实测气压的回落排序，再看其中 6 个的曲线和画面。075 回落 36 kPa，两次握持、一次松开，曲线最干净；回落更大的（最多约 50 kPa）有的开合次数多，有的超过 20 s。①不用规则选到的 0.97 s，因为那帧没检出 c 手。
 - 局限：③ 的部分松开在气压和 ŷ 上明显，画面里手套外形变化不大。
 - 运行：`python scripts/po3_eval.py --align norm --trial-bo 20261209_p2test2/075_cs_aR_Staged-rel-GMR --frames-bo 0.3,4.24,6.22,11.0 --confirmed`，再 `python p/figures.py O4 O5`。图 O6、O7、表 O3 和 `results/online/` 不变。
+
+## PO3.b 记录 · 图 O6、O7 上下排列、单栏（CPO3-1e，2026-12-23）
+
+- `p/figures.py` 的 `fig_commands`：两个模型上下两行，共用横轴，纵轴同一范围（0–64.8 kPa）；画布 3.5 × 3.95 in，加上图例后导出的 png 为 3.44 × 4.2 in。每行标题一行，归一化方式写在横轴（`time / trial duration (go to stop)`）；图下一个图例，`one trial` 用两个模型的颜色。标题 8 pt、刻度和图例 7 pt，与图 O1 相同。
+- 数值不变：`figO6_commands_bp_data.csv`、`figO7_commands_bo_data.csv` 逐字节不变。
+- 运行：`python p/figures.py O6 O7`。确认前的草图版式（每个模型 × 两种对齐）不变。

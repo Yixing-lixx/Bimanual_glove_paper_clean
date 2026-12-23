@@ -16,7 +16,7 @@ its data as csv, in p/figures/.
     O4, O5 online example, BP / BO: (a) 3-4 video frames of one trial cropped to the hands, with the c hand
        (MediaPipe) and the a-wrist patch as the control page drew them; (b) y-hat (left axis) and the command and
        measured pressure (right axis) over the trial, the frame times marked
-    O6, O7 the command pressure of the 10 counted trials of each chosen 10 / 10 model (one panel each), BP / BO,
+    O6, O7 the command pressure of the 10 counted trials of each chosen 10 / 10 model (one row each), BP / BO,
        aligned at the start of closing or over the trial's duration, with the median
     O4-O7 are drafts in <BG_OUT>/po3/drafts/ (kept apart from p/figures/: the frames show the participant's hands) until
     scripts/po3_eval.py has run with --confirmed (tasks.md PO3); the drafts of O6, O7 show each model with both time
@@ -564,7 +564,8 @@ def fig_online_example(task: str, draft: bool):
 
 
 def commands_panel(ax, cm: pd.DataFrame, md: pd.DataFrame, model: str, align: str, p_max: float, task: str,
-                   tag: str = ''):
+                   tag: str = None):
+    """One model's trials and median. With tag (the paper figure): one-line title, no legend or x label of its own."""
     col = color_of(model)
     x = 't_rel_s' if align == 'close' else 't_norm'
     d = cm[cm.model == model]
@@ -583,10 +584,14 @@ def commands_panel(ax, cm: pd.DataFrame, md: pd.DataFrame, model: str, align: st
         how = 'time normalised to each trial (go to stop)'
     n = d.trial.nunique()
     k = int((d.drop_duplicates('trial')['mark'] == 'success').sum())
-    ax.set_title(f'{tag}{task_label(task)}, {model}: n = {n} trials, {k} successful\n{how}; p_max {p_max:g} kPa',
-                 fontsize=7, loc='left')
     ax.set_ylabel('command pressure (kPa)')
     ax.set_ylim(0, p_max * 1.08)
+    if tag is not None:
+        ax.set_xlabel('')
+        ax.set_title(f'{tag}{task_label(task)}, {model}, {k} / {n} successful', loc='left')
+        return
+    ax.set_title(f'{task_label(task)}, {model}: n = {n} trials, {k} successful\n{how}; p_max {p_max:g} kPa',
+                 fontsize=7, loc='left')
     ax.plot([], [], color=col, lw=0.6, alpha=0.7, label='one trial')
     h, lab = ax.get_legend_handles_labels()
     order = [lab.index(x) for x in ('one trial', 'median over trials', f'50 % of p_max = {0.5 * p_max:g} kPa')]
@@ -595,8 +600,8 @@ def commands_panel(ax, cm: pd.DataFrame, md: pd.DataFrame, model: str, align: st
 
 
 def fig_commands(task: str, draft: bool):
-    """Figure O6 (BP) / O7 (BO): the command pressure of the counted trials of each chosen 10 / 10 model, overlaid,
-    one panel per model."""
+    """Figure O6 (BP) / O7 (BO): the command pressure of the counted trials of each chosen 10 / 10 model, overlaid;
+    single column, one row per model, one legend (CPO3-1e)."""
     par = po3_params()
     cm = pd.read_csv(PO3 / f'commands_{task}.csv')
     md = pd.read_csv(PO3 / f'commands_{task}_median.csv')
@@ -611,14 +616,19 @@ def fig_commands(task: str, draft: bool):
         fig.tight_layout(h_pad=1.2)
         save(fig, name, cm, DRAFTS)
         return name
-    fig, axes = plt.subplots(1, len(models), figsize=(W2 if len(models) > 1 else W1, 2.6), squeeze=False,
-                             sharey=True)
-    for j, model in enumerate(models):
-        commands_panel(axes[0, j], cm, md, model, par['align'], p_max, task, f'({"abcd"[j]}) ' if len(models) > 1
-                       else '')
-        if j:
-            axes[0, j].set_ylabel('')
-    fig.tight_layout(w_pad=1.5)
+    n = len(models)
+    fig, axes = plt.subplots(n, 1, figsize=(W1, 1.75 * n + 0.45), squeeze=False, sharex=True, sharey=True)
+    for i, model in enumerate(models):
+        commands_panel(axes[i, 0], cm, md, model, par['align'], p_max, task, f'({"abcd"[i]}) ' if n > 1 else '')
+    axes[-1, 0].set_xlabel('time / trial duration (go to stop)' if par['align'] == 'norm'
+                           else 'time from the start of closing (s)')
+    fig.tight_layout(h_pad=0.8)
+    trial = tuple(plt.Line2D([], [], color=color_of(m), lw=1.0, alpha=0.7) for m in models)
+    med = plt.Line2D([], [], color=INK, lw=1.8)
+    half = plt.Line2D([], [], color=AXIS, lw=0.8, ls=(0, (2, 2)))
+    fig.legend([trial, med, half], ['one trial', 'median over trials', f'50 % of p_max = {0.5 * p_max:g} kPa'],
+               handler_map={tuple: HandlerTuple(ndivide=None, pad=0.3)}, loc='upper center', ncol=3,
+               bbox_to_anchor=(0.5, 0.01), handlelength=1.8, columnspacing=1.0, handletextpad=0.5)
     save(fig, name, pd.concat([cm[cm.model.isin(models)].assign(part='trial'),
                                md[md.model.isin(models) & (md['align'] == par['align'])].assign(part='median')],
                               ignore_index=True))

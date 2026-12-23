@@ -472,22 +472,6 @@ def draw_hand(ax, pts: np.ndarray, color: str):
     ax.scatter(pts[:, 0], pts[:, 1], s=3, color=color, zorder=3, linewidth=0)
 
 
-EVENT_DEF = {'open': '0.3 s after the go', 'close': 'command first above 50 % of p_max',
-             'peak': 'measured maximum', 'release': 'then command first below 50 % of p_max'}
-
-
-def event_text(events) -> str:
-    """The frame times' definitions, one line; the 'grasp' rule's three share one sentence."""
-    if 'grasp' in events.values:
-        rest = [(k, e) for k, e in events.items() if e not in ('grasp', 'hold', 'grasp_end')]
-        ks = ''.join(circled(k) for k, e in events.items() if e in ('grasp', 'hold', 'grasp_end'))
-        names = [e for e in events.values if e in ('grasp', 'hold', 'grasp_end')]
-        span = (('start, middle and end' if len(names) == 3 else 'start and end')
-                + ' of the longest stretch with the command above 50 % of p_max')
-        return '   '.join([f'{circled(k)} {EVENT_DEF[e]}' for k, e in rest] + [f'{ks} {span}'])
-    return '   '.join(f'{circled(k)} {EVENT_DEF.get(e, e)}' for k, e in events.items())
-
-
 def fig_online_example(task: str, draft: bool):
     """Figure O4 (BP) / O5 (BO): video frames of one trial with the overlay, then y-hat and pressure over time."""
     import matplotlib.image as mpimg
@@ -497,9 +481,9 @@ def fig_online_example(task: str, draft: bool):
     tr = pd.read_csv(PO3 / f'example_{task}_trace.csv')
     n = len(fr)
     w, h = fr.x1[0] - fr.x0[0], fr.y1[0] - fr.y0[0]
-    # layout in inches (user, 2026-12-09: larger frames, flatter plot): the frames span the whole width, the plot
-    # keeps room for its two y labels
-    gap, plot_h, bottom, mid, top = 0.05, 1.2, 0.75, 0.62, 0.42
+    # layout in inches (CPO3-1c): the frames span the whole width, the plot keeps room for its two y labels; mid holds
+    # the circled numbers and the one-line title of (b)
+    gap, plot_h, bottom, mid, top = 0.05, 1.3, 0.75, 0.32, 0.38
     fw = (W2 - (n - 1) * gap) / n
     img_h = fw * h / w
     H = bottom + plot_h + mid + img_h + top
@@ -524,7 +508,7 @@ def fig_online_example(task: str, draft: bool):
         for sp in ax.spines.values():
             sp.set_visible(False)
         if k == 0:
-            ax.annotate('(a) Video frames of the trial, cropped to the hands, with what the control page drew',
+            ax.annotate('(a) Video frames, cropped to the hands',
                         (0, 1), xycoords='axes fraction', xytext=(0, 14), textcoords='offset points', fontsize=7.5,
                         va='bottom')
     leg = [plt.Line2D([], [], color=HAND_COLOR['c'], lw=1.2, marker='.', ms=3, label='c hand (MediaPipe)'),
@@ -532,11 +516,11 @@ def fig_online_example(task: str, draft: bool):
                       label='a wrist (colour patch)')]
     if (ov.part == 'a').any():
         leg.insert(1, plt.Line2D([], [], color=HAND_COLOR['a'], lw=1.2, label='a hand (MediaPipe, when found)'))
-    ax = fig.add_axes([0.55 / W2, bottom / H, (W2 - 1.15) / W2, plot_h / H])
+    ax = fig.add_axes([0.72 / W2, bottom / H, (W2 - 1.27) / W2, plot_h / H])
     y = tr[tr.signal == 'y_hat']
     col = color_of(par['model'])
     ax.plot(y.t_s, y.value, color=col, lw=1.3, label=f"ŷ, {par['model']}")
-    ax.set_ylabel('ŷ, a-hand opening (palm lengths)')
+    ax.set_ylabel('ŷ, a-hand opening\n(palm lengths, axis\ninverted: up = closed)', fontsize=7)
     ax.set_xlabel('time from the go (s)')
     ax2 = ax.twinx()
     c = tr[tr.signal == 'p_cmd']
@@ -551,7 +535,7 @@ def fig_online_example(task: str, draft: bool):
     top = np.nanmax([m.value.max(), c.value.max()])
     ax2.set_ylim(0, top * 1.22)
     yl = ax.get_ylim()
-    ax.set_ylim(yl[0], yl[1] + (yl[1] - yl[0]) * 0.22)
+    ax.set_ylim(yl[1], yl[0] - (yl[1] - yl[0]) * 0.22)       # inverted: up = closed, as the pressure (CPO3-1c)
     t_end = max(y.t_s.max(), c.t_s.max())
     ts = fr.t_frame_s.values
     near = np.diff(ts) < 0.03 * t_end                    # labels of frames this close are pushed apart
@@ -563,9 +547,8 @@ def fig_online_example(task: str, draft: bool):
         ax.annotate(circled(r.k), (r.t_frame_s, 1.0), xycoords=('data', 'axes fraction'), xytext=(dx, 2),
                     textcoords='offset points', ha='center', va='bottom', fontsize=8, color=INK)
     ax.set_xlim(0, t_end)
-    defs = event_text(fr.set_index('k').event)
-    ax.set_title(f"(b) {task_label(task)}, {par['model']}, one successful trial ({par['duration_s']:.1f} s)\n{defs}",
-                 fontsize=7, loc='left', pad=12)
+    ax.set_title(f"(b) {task_label(task)}, {par['model']}, one successful trial ({par['duration_s']:.1f} s)",
+                 fontsize=7.5, loc='left', pad=12)
     h1, l1 = ax.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()
     ax.legend(h1 + h2 + leg, l1 + l2 + [x.get_label() for x in leg], loc='upper center', ncol=3, fontsize=6.5,

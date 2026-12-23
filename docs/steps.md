@@ -1488,3 +1488,19 @@ RMSE：
 
 - `p/figures.py` 的 `fig_o1`：去掉单周期均值和范围，只画 0–50、0–100 kPa 各一次测试的第 2–4 个周期（4–16 s），指令虚线、实测实线；宽 3.5 in（`W1`）、高 2.15 in。数据来自 `out/po2/traces.csv`，没有重算；`figO1_glove_sine_data.csv` 只留这些曲线。表 O1 不变。
 - 运行：`python p/figures.py O1`。这次在云端 Linux 上画，没有 Segoe UI，用的是备用字体 DejaVu Sans；在用户电脑上重跑同一命令即可和其他图字体一致。
+
+## PO3.a 记录 · 图 O4、O5 改版（CPO3-1c、CPO3-1d，2026-12-23）
+
+- 版式：ŷ 左轴反向（往上 = 合拢），数值不变；(b) 标题一行，不写选帧定义；(a)(b) 之间 0.62 → 0.32 in（放得下标题和圈号）；曲线高 1.2 → 1.3 in。
+- 选帧规则：`glove_console/eval_results.py` 的 `state_times`（`po3_eval.py --events state`，现为默认）；`tests/test_eval_results.py` 4 / 4 通过。旧规则 `first`、`grasp` 保留。
+- 帧（`out/po3/example_<task>_frames.csv`；帧号从 0 数）：
+
+| 图 | 试次 | ① | ② | ③ | ④ | 最小间隔 |
+|---|---|---|---|---|---|---|
+| O4 BP | `049_bp_aR_Direct-Linear`（7.7 s） | 0.30 s（帧 8）张开 | 3.34 s（帧 99）握持 | 6.93 s（帧 206）松开后张开 | — | 3.04 s（39 %） |
+| O5 BO | `075_cs_aR_Staged-rel-GMR`（12.0 s） | 0.29 s（帧 9）张开 | 4.22 s（帧 127）握持 | 6.22 s（帧 187）中间张开 | 11.01 s（帧 330）松开后张开 | 1.99 s（17 %） |
+
+- 帧号核对：两个试次的 `video.mp4` 帧数都等于 `frames.csv` 里 lost = 0 的行数。
+- 图 O5 换试次：扫了 p2test2 全部成功的 BO 试次，按两次握持（指令高于 30 kPa 至少 0.5 s）之间实测气压的回落排序，再看其中 6 个的曲线和画面。075 回落 36 kPa，两次握持、一次松开，曲线最干净；回落更大的（最多约 50 kPa）有的开合次数多，有的超过 20 s。①不用规则选到的 0.97 s，因为那帧没检出 c 手。
+- 局限：③ 的部分松开在气压和 ŷ 上明显，画面里手套外形变化不大。
+- 运行：`python scripts/po3_eval.py --align norm --trial-bo 20261209_p2test2/075_cs_aR_Staged-rel-GMR --frames-bo 0.3,4.24,6.22,11.0 --confirmed`，再 `python p/figures.py O4 O5`。图 O6、O7、表 O3 和 `results/online/` 不变。

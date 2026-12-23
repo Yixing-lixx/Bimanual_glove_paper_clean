@@ -93,6 +93,23 @@ def test_events():
     assert E.event_times(out.assign(p_cmd=10.0), 60.0)['close'] is None
 
 
+def test_state_times():
+    """Two holds: open / hold / reopen follow y-hat and the measured pressure; partial needs the minimum distance."""
+    t = np.arange(0, 20, 0.02)
+    cmd = np.where(((t >= 3) & (t < 7)) | ((t >= 11) & (t < 14)), 50.0, 10.0)
+    meas = np.where(((t >= 3) & (t < 7)) | ((t >= 11) & (t < 15)), 50.0, 10.0)     # deflates 1 s after the command
+    out = pd.DataFrame({'t': t, 'mode': 'trial', 'p_cmd': cmd, 'p_meas': meas})
+    y = np.ones(len(t))
+    for at, v in ((1, 2.0), (9, 1.8), (14.5, 3.0), (17, 2.5)):                     # 14.5: glove still pressurised
+        y[int(round(at / 0.02))] = v
+    fr = pd.DataFrame({'t': t, 'y_hat': y, 'lost': 0})
+    s = E.state_times(fr, out, 60.0)
+    assert np.allclose([s[k] for k in ('open', 'hold', 'partial', 'reopen')], [1, 5, 9, 17], atol=0.03), s
+    y[int(round(9 / 0.02))], y[int(round(7.5 / 0.02))] = 1.0, 1.8                  # 2.5 s from hold < 15 % of 20 s
+    assert E.state_times(fr.assign(y_hat=y), out, 60.0)['partial'] is None
+    assert E.state_times(fr, out.assign(p_cmd=10.0), 60.0)['hold'] is None
+
+
 def test_video_frame_and_box():
     fr = pd.DataFrame({'t': [0.0, 0.1, 0.2, 0.3], 'lost': [0, 1, 0, 0]})
     assert E.video_frame_of(fr, 0.19) == (1, 0.2)           # the lost frame has no video frame

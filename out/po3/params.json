@@ -8,7 +8,7 @@
   ],
   "confirmed": true,
   "n_frames": 4,
-  "events": "first",
+  "events": "state",
   "margin_frame_height": 0.15,
   "aspect": null,
   "align": "norm",
@@ -21,18 +21,19 @@
       "duration_s": 7.7155,
       "p_max_kpa": 60.0,
       "events": {
-        "open": 0.3,
-        "close": 0.9755,
-        "peak": 3.9354,
-        "release": 3.9954
+        "open": 0.2995,
+        "hold": 3.33535,
+        "partial": null,
+        "reopen": 6.9257
       },
       "frames": [
         "open",
-        "close",
-        "peak",
-        "release"
+        "hold",
+        "reopen"
       ],
-      "not_found": [],
+      "not_found": [
+        "partial"
+      ],
       "box_px": [
         70,
         157,
@@ -42,29 +43,29 @@
     },
     "cs": {
       "session": "20261209_p2test2",
-      "trial": "074_cs_aR_Staged-rel-GMR",
+      "trial": "075_cs_aR_Staged-rel-GMR",
       "model": "Staged-rel-GMR",
-      "draw": 71,
-      "duration_s": 12.5159,
+      "draw": 72,
+      "duration_s": 11.9848,
       "p_max_kpa": 60.0,
       "events": {
-        "open": 0.3,
-        "close": 1.5156,
-        "peak": 9.1355,
-        "release": 10.2557
+        "open": 0.9729,
+        "hold": 4.2374,
+        "partial": null,
+        "reopen": 11.838
       },
       "frames": [
-        "open",
-        "close",
-        "peak",
-        "release"
+        "given 1",
+        "given 2",
+        "given 3",
+        "given 4"
       ],
       "not_found": [],
       "box_px": [
-        69,
-        44,
+        49,
+        62,
         1280,
-        636
+        622
       ]
     }
   },
@@ -103,6 +104,7 @@
       "hold": "middle of that stretch",
       "grasp_end": "end of that stretch"
     },
+    "state": "open: y-hat maximum before the first closing; hold: middle of the longest stretch with the command above 50 % of p_max; partial: y-hat maximum between two holds, only if 0.15 x the duration from the others; reopen: y-hat maximum after the last release once the measured pressure is below 50 % of p_max",
     "commands": "counted trials of a 10 / 10 model; median where at least half have data"
   }
 }

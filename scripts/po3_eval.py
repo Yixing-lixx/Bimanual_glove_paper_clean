@@ -8,7 +8,10 @@ disagreement is listed in eval_checks.csv; nothing is corrected.
 
 Figure inputs (p/figures.py), from the formal sessions:
   O4, O5  example trial per task: the successful trial with video.mp4 whose duration is the median (closest to it;
-          the earlier draw of a tie), or --trial-bp / --trial-bo. Frame times (default 4): 1 open (0.3 s after the
+          the earlier draw of a tie), or --trial-bp / --trial-bo. Frame times: --events state (default, CPO3-1c):
+          open before closing, middle of the longest hold, open again after the release, and a partial release
+          between two holds when it is far enough from the others (eval_results.state_times). Earlier rules:
+          --events first (4 frames): 1 open (0.3 s after the
           go), 2 close (command first above 50 % of p_max), 3 peak (measured pressure maximum), 4 release (after 3,
           command first below 50 % of p_max); --events grasp: 2-4 = start, middle and end of the longest stretch
           with the command above 50 % of p_max; --n-frames 3 drops 3; --frames-bp / --frames-bo give times (s). Each
@@ -34,7 +37,8 @@ Output: results/online/eval_trials.csv     one row per pressurised evaluation tr
         example_<task>_<k>.png, commands_<task>.csv, commands_<task>_median.csv
 
 Run:  python scripts/po3_eval.py
-      python scripts/po3_eval.py --align norm --confirmed        (the choices of 2026-12-09, CPO3-1b)
+      python scripts/po3_eval.py --align norm --trial-bo 20261209_p2test2/075_cs_aR_Staged-rel-GMR \\
+          --frames-bo 0.3,4.24,6.22,11.0 --confirmed      (the paper's figures: CPO3-1b, CPO3-1c, CPO3-1d)
 """
 
 import argparse
@@ -54,7 +58,9 @@ from glove_console import eval_results as E  # noqa: E402
 
 MODELS = ['Direct-Linear', 'Staged-T-Linear', 'Staged-rel-Linear', 'Direct-GMR', 'Staged-T-GMR', 'Staged-rel-GMR',
           'Direct-GB', 'Direct-LSTM']
-EVENTS = {'first': ('open', 'close', 'peak', 'release'), 'grasp': ('open', 'grasp', 'hold', 'grasp_end')}
+EVENTS = {'state': ('open', 'hold', 'partial', 'reopen'),
+          'first': ('open', 'close', 'peak', 'release'),
+          'grasp': ('open', 'grasp', 'hold', 'grasp_end')}
 GRID = {'close': 0.02, 'norm': 0.005}        # median grid step: s (aligned at close) / share of the duration
 
 
@@ -91,10 +97,10 @@ def example(root: Path, row: pd.Series, n_frames: int, times, margin: float, asp
     meta, fr, op = E.read_trial(folder)
     op = op[op['mode'] == 'trial']
     p_max = float(meta['mapping']['p_max'])
-    ev = E.event_times(op, p_max, rule)
+    ev = E.state_times(fr, op, p_max) if rule == 'state' else E.event_times(op, p_max, rule)
     missing = []
     if times is None:
-        names = [e for e in EVENTS[rule] if not (n_frames == 3 and e in ('peak', 'hold'))]
+        names = [e for e in EVENTS[rule] if not (rule != 'state' and n_frames == 3 and e in ('peak', 'hold'))]
         missing = [e for e in names if ev[e] is None]
         sel = [(e, ev[e]) for e in names if ev[e] is not None]
     else:
@@ -108,6 +114,8 @@ def example(root: Path, row: pd.Series, n_frames: int, times, margin: float, asp
     imgs = read_frames(folder / 'video.mp4', [v for v, _ in vid])
     kept = fr[fr['lost'] == 0].index.values
     task = row.task
+    for f in out.glob(f'example_{task}_[0-9].png'):         # an earlier run may have written more frames
+        f.unlink()
     frames, overlay = [], []
     for k, ((name, t), (vi, vt)) in enumerate(zip(sel, vid), 1):
         cv2.imwrite(str(out / f'example_{task}_{k}.png'), imgs[vi][y0:y1, x0:x1])
@@ -185,9 +193,9 @@ def main():
     ap.add_argument('--trial-bo', help='example trial of BO (figure O5) as <session>/<trial>')
     ap.add_argument('--frames-bp', type=fmt_times, help='frame times (s) of figure O4, comma separated')
     ap.add_argument('--frames-bo', type=fmt_times, help='frame times (s) of figure O5, comma separated')
-    ap.add_argument('--n-frames', type=int, choices=(3, 4), default=4, help='frames per example (3 drops frame 3)')
-    ap.add_argument('--events', choices=tuple(EVENTS), default='first',
-                    help="frame times of figures O4, O5: 'first' (tasks.md) or 'grasp' (eval_results docstring)")
+    ap.add_argument('--n-frames', type=int, choices=(3, 4), default=4, help="rules 'first' and 'grasp': frames per example (3 drops frame 3)")
+    ap.add_argument('--events', choices=tuple(EVENTS), default='state',
+                    help='rule of the frame times of figures O4, O5 (eval_results docstring)')
     ap.add_argument('--margin', type=float, default=0.15, help='crop margin, share of the frame height')
     ap.add_argument('--aspect', type=float, help='crop width / height (default: as the box)')
     ap.add_argument('--model-bp', nargs='+', help='models of figure O6 (10 / 10 models of BP; default: every one)')
@@ -240,6 +248,10 @@ def main():
                                    'release': 'after the peak, command first below 50 % of p_max',
                                    'grasp': 'start of the longest stretch with the command above 50 % of p_max',
                                    'hold': 'middle of that stretch', 'grasp_end': 'end of that stretch'},
+                        'state': 'open: y-hat maximum before the first closing; hold: middle of the longest '
+                                 'stretch with the command above 50 % of p_max; partial: y-hat maximum between two '
+                                 f'holds, only if {E.MIN_GAP:g} x the duration from the others; reopen: y-hat maximum '
+                                 'after the last release once the measured pressure is below 50 % of p_max',
                         'commands': 'counted trials of a 10 / 10 model; median where at least half have data'}}
     paper = summ[summ.in_paper]
     for task, tl in (('bp', 'BP'), ('cs', 'BO')):

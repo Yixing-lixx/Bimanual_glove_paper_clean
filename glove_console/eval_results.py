@@ -26,6 +26,13 @@ Event times of a trial (event_times, figures O4-O7), with p_max of the trial's m
 rule 'grasp' (the command can touch 50 % briefly before the grasp, and the measured maximum can fall just before the
 release): open as above; grasp / hold / grasp_end = start, middle and end of the longest stretch with the command
 above 50 % of p_max (end: its first sample below, or the last sample).
+rule 'state' (state_times, CPO3-1c; figures O4, O5): representative open / closed moments, from y-hat and the pressure:
+  open    y-hat maximum before the command first exceeds 50 % of p_max
+  hold    middle of the longest stretch with the command above 50 % of p_max
+  partial y-hat maximum between the end of that stretch and the next stretch of at least HOLD_S; kept only when it is
+          at least MIN_GAP x the trial's duration from every other moment
+  reopen  after the command last falls below 50 % of p_max and the measured pressure is below it too (the glove
+          deflates later than the command falls), the y-hat maximum
 Crop box (crop_box, figures O4, O5): the bounding box, over the whole trial, of the c hand in the policy input, the
 a hand when MediaPipe found it and the patch, plus a margin; in px of the video (not mirrored).
 """
@@ -39,6 +46,8 @@ import pandas as pd
 QUOTA, STOP_AFTER = 10, 5
 COUNTED = ('success', 'failure')
 OPEN_S = 0.3                       # event 'open': this long after the go
+HOLD_S = 0.5                       # rule 'state': a stretch above CLOSE_FRAC this long is a hold
+MIN_GAP = 0.15                     # rule 'state': smallest distance of two moments, share of the duration
 CLOSE_FRAC = 0.5                   # events 'close' / 'release': command crossing this share of p_max
 TASK_LABEL = {'bp': 'BP', 'cs': 'BO'}
 
@@ -244,6 +253,43 @@ def event_times(out: pd.DataFrame, p_max: float, rule: str = 'first') -> dict:
     peak = float(t[np.nanargmax(meas)]) if np.isfinite(meas).any() else None
     release = None if peak is None else first_cross(t, cmd, lvl, False, after=peak)
     return {'open': OPEN_S, 'close': close, 'peak': peak, 'release': release}
+
+
+def runs_above(t: np.ndarray, x: np.ndarray, level: float) -> list:
+    """[(start, end)] of every stretch with x > level (end: its first sample not above, or the last sample)."""
+    a = np.concatenate([[0], (x > level).astype(int), [0]])
+    e = np.flatnonzero(np.diff(a)).reshape(-1, 2)
+    return [(float(t[i]), float(t[min(j, len(t) - 1)])) for i, j in e]
+
+
+def state_times(fr: pd.DataFrame, out: pd.DataFrame, p_max: float) -> dict:
+    """Rule 'state': {'open', 'hold', 'partial', 'reopen'}, s from the go (see the module docstring); None when not
+    found. y-hat is read at the frames that are in video.mp4."""
+    t = out.t.values.astype(float)
+    lvl = CLOSE_FRAC * p_max
+    res = dict.fromkeys(('open', 'hold', 'partial', 'reopen'))
+    runs = runs_above(t, out.p_cmd.values.astype(float), lvl)
+    if not runs:
+        return res
+    kept = fr[(fr['lost'] == 0) & fr.y_hat.notna()] if 'lost' in fr else fr[fr.y_hat.notna()]
+
+    def y_max(lo, hi):
+        q = kept[(kept.t >= lo) & (kept.t <= hi)]
+        return float(q.t[q.y_hat.idxmax()]) if len(q) else None
+
+    main = max(runs, key=lambda r: r[1] - r[0])
+    res['open'] = y_max(0, runs[0][0])
+    res['hold'] = (main[0] + main[1]) / 2
+    low = t[(t >= runs[-1][1]) & (out.p_meas.values.astype(float) < lvl)]
+    if len(low):
+        res['reopen'] = y_max(low[0], t[-1])
+    later = [r for r in runs if r[0] >= main[1] and r[1] - r[0] >= HOLD_S]
+    if later:
+        p = y_max(main[1], later[0][0])
+        others = [v for v in res.values() if v is not None]
+        if p is not None and min(abs(p - v) for v in others) >= MIN_GAP * duration(out):
+            res['partial'] = p
+    return res
 
 
 def video_frame_of(fr: pd.DataFrame, t: float) -> tuple:

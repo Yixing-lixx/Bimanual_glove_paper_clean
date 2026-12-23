@@ -9,8 +9,8 @@ its data as csv, in p/figures/.
     E  tempo robustness: median R2 and interquartile range of each model under the 4 tempos
     F  example prediction: one held-out trial of the typical unit, y and the Linear models' predictions with the
        Direct-LSTM and the phase posteriors; original tempo and pause
-    O1 glove characterisation (PO2, CPO2-2a): (a) cycles 2-4 of the example sine test of each amplitude, command and
-       measured pressure; (b) the cycle profile, mean and range of the measured pressure over all used cycles
+    O1 glove characterisation (PO2.a, CPO2-3), single column: cycles 2-4 of the example sine test of each amplitude,
+       command and measured pressure
     O3 online evaluation (PO3, CO9-1c): success rate of the 8 models per task, k/n beside each point, terminated
        models hollow
     O4, O5 online example, BP / BO: (a) 3-4 video frames of one trial cropped to the hands, with the c hand
@@ -28,7 +28,7 @@ internal ids (bp / cs, 'p3_bp_cL') and add the display name as label / unit_labe
 Presentation only (CT14-2): every value is read from the analysis outputs below.
 
 Input:  <BG_OUT>/s7/units.csv, pred/, <BG_OUT>/s8/<unit>.npz, <BG_OUT>/s9/targets/aligned/, <BG_OUT>/s9/segmentation/;
-        O1: <BG_OUT>/po2/traces.csv, profile.csv (scripts/po2_glove_char.py)
+        O1: <BG_OUT>/po2/traces.csv (scripts/po2_glove_char.py)
         O3: results/online/eval_summary.csv; O4-O7: <BG_OUT>/po3/ (scripts/po3_eval.py)
 Output: p/figures/fig{A..F}_*.pdf / .png / _data.csv, p/figures/params.json; p/figures/figO1_glove_sine.*,
         figO3_success.*, figO4_online_example_bp.*, figO5_online_example_bo.*, figO6_commands_bp.*,
@@ -379,40 +379,30 @@ def amp_color(hi: float) -> str:
 
 
 def fig_o1():
-    """Glove characterisation (PO2): example traces of each amplitude and the cycle profile; values from
-    scripts/po2_glove_char.py."""
-    src = C.out_root() / 'po2'
-    tr = pd.read_csv(src / 'traces.csv')
-    pr = pd.read_csv(src / 'profile.csv')
+    """Glove characterisation (PO2.a, CPO2-3): a few cycles of the sine test of each amplitude, single column; values
+    from scripts/po2_glove_char.py."""
+    tr = pd.read_csv(C.out_root() / 'po2' / 'traces.csv')
     amps = [a for a in sorted(tr.hi_kpa.unique(), reverse=True) if a in AMP_COLOR]
-    tr, pr = tr[tr.hi_kpa.isin(amps)], pr[pr.hi_kpa.isin(amps)]
-    fig, ax = plt.subplots(1, 2, figsize=(W2, 2.4), sharey=True, gridspec_kw={'width_ratios': [2.1, 1]})
+    tr = tr[tr.hi_kpa.isin(amps)]
+    fig, ax = plt.subplots(figsize=(W1, 2.15))
     dash = (0, (4, 2))
     for hi in amps:
-        col = amp_color(hi)
-        lab = f'0–{hi:g} kPa'
         c = tr[(tr.hi_kpa == hi) & (tr.signal == 'command')]
         m = tr[(tr.hi_kpa == hi) & (tr.signal == 'measured')]
-        ax[0].plot(c.t_s, c.kpa, color=INK2, lw=0.9, ls=dash, zorder=2)
-        ax[0].plot(m.t_s, m.kpa, color=col, lw=1.4, zorder=3, label=f'measured, {lab}')
-        p = pr[pr.hi_kpa == hi]
-        ax[1].fill_between(p.t_in_cycle_s, p.meas_min_kpa, p.meas_max_kpa, color=col, alpha=0.25, lw=0, zorder=1)
-        ax[1].plot(p.t_in_cycle_s, p.cmd_kpa, color=INK2, lw=0.9, ls=dash, zorder=2)
-        ax[1].plot(p.t_in_cycle_s, p.meas_mean_kpa, color=col, lw=1.4, zorder=3)
-    ax[0].plot([], [], color=INK2, lw=0.9, ls=dash, label='command')
-    ax[0].set_xlabel('time (s)')
-    ax[0].set_ylabel('pressure (kPa)')
-    ax[0].set_title('(a) Sine command, period 4 s: cycles 2–4 of one test per amplitude')
-    ax[1].set_xlabel('time within the cycle (s)')
-    n = sorted({int(v) for v in pr.cycles})
-    ax[1].set_title(f"(b) One cycle: mean and range of {' / '.join(map(str, n))} cycles")
-    top = max(tr.kpa.max(), pr.meas_max_kpa.max())
-    ax[0].set_ylim(0, np.ceil((top + 22) / 10) * 10)
-    ax[1].set_xlim(0, pr.t_in_cycle_s.max())
-    ax[0].legend(loc='upper left', ncol=3)
-    fig.tight_layout(w_pad=1.0)
-    data = pd.concat([tr.assign(panel='a'), pr.assign(panel='b')], ignore_index=True)
-    save(fig, 'figO1_glove_sine', data)
+        ax.plot(c.t_s, c.kpa, color=INK2, lw=0.9, ls=dash, zorder=2)
+        ax.plot(m.t_s, m.kpa, color=amp_color(hi), lw=1.4, zorder=3, label=f'measured, 0–{hi:g} kPa')
+    ax.plot([], [], color=INK2, lw=0.9, ls=dash, label='command')
+    ax.set_xlabel('time (s)')
+    ax.set_ylabel('pressure (kPa)')
+    ax.set_title('Sine command, period 4 s')
+    t0, t1 = round(tr.t_s.min()), round(tr.t_s.max())
+    ax.set_xlim(t0, t1)
+    ax.set_xticks(range(t0, t1 + 1, 2))
+    ax.set_ylim(0, 165)                                      # room for the two-row legend above the peaks
+    ax.set_yticks(range(0, 121, 20))
+    ax.legend(loc='upper center', ncol=2, columnspacing=1.2, borderaxespad=0.1)
+    fig.tight_layout()
+    save(fig, 'figO1_glove_sine', tr)
 
 
 # ------------------------------------------------------------------ online evaluation (PO3)

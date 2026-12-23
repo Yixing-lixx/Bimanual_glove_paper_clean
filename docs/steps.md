@@ -1483,3 +1483,8 @@ RMSE：
 - 图表对 T14.c 的执行：成功的定义、n 和终止的含义、帧时刻的定义、50 % p_max 的线和实测是 ADC 保持值，都写在图里。图 O4、O5 下方按 tasks.md 用左右两个纵轴（ŷ、气压）。
 - 定稿（CPO3-1b，用户 2026-12-09）：会话 p2test2；图 O4、O5 用默认帧时刻和现在的裁切，帧横向占满图宽（每张约 1.75 in 宽），曲线压到 1.2 in 高，BP 的 ③ ④ 编号左右错开；图 O6、O7 两个 10 / 10 模型各一栏，时间按试次时长归一化。运行 `python scripts/po3_eval.py --align norm --confirmed` 和 `python p/figures.py O4 O5 O6 O7`，图在 `p/figures/figO4_online_example_bp.*`、`figO5_online_example_bo.*`、`figO6_commands_bp.*`、`figO7_commands_bo.*`。
 - 与旧结果的对照：旧仓库没有在线评估的记录（旧控制台没有评估模式，O10 记录），无从对照。旧论文草稿的在线部分是计划，没有结果。
+
+## PO2.a 记录 · 图 O1 单栏示意（CPO2-3，2026-12-23）
+
+- `p/figures.py` 的 `fig_o1`：去掉单周期均值和范围，只画 0–50、0–100 kPa 各一次测试的第 2–4 个周期（4–16 s），指令虚线、实测实线；宽 3.5 in（`W1`）、高 2.15 in。数据来自 `out/po2/traces.csv`，没有重算；`figO1_glove_sine_data.csv` 只留这些曲线。表 O1 不变。
+- 运行：`python p/figures.py O1`。这次在云端 Linux 上画，没有 Segoe UI，用的是备用字体 DejaVu Sans；在用户电脑上重跑同一命令即可和其他图字体一致。

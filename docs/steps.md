@@ -622,6 +622,19 @@ RMSE：
 - 用户看过草图后确认（2026-12-23）：A、C–F 先定稿（提交 `f454013`），图 B（19:41 加入）随后。
 - 运行：草图 `python p/figures.py --draft`（写到 `p/figures/drafts/`，不入库）；定稿 `python p/figures.py A B C D E F`。
 
+## T14.f 记录 · 两个基线统一用方点（CT14-7，2026-12-23）
+
+| 图 | 变化 |
+|---|---|
+| D | Direct-LSTM 的点由菱形改成方点 |
+| E | 同上；基线面板和图例里 Direct-GB 实线、Direct-LSTM 虚线 |
+| F | 图面不变（没有画点，Direct-LSTM 原来就是虚线） |
+| O3 | Direct-LSTM 的点由菱形改成方点；横线仍是实线（每个模型单独一行，有名字） |
+
+- `p/style.py` 的 `BASE` 现在是（颜色、标记、线型），图 E、F 的线型都从这里取。颜色不变，主模型仍是圆点、实线。
+- 检查：图 D、E、F 的字号、出界、重叠没有问题；看过 4 张 png，图 E 里两个基线分得开；数据 csv 逐字节不变。
+- 运行：`python p/figures.py D E F O3`。
+
 ## T14.b 记录 · 图表里任务名改为 BP / BO（CT14-3，2026-12-08）
 
 - 代码：

@@ -13,7 +13,8 @@ import matplotlib.pyplot as plt
 
 INK, INK2, GRID, AXIS = '#191919', '#666666', '#e7e7e7', '#c2c2c2'
 STRUCT = {'Direct': '#257de0', 'Staged-T': '#f47230', 'Staged-rel': '#00b894'}
-BASE = {'Direct-GB': ('#666666', 's'), 'Direct-LSTM': ('#9c9c9c', 'D')}
+# baselines: colour, marker, line style (both square; told apart by grey level and line style, CT14-7)
+BASE = {'Direct-GB': ('#666666', 's', '-'), 'Direct-LSTM': ('#9c9c9c', 's', '--')}
 RAMP = ['#84b9f3', '#519ced', '#257de0', '#1b64be', '#0f4a96']
 RAMP_T = ['#ff8f5b', '#ec6b27', '#cb5201', '#a54102', '#803100']
 PHASE_RAMP = {'rel': RAMP, 'T': RAMP_T}

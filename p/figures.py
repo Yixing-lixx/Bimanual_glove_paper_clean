@@ -298,15 +298,15 @@ def fig_e(units: pd.DataFrame, folder: Path = None):
             if r['median'].isna().all():
                 continue
             off = (j - (len(ms) - 1) / 2) * 0.08
-            mk = BASE[m][1] if m in BASE else 'o'
+            mk, ls = BASE[m][1:] if m in BASE else ('o', '-')
             a.errorbar(x + off, r['median'], yerr=[r['median'] - r.q25, r.q75 - r['median']], color=color_of(m),
-                       marker=mk, ms=4, lw=1.4, elinewidth=0.8, capsize=0, label=m)
+                       marker=mk, ms=4, lw=1.4, ls=ls, elinewidth=0.8, capsize=0, label=m)
         a.set_xticks(x, [TEMPO_LABEL[t].replace(' ', '\n', 1) for t in EV.TEMPOS], fontsize=8)
         a.set_title(name)
         a.set_ylabel('R² (median, IQR)')
         a.tick_params(labelbottom=a is ax[-1])
     handles = ([plt.Line2D([], [], color=c, marker='o', ms=4, lw=1.4) for c in STRUCT.values()]
-               + [plt.Line2D([], [], color=c, marker=mk, ms=4, lw=1.4) for c, mk in BASE.values()])
+               + [plt.Line2D([], [], color=c, marker=mk, ms=4, lw=1.4, ls=ls) for c, mk, ls in BASE.values()])
     names = list(STRUCT) + list(BASE)
     for part, y in ((slice(0, 3), 0.04), (slice(3, 5), 0.0)):
         fig.legend(handles[part], names[part], loc='lower center', ncol=3, bbox_to_anchor=(0.53, y), fontsize=8,
@@ -350,7 +350,7 @@ def fig_f(units: pd.DataFrame, unit: str, folder: Path = None) -> str:
             if f'{key}_pred_{name}' not in z.files:
                 continue
             p = z[f'{key}_pred_{name}']
-            ls = '--' if name in BASE else '-'
+            ls = BASE[name][2] if name in BASE else '-'
             a.plot(t, p, color=color_of(name), lw=1.2, ls=ls, label=f'ŷ {name}')
             rows += [{'tempo': w, 'series': name, 't_s': a_, 'value': float(b)} for a_, b in zip(t, p)]
         rows += [{'tempo': w, 'series': 'y', 't_s': a_, 'value': float(b), 'scored': bool(s_)}

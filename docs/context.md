@@ -1,5 +1,7 @@
 # 当前进展
 
+**PO2.a、PO3.a 排队（2026-12-23，用户）**：图 O1 只留正弦几轮的示意、单栏（CPO2-3）；图 O4、O5 的 ŷ 左轴反向与气压同向，帧改选张开 / 合拢的代表时刻（默认 3 个、彼此分开），不写选帧定义，(a)(b) 靠近（CPO3-1c）。
+
 **更新于 2026-12-09（离线任务全部完成，含 T14.b；在线任务 O1–O13 全部完成；PO2 手套表征已做；T14.c 已做；PO3 已做；PO1、PO4 之后再做）。**
 
 **PO3（CO9-1c、CO9-1d、CO9-2、CPO3-1a、CPO3-1b，2026-12-09）**：在线评估结果，只做描述。会话 `20261209_p2test2`（完整的一轮，137 次抽取，BP 65、BO 70 个计数试次，p_max 60 kPa）；`eval_log.csv`、`eval_state.json`、各试次 `meta.json` 三处一致，只多一个倒计时中取消、0 帧的文件夹。成功 / 计数：BP Direct-Linear 10 / 10、Staged-T-Linear 8 / 10、Staged-rel-Linear 10 / 10、三个 GMR 0 / 5 终止、Direct-GB 6 / 10、Direct-LSTM 9 / 10；BO Direct-Linear 2 / 10、Staged-T-Linear 和 Staged-rel-Linear 0 / 5 终止、Direct-GMR 9 / 10、Staged-T-GMR 10 / 10、Staged-rel-GMR 10 / 10、Direct-GB 1 / 10、Direct-LSTM 9 / 10；没有急停。较早的部分会话 `20261209_p2`（只有 BP、p_max 100）不进论文。表 O3 `p/tables/tableO3_eval.*`、图 O3 `p/figures/figO3_success.*`、结果 `results/online/eval_*.csv`。图 O4、O5（在线示例：BP Direct-Linear、BO Staged-rel-GMR 各一个试次，4 张裁到手部的视频帧 + ŷ 和气压曲线，默认帧时刻）、图 O6、O7（两个 10 / 10 模型各 10 个试次的指令气压，时间按试次时长归一化）按用户的选择定稿（CPO3-1b）。见 steps.md「PO3 记录」。

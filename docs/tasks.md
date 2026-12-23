@@ -17,17 +17,7 @@
 
 ## 待执行
 
-### T14.d 图 B 里 rel 和 T 用不同颜色（CT14-5·FIG；用户 2026-12-23）
-- 现在两条带都用同一个蓝色阶（`RAMP`，`phase_color`），分不出哪条是 rel、哪条是 T。改成两种色相，各自仍按阶段从浅到深：
-  - rel（上带）：Staged-rel 的青绿色（`STRUCT['Staged-rel']` #00b894）为基础的 5 级色阶；
-  - T（下带）：Staged-T 的橙色（`STRUCT['Staged-T']` #f47230）为基础的 5 级色阶。
-  - 色阶放进 `p/style.py`（如 `RAMP_REL`、`RAMP_T`），按 dataviz 的做法检查：最浅一级在白底上看得见，最深一级上白色 y 线（带黑边）仍清楚，相邻两级分得开。
-- 图 B 的图例改成两行色块：`rel phases 1–k (light → dark)`、`T phases 1–k (light → dark)`；行左边的 `rel` / `T` 文字保留。
-- 图 F 的两行阶段后验也跟着改，保持一致：Staged-T 行用 T 色阶，Staged-rel 行用 rel 色阶；底部的阶段图例改成两行（T、rel 各一行）。
-- `phase_color` 只在图 B、F 用；其他图（O1 的幅值色阶等）不动。数据 csv 数值不变。重新生成图 B、F，看一下 png。`p/README.md` 的样式一节同步。
-- 记录：steps.md「T14.d 记录」，方法详述第 8 节加一行，context 一句；本条移到「已完成」；一次提交。
-
-**现在的任务（2026-12-23 19:11）：T14.d。做完就停。** PO2.a、PO3.a 已完成；PO1、PO4 之后再做。
+**现在的任务：无。** T14.d、PO2.a、PO3.a 已完成（2026-12-23）；PO1、PO4 之后再做。
 
 通用要求（每个任务都适用）：
 - 方法以方法详述和 decisions.md 为准；旧代码只作参照（标出的旧文件在旧仓库 `a7bbdc8`），照抄时改成新命名（CT6-2）和解剖学左右（CT2-1b、CT4-2）。
@@ -100,6 +90,17 @@
 - 做了：`glove_console/eval_results.py`、`scripts/po3_eval.py`（→ `results/online/eval_trials.csv`、`eval_summary.csv`、`eval_checks.csv`）、`tests/test_eval_results.py`（3 / 3）、表 O3（`p/tables.py O3`）、图 O3（`p/figures.py O3`）；图 O4–O7 的草图（`out/po3/drafts/`，不入库）。实现细则 CPO3-1a。
 - 结果：会话 `20261209_p2test2`（137 次抽取，BP 65、BO 70 个计数试次）；三处记录一致（只多一个倒计时中取消、0 帧的文件夹）。成功 / 计数：BP Direct-Linear 10 / 10、Staged-T-Linear 8 / 10、Staged-rel-Linear 10 / 10、三个 GMR 0 / 5 终止、Direct-GB 6 / 10、Direct-LSTM 9 / 10；BO Direct-Linear 2 / 10、Staged-T-Linear 和 Staged-rel-Linear 0 / 5 终止、Direct-GMR 9 / 10、Staged-T-GMR 10 / 10、Staged-rel-GMR 10 / 10、Direct-GB 1 / 10、Direct-LSTM 9 / 10。见 steps.md「PO3 记录」。
 - 用户确认后定稿（见上「PO3 定稿」，CPO3-1b）。
+
+### T14.d 图 B 里 rel 和 T 用不同颜色（CT14-5·FIG；用户 2026-12-23）（2026-12-23 完成）
+- 现在两条带都用同一个蓝色阶（`RAMP`，`phase_color`），分不出哪条是 rel、哪条是 T。改成两种色相，各自仍按阶段从浅到深：
+  - rel（上带）：Staged-rel 的青绿色（`STRUCT['Staged-rel']` #00b894）为基础的 5 级色阶；
+  - T（下带）：Staged-T 的橙色（`STRUCT['Staged-T']` #f47230）为基础的 5 级色阶。
+  - 色阶放进 `p/style.py`（如 `RAMP_REL`、`RAMP_T`），按 dataviz 的做法检查：最浅一级在白底上看得见，最深一级上白色 y 线（带黑边）仍清楚，相邻两级分得开。
+- 图 B 的图例改成两行色块：`rel phases 1–k (light → dark)`、`T phases 1–k (light → dark)`；行左边的 `rel` / `T` 文字保留。
+- 图 F 的两行阶段后验也跟着改，保持一致：Staged-T 行用 T 色阶，Staged-rel 行用 rel 色阶；底部的阶段图例改成两行（T、rel 各一行）。
+- `phase_color` 只在图 B、F 用；其他图（O1 的幅值色阶等）不动。数据 csv 数值不变。重新生成图 B、F，看一下 png。`p/README.md` 的样式一节同步。
+- 记录：steps.md「T14.d 记录」，方法详述第 8 节加一行，context 一句；本条移到「已完成」；一次提交。
+- 做了：见 steps.md「T14.d 记录」。
 
 ### T14.c 图 B、C、F 的标注说清楚，说明都画在图里（用户要求，2026-12-09；只改 `p/figures.py` 的标注，数值不变）（2026-12-09 完成）
 - **原则（用户）**：图里画了什么，就在图里标出来是什么。读图需要的说明都要在图片里（图例、坐标轴标签、刻度条、图内文字），不能只靠论文图注或 README。

@@ -597,6 +597,14 @@ RMSE：
 4. 「phase posterior γ」两行共用一个标签：每行只有约 0.6 in 高，标签约 1 in 长，各写一个会互相重叠。
 5. (b) 后验两行的暂停区：堆叠面积是满的，灰底会被盖住，所以在上面加浅色半透明罩和斜线。
 
+## T14.d 记录 · 图 B、F 里 rel 和 T 用不同颜色（CT14-5，2026-12-23）
+
+- `p/style.py`：加 `RAMP_REL`（#34cca7、#05b08e、#019376、#03765e、#015b48）、`RAMP_T`（#ff8f5b、#ec6b27、#cb5201、#a54102、#803100）和 `PHASE_RAMP`；蓝阶 `RAMP` 保留给图 O1。色相取自 Staged-rel #00b894、Staged-T #f47230，OKLCH 亮度从 0.76 到 0.42 等距，两条色阶逐级相同。两个模型色本身不是其中一级：放进去会让前两级的亮度差只有约 0.06。
+- 检查（dataviz 序数色阶的阈值；本机没有 node，用 Python 按同样的公式算）：相邻亮度差 0.084（要求 ≥ 0.06）；最浅级对白底的对比度 rel 2.03、T 2.25（要求 ≥ 2）；相邻级 ΔE（OKLab ×100）正常视觉 ≥ 8.4，红 / 绿色盲模拟 ≥ 7.5；同一级 rel 与 T 之间正常视觉 ≥ 18.2，色盲模拟 ≥ 8.5。
+- `p/figures.py`：`bands`、`phase_color` 加分段参数；图 B 图例为 rel、T 各一条色块，图 F 底部阶段图例为 T、rel 两行。
+- 数值不变：`figB_segmentation_data.csv`、`figF_example_data.csv` 逐字节不变；`p/figures/params.json` 只改了 palette 的 `phases`。
+- 运行：`python p/figures.py B F`。
+
 ## T14.b 记录 · 图表里任务名改为 BP / BO（CT14-3，2026-12-08）
 
 - 代码：

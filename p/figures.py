@@ -59,7 +59,7 @@ import pandas as pd  # noqa: E402
 
 from bgclean import config as C  # noqa: E402
 from bgclean import evaluation as EV  # noqa: E402
-from p.style import (AXIS, BASE, CAND_LABEL, CAND_ORDER, GRID, INK, INK2, MODELS, RAMP, STRUCT,  # noqa: E402,F401
+from p.style import (AXIS, BASE, CAND_LABEL, CAND_ORDER, GRID, INK, INK2, MODELS, PHASE_RAMP, RAMP, STRUCT,  # noqa: E402,F401
                      TEMPO_LABEL, W1, W2, color_of, style, task_label, trial_label, unit_label)
 
 FIG = C.FIGURES
@@ -138,18 +138,17 @@ def fig_a(unit: str):
     save(fig, 'figA_target', pd.DataFrame(rows))
 
 
-def bands(ax, lab: np.ndarray, y0: float, h: float, k: int):
-    """Colour band of a label sequence over normalised time between y0 and y0 + h."""
+def bands(ax, lab: np.ndarray, y0: float, h: float, k: int, seg: str):
+    """Colour band of a label sequence of segmentation seg ('rel' / 'T') over normalised time between y0 and y0 + h."""
     T = len(lab)
     edges = np.r_[0, np.flatnonzero(np.diff(lab)) + 1, T]
     for a, b in zip(edges[:-1], edges[1:]):
-        ax.add_patch(plt.Rectangle((a / T, y0), (b - a) / T, h, color=RAMP[int(np.round(lab[a] * 4 / max(k - 1, 1)))],
-                                   lw=0))
+        ax.add_patch(plt.Rectangle((a / T, y0), (b - a) / T, h, color=phase_color(int(lab[a]), k, seg), lw=0))
 
 
-def phase_color(j: int, k: int) -> str:
-    """Colour of phase j (0-based) of k: the ordinal blue ramp, light to dark (figures B, F)."""
-    return RAMP[int(np.round(j * 4 / max(k - 1, 1)))]
+def phase_color(j: int, k: int, seg: str) -> str:
+    """Colour of phase j (0-based) of k of segmentation seg ('rel' / 'T'): its ramp, light to dark (figures B, F)."""
+    return PHASE_RAMP[seg][int(np.round(j * 4 / max(k - 1, 1)))]
 
 
 def fig_b(unit: str):
@@ -164,8 +163,8 @@ def fig_b(unit: str):
     for r, tid in enumerate(ids):
         rel, T, y, m = lab[tid]
         y0 = len(ids) - 1 - r
-        bands(ax, rel, y0 + 0.49, 0.41, k)
-        bands(ax, T, y0 + 0.04, 0.41, k)
+        bands(ax, rel, y0 + 0.49, 0.41, k, 'rel')
+        bands(ax, T, y0 + 0.04, 0.41, k, 'T')
         t = (np.arange(len(y)) + 0.5) / len(y)
         ys = y0 + 0.04 + 0.86 * np.clip((y - lo) / (hi - lo), 0, 1)
         ax.plot(t, np.where(m, ys, np.nan), color='white', lw=0.9, path_effects=halo)
@@ -191,13 +190,14 @@ def fig_b(unit: str):
     sc.spines['right'].set_bounds(n - 1 + 0.04, n - 1 + 0.90)
     sc.set_yticks([n - 1 + 0.04, n - 1 + 0.47, n - 1 + 0.90], [f'{v:.1f}' for v in (lo, (lo + hi) / 2, hi)])
     ax.set_title('scale at right: y (palm lengths), the same in every row', loc='right', color=INK2, fontsize=7)
-    phases = tuple(plt.Rectangle((0, 0), 1, 1, color=phase_color(j, k), lw=0) for j in range(k))
+    phases = {s: tuple(plt.Rectangle((0, 0), 1, 1, color=phase_color(j, k, s), lw=0) for j in range(k))
+              for s in ('rel', 'T')}
     blank = plt.Rectangle((0, 0), 1, 1, alpha=0)
     line = plt.Line2D([], [], color='white', lw=0.9, path_effects=halo)
-    ax.legend([phases, blank, blank, line, blank],
-              [f'phases 1–{k} (light → dark)', 'upper band of a row: rel (bimanual ordered segmentation)',
-               'lower band of a row: T (equal-time split)',
-               'white line: target y (hand a thumb–four-finger distance / palm length)',
+    ax.legend([phases['rel'], phases['T'], line, blank],
+              [f'rel phases 1–{k} (light → dark)\nupper band: bimanual ordered segmentation',
+               f'T phases 1–{k} (light → dark)\nlower band: equal-time split',
+               'white line: target y (hand a thumb–four-finger\ndistance / palm length)',
                'gap in the line = hand a not detected'],
               handler_map={tuple: HandlerTuple(ndivide=None, pad=0)}, ncol=2, loc='upper left',
               bbox_to_anchor=(-0.045, -0.07), handlelength=3.2, columnspacing=1.5)
@@ -332,7 +332,7 @@ def fig_f(units: pd.DataFrame, unit: str) -> str:
         for r_, (p, name) in zip((1, 2), gates):
             g = z[f'{key}_gamma_{p}'].astype(float)
             k = g.shape[1]
-            ax[r_, c].stackplot(t, g.T, colors=[phase_color(j, k) for j in range(k)], lw=0)
+            ax[r_, c].stackplot(t, g.T, colors=[phase_color(j, k, p) for j in range(k)], lw=0)
             ax[r_, c].set_ylim(0, 1.42)                    # the stack fills 0-1; the white band above holds the name
             ax[r_, c].set_yticks([0, 1])
             ax[r_, c].spines['left'].set_bounds(0, 1)
@@ -361,8 +361,10 @@ def fig_f(units: pd.DataFrame, unit: str) -> str:
     ax[1, 0].yaxis.set_label_coords(-0.1, ((p1.y1 + p2.y0) / 2 - p1.y0) / p1.height)
     h, l_ = ax[0, 0].get_legend_handles_labels()
     fig.legend(h, l_, loc='lower center', ncol=5, bbox_to_anchor=(0.5, -0.07), handlelength=2.4, columnspacing=1.2)
-    phases = [plt.Rectangle((0, 0), 1, 1, color=phase_color(j, k), lw=0) for j in range(k)]
-    fig.legend(phases, [f'phase {j + 1}' for j in range(k)], loc='lower center', ncol=k, bbox_to_anchor=(0.5, -0.135),
+    # phase legend, one row per segmentation (the legend fills column by column)
+    phases = [plt.Rectangle((0, 0), 1, 1, color=phase_color(j, k, p), lw=0) for j in range(k) for p, _ in gates]
+    fig.legend(phases, [f'{p} phase {j + 1}' for j in range(k) for p, _ in gates], loc='upper center', ncol=k,
+               bbox_to_anchor=(0.5, -0.045),
                title='γ rows, stacked: probability of each phase from the online HMM (sums to 1)',
                title_fontsize=7)
     save(fig, 'figF_example', pd.DataFrame(rows))
@@ -667,7 +669,7 @@ def main():
                'rule': 'Direct-Linear original-tempo R2 closest to the 38-unit median',
                'example_trial': tid, 'example_trial_label': trial_label(tid),
                'example_rule': 'median per-trial Staged-T-Linear R2 of the typical unit',
-               'palette': {'structures': STRUCT, 'baselines': {k: v[0] for k, v in BASE.items()}, 'phases': RAMP}},
+               'palette': {'structures': STRUCT, 'baselines': {k: v[0] for k, v in BASE.items()}, 'phases': PHASE_RAMP}},
               open(FIG / 'params.json', 'w'), indent=2)
     if 'O1' in want and (C.out_root() / 'po2' / 'traces.csv').exists():
         fig_o1()

@@ -62,7 +62,7 @@
 | CT14-1b | DATA | 删去「286 个录制里排除 1 个」那句，只留排除规则和 279 个试次 | 有效（tex 已改） | — |
 | CT14-2 | REPO | 作图和制表单独放 `p/`，只管可视化，不含统计方法 | 有效（T14.a 已执行） | — |
 | CT14-4 | PAPER | 表 1（数据集）不放进论文；`p/tables/table1_dataset.*` 照旧生成，只作仓库记录 | 有效 | — |
-| CT14-5 | FIG | 图 B、F 里 rel 和 T 用不同色相：rel 青绿色阶、T 橙色阶（与 Staged-rel、Staged-T 的模型颜色一致），各自按阶段由浅到深 | 有效（待 T14.d） | — |
+| CT14-5 | FIG | 图 B、F 里 rel 和 T 用不同色相：rel 青绿色阶、T 橙色阶（与 Staged-rel、Staged-T 的模型颜色一致），各自按阶段由浅到深 | 有效（T14.d 已执行，2026-12-23） | — |
 | CT14-3 | NAME | 图表和论文里任务写 BP（bottle passing）/ BO（bottle opening）；仓库内部仍用 bp / cs | 有效（T14.b 已执行） | — |
 | CO1-1 | REPO | 在线控制台搬进本仓库，策略核心用 bgclean | 有效（O1 已执行） | C23 |
 | CO2-1a | ONL | 实时检测的实验人员排除带与 S1 相同（涂黑 + 丢弃），页面设置，默认关 | 已废弃 → CO2-1b | — |

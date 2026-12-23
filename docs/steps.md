@@ -1578,3 +1578,11 @@ RMSE：
 - 点旁由 `成功 / 计数` 改成整数百分比，终止的写 `0 % (terminated)`，空心点照旧。试次数只在图下方写一次（每个模型最多 10 个计数试次，终止的 5 个），图例里不再写 n。
 - 面板标题和图例 8 pt，刻度和图内小字 7 pt；版式、图宽、坐标轴（0–1）不变。
 - 检查：数据 csv 和表 O3 逐字节不变。运行：`python p/figures.py O3`。
+
+## PO3.e 记录 · 图 O3 的图例和说明（CPO3-1i，2026-12-23）
+
+- 图例：实心 `completed: 10 trials`，空心 `terminated: 0 successes in the first 5 trials`。
+- 去掉图下方的灰字；横轴标签由 `success rate (successes / n)` 改成 `success rate`。
+- 核对：`figO3_success_data.csv` 里没有终止的模型都是 10 个计数试次，终止的都是 5 个，和图例一致；数据 csv 和表 O3 逐字节不变。
+- 灰字里原有的「作废的试次不计」和「参与者 p2」不再出现在图上，论文图注里要写。
+- 运行：`python p/figures.py O3`。

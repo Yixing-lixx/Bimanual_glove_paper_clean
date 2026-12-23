@@ -473,7 +473,7 @@ def fig_o3():
                         color=INK)
         ax.set_xlim(-0.02, 1.38)
         ax.set_xticks([0, 0.25, 0.5, 0.75, 1.0], ['0', '0.25', '0.5', '0.75', '1'])
-        ax.set_xlabel('success rate (successes / n)')
+        ax.set_xlabel('success rate')
         ax.set_title(f'({"ab"[task == "cs"]}) {task_label(task)}: success = {SUCCESS_DEF[task]}', fontsize=8)
         ax.grid(axis='y', visible=False)
         ax.axhline(4.5, color=GRID, lw=0.8)
@@ -482,10 +482,8 @@ def fig_o3():
     axes[0].set_ylim(-0.6, len(MODELS) - 0.4)
     handles = [plt.Line2D([], [], ls='', marker='o', ms=6, mfc=INK2, mec=INK2),
                plt.Line2D([], [], ls='', marker='o', ms=6, mfc='white', mec=INK2, mew=1.3)]
-    fig.legend(handles, ['all trials done', 'terminated: no success in the first trials'],
+    fig.legend(handles, ['completed: 10 trials', 'terminated: 0 successes in the first 5 trials'],
                loc='lower center', ncol=2, fontsize=8, bbox_to_anchor=(0.55, -0.075))
-    fig.text(0.55, -0.12, 'n = counted pressurised trials (marked success or failure; void trials not counted): '
-                          'at most 10 per model, 5 if terminated. Participant p2.', ha='center', fontsize=7, color=INK2)
     fig.tight_layout(w_pad=1.5)
     save(fig, 'figO3_success', d[['session', 'task', 'task_label', 'model', 'success', 'counted', 'rate', 'terminated',
                                   'void', 'estop']])

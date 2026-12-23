@@ -1547,3 +1547,21 @@ RMSE：
 - 标题、横轴和右轴标签、圈号 12 pt；左轴标签、图例、刻度、帧时间 11 pt。帧、排列、图例列数、文字和线条不变；曲线区高度 1.3 → 1.6 in，左边距加大；O5 左轴刻度自动变为 0、1、2。
 - 检查：文字没有出界或重叠；数据 csv 逐字节不变；正式图与用户确认的草图逐字节相同。
 - 运行：`python p/figures.py O4 O5`（草图加 `--draft`，写到 `p/figures/drafts/`）。
+
+## PO3.d 记录 · 图 O3 标成功率（CPO3-1h，2026-12-23）
+
+| 模型 | BP | BO |
+|---|---|---|
+| Direct-Linear | 100 % | 20 % |
+| Staged-T-Linear | 80 % | 0 %（终止） |
+| Staged-rel-Linear | 100 % | 0 %（终止） |
+| Direct-GMR | 0 %（终止） | 90 % |
+| Staged-T-GMR | 0 %（终止） | 100 % |
+| Staged-rel-GMR | 0 %（终止） | 100 % |
+| Direct-GB | 60 % | 10 % |
+| Direct-LSTM | 90 % | 90 % |
+
+- 出处：`results/online/eval_summary.csv`（会话 p2test2），即 `p/figures/figO3_success_data.csv` 的 `rate`。
+- 点旁由 `成功 / 计数` 改成整数百分比，终止的写 `0 % (terminated)`，空心点照旧。试次数只在图下方写一次（每个模型最多 10 个计数试次，终止的 5 个），图例里不再写 n。
+- 面板标题和图例 8 pt，刻度和图内小字 7 pt；版式、图宽、坐标轴（0–1）不变。
+- 检查：数据 csv 和表 O3 逐字节不变。运行：`python p/figures.py O3`。

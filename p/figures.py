@@ -451,7 +451,8 @@ def po3_params() -> dict:
 
 
 def fig_o3():
-    """Success counts of the 8 models per task (formal sessions); values from scripts/po3_eval.py."""
+    """Success rates of the 8 models per task (formal sessions), labelled in per cent (CPO3-1h; the counts are in
+    Table O3); values from scripts/po3_eval.py."""
     d = pd.read_csv(C.RESULTS / 'online' / 'eval_summary.csv')
     d = d[d.in_paper]
     fig, axes = plt.subplots(1, 2, figsize=(W2, 2.75), sharey=True)
@@ -467,13 +468,13 @@ def fig_o3():
             ax.plot([0, v.rate], [yi, yi], color=col, lw=1.2, solid_capstyle='butt', zorder=2)
             ax.scatter([v.rate], [yi], s=36, marker=mk, zorder=3, linewidth=1.3,
                        facecolor='white' if v.terminated else col, edgecolor=col)
-            txt = f'{int(v.success)}/{int(v.counted)}' + ('  terminated' if v.terminated else '')
+            txt = f'{100 * v.rate:.0f} %' + (' (terminated)' if v.terminated else '')
             ax.annotate(txt, (v.rate, yi), xytext=(7, 0), textcoords='offset points', va='center', fontsize=7,
                         color=INK)
         ax.set_xlim(-0.02, 1.38)
         ax.set_xticks([0, 0.25, 0.5, 0.75, 1.0], ['0', '0.25', '0.5', '0.75', '1'])
         ax.set_xlabel('success rate (successes / n)')
-        ax.set_title(f'({"ab"[task == "cs"]}) {task_label(task)}: success = {SUCCESS_DEF[task]}', fontsize=7.5)
+        ax.set_title(f'({"ab"[task == "cs"]}) {task_label(task)}: success = {SUCCESS_DEF[task]}', fontsize=8)
         ax.grid(axis='y', visible=False)
         ax.axhline(4.5, color=GRID, lw=0.8)
         ax.axhline(1.5, color=GRID, lw=0.8)
@@ -481,10 +482,10 @@ def fig_o3():
     axes[0].set_ylim(-0.6, len(MODELS) - 0.4)
     handles = [plt.Line2D([], [], ls='', marker='o', ms=6, mfc=INK2, mec=INK2),
                plt.Line2D([], [], ls='', marker='o', ms=6, mfc='white', mec=INK2, mew=1.3)]
-    fig.legend(handles, ['n = 10 counted trials', 'terminated: 0 successes in the first 5 (n = 5)'],
-               loc='lower center', ncol=2, bbox_to_anchor=(0.55, -0.075))
-    fig.text(0.55, -0.12, 'n = counted pressurised trials (marked success or failure; void trials not counted). '
-                          'Participant p2.', ha='center', fontsize=7, color=INK2)
+    fig.legend(handles, ['all trials done', 'terminated: no success in the first trials'],
+               loc='lower center', ncol=2, fontsize=8, bbox_to_anchor=(0.55, -0.075))
+    fig.text(0.55, -0.12, 'n = counted pressurised trials (marked success or failure; void trials not counted): '
+                          'at most 10 per model, 5 if terminated. Participant p2.', ha='center', fontsize=7, color=INK2)
     fig.tight_layout(w_pad=1.5)
     save(fig, 'figO3_success', d[['session', 'task', 'task_label', 'model', 'success', 'counted', 'rate', 'terminated',
                                   'void', 'estop']])

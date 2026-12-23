@@ -17,7 +17,15 @@
 
 ## 待执行
 
-**现在的任务：无。** T14.d、PO2.a、PO3.a 已完成（2026-12-23）；PO1、PO4 之后再做。
+### PO3.b 图 O6、O7 两个模型上下排列，单栏宽（CPO3-1e·ONL；用户 2026-12-23）
+- `p/figures.py` 的 `fig_commands`：两个模型从左右两栏改成上下两行（`plt.subplots(len(models), 1, sharex=True)`），图宽 = 单栏 `W1`（3.5 in），每行高约 1.5–1.7 in。
+- 横轴（time / trial duration）只在下面一行标；纵轴两行都是 `command pressure (kPa)`、同一范围（0 到 p_max 稍上）。
+- 每行标题缩成一行：`(a) BP, Direct-Linear, 10 / 10 successful`（p_max 和归一化方式放进图例或只写一次，不在每行重复）。
+- 图例只放一个（图下方或第一行里不挡曲线的地方）：one trial、median over trials、50 % of p_max = 30 kPa。
+- 字号不小于其他单栏图（O1）；数据 csv 不变。重新生成 `figO6_commands_bp.*`、`figO7_commands_bo.*`，看一下 png。
+- 记录：steps.md「PO3.b 记录」，方法详述第 8 节加一行，`p/README.md` 同步，context 一句；本条移到「已完成」；一次提交。
+
+**现在的任务（2026-12-23 19:29）：PO3.b。做完就停。** T14.d、PO2.a、PO3.a 已完成；PO1、PO4 之后再做。
 
 通用要求（每个任务都适用）：
 - 方法以方法详述和 decisions.md 为准；旧代码只作参照（标出的旧文件在旧仓库 `a7bbdc8`），照抄时改成新命名（CT6-2）和解剖学左右（CT2-1b、CT4-2）。

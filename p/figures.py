@@ -160,15 +160,17 @@ def phase_color(j: int, k: int, seg: str) -> str:
     return PHASE_RAMP[seg][int(np.round(j * 4 / max(k - 1, 1)))]
 
 
-def fig_b(unit: str):
+def fig_b(unit: str, folder: Path = None):
     with np.load(C.out_root() / 's9' / 'segmentation' / 'labels' / f'{unit}.npz') as z:
         ids, k = [str(t) for t in z['trial_ids']], int(z['k'])
         lab = {t: (z[f'{t}_rel'], z[f'{t}_T'], z[f'{t}_y'], z[f'{t}_mask']) for t in ids}
     yall = np.concatenate([v[2][v[3]] for v in lab.values()])
     lo, hi = np.percentile(yall, [1, 99])
-    fig, ax = plt.subplots(figsize=(W2, 0.32 * len(ids) + 0.7))
+    row_h, top, below = 0.25, 0.27, 1.48                     # in: a trial's row, title, x axis and legend
+    fig = plt.figure(figsize=(W1, row_h * len(ids) + top + below))
+    ax = axes_in(fig, 0.6, top, 2.6, row_h * len(ids))
     rows = []
-    halo = [pe.Stroke(linewidth=2.2, foreground=INK), pe.Normal()]
+    halo = [pe.Stroke(linewidth=1.9, foreground=INK), pe.Normal()]
     for r, tid in enumerate(ids):
         rel, T, y, m = lab[tid]
         y0 = len(ids) - 1 - r
@@ -176,7 +178,7 @@ def fig_b(unit: str):
         bands(ax, T, y0 + 0.04, 0.41, k, 'T')
         t = (np.arange(len(y)) + 0.5) / len(y)
         ys = y0 + 0.04 + 0.86 * np.clip((y - lo) / (hi - lo), 0, 1)
-        ax.plot(t, np.where(m, ys, np.nan), color='white', lw=0.9, path_effects=halo)
+        ax.plot(t, np.where(m, ys, np.nan), color='white', lw=0.8, path_effects=halo)
         rows += [{'trial_id': tid, 'label': trial_label(tid), 't_norm': a, 'rel': int(b), 'T': int(c), 'y': float(d),
                   'scored': bool(e)}
                  for a, b, c, d, e in zip(t, rel, T, y, m)]
@@ -197,20 +199,19 @@ def fig_b(unit: str):
     sc.grid(False)
     sc.spines['right'].set_visible(True)
     sc.spines['right'].set_bounds(n - 1 + 0.04, n - 1 + 0.90)
-    sc.set_yticks([n - 1 + 0.04, n - 1 + 0.47, n - 1 + 0.90], [f'{v:.1f}' for v in (lo, (lo + hi) / 2, hi)])
-    ax.set_title('scale at right: y (palm lengths), the same in every row', loc='right', color=INK2, fontsize=7)
+    sc.set_yticks([n - 1 + 0.04, n - 1 + 0.90], [f'{v:.1f}' for v in (lo, hi)])
+    sc.tick_params(axis='y', pad=2)
     phases = {s: tuple(plt.Rectangle((0, 0), 1, 1, color=phase_color(j, k, s), lw=0) for j in range(k))
               for s in ('rel', 'T')}
-    blank = plt.Rectangle((0, 0), 1, 1, alpha=0)
-    line = plt.Line2D([], [], color='white', lw=0.9, path_effects=halo)
-    ax.legend([phases['rel'], phases['T'], line, blank],
-              [f'rel phases 1–{k} (light → dark)\nupper band: bimanual ordered segmentation',
-               f'T phases 1–{k} (light → dark)\nlower band: equal-time split',
-               'white line: target y (hand a thumb–four-finger\ndistance / palm length)',
-               'gap in the line = hand a not detected'],
-              handler_map={tuple: HandlerTuple(ndivide=None, pad=0)}, ncol=2, loc='upper left',
-              bbox_to_anchor=(-0.045, -0.07), handlelength=3.2, columnspacing=1.5)
-    save(fig, 'figB_segmentation', pd.DataFrame(rows))
+    line = plt.Line2D([], [], color='white', lw=0.8, path_effects=halo)
+    fig.legend([phases['rel'], phases['T'], line],
+               [f'rel phases 1–{k} (light → dark), upper band:\nbimanual ordered segmentation',
+                f'T phases 1–{k} (light → dark), lower band:\nequal-time split',
+                'target y: hand a thumb–four-finger distance in\npalm lengths; scale at right, same in every row;\n'
+                'gap = hand a not detected'],
+               handler_map={tuple: HandlerTuple(ndivide=None, pad=0)}, loc='lower left', bbox_to_anchor=(0.01, 0.005),
+               fontsize=8, handlelength=3.0, borderaxespad=0.2, labelspacing=0.4)
+    save(fig, 'figB_segmentation', pd.DataFrame(rows), folder, exact=True)
 
 
 def fig_c(folder: Path = None):
@@ -684,14 +685,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('figs', nargs='*', choices=list(FIGS), help='only these figures (default: all)')
     ap.add_argument('--draft', action='store_true',
-                    help='figures A, C-F into p/figures/drafts/ (not committed); nothing else is written')
+                    help='figures A-F into p/figures/drafts/ (not committed); nothing else is written')
     a = ap.parse_args()
     style()
     want = set(a.figs or FIGS)
     if a.draft:
-        want = set(a.figs or 'ACDEF')
-        if want - set('ACDEF'):
-            ap.error('--draft: only figures A, C, D, E, F')
+        want = set(a.figs or 'ABCDEF')
+        if want - set('ABCDEF'):
+            ap.error('--draft: only figures A-F')
     if want <= set(ONLINE):
         if 'O1' in want:
             fig_o1()
@@ -700,7 +701,7 @@ def main():
     units = pd.read_csv(C.out_root() / 's7' / 'units.csv')
     unit = typical_unit(units)
     to = FIG / 'drafts' if a.draft else None
-    draw = {'A': lambda: fig_a(unit, to), 'B': lambda: fig_b(unit), 'C': lambda: fig_c(to),
+    draw = {'A': lambda: fig_a(unit, to), 'B': lambda: fig_b(unit, to), 'C': lambda: fig_c(to),
             'D': lambda: fig_d(units, to), 'E': lambda: fig_e(units, to)}
     for f in 'ABCDE':
         if f in want:
